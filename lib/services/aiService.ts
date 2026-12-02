@@ -1,7 +1,9 @@
 import prisma from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { POLICY_AREAS, isValidPolicyArea, type PolicyArea } from '@/lib/data/policy-areas'
-import { getStateImpactsForPolicyArea, ALL_STATES as ALL_STATE_CODES } from '@/lib/data/state-impact-weights'
+import {
+  getStateImpactsForPolicyArea, ALL_STATES as ALL_STATE_CODES, TIER_SCORE, normalizeForQuote, type TieredImpact,
+} from '@/lib/data/state-impact-weights'
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
 
@@ -356,30 +358,17 @@ Respond with ONLY the exact label and nothing else — no quotes, no punctuation
   }
 
   /**
-   * Generate per-state impact scores for a bill. Returns a map of
-   * 2-letter state code → { score: 0-1, reason: short string }.
+   * Sort every state into an impact tier for a bill (see ImpactTier in
+   * lib/data/state-impact-weights.ts): "named" in the bill, "sector" exposure,
+   * or "none". Returns 2-letter code → { tier, score, reason, quote? }.
    *
-   * Bands are defined once, in lib/data/state-impact-weights.ts, and the badge
-   * threshold is STATE_IMPACT_HIGH (0.6) from that file:
-   *   0.0–0.4   baseline / minimal direct exposure
-   *   0.4–0.6   moderate exposure
-   *   0.6–0.8   high exposure      ← badge and "affects my state" filter fire here
-   *   0.8–1.0   sector- or geography-defining
-   *
-   * This docstring previously declared a DIFFERENT set of bands (0.7+ high,
-   * 0.4–0.7 moderate) for the same scale, so the badge fired inside what this
-   * file called "moderate". Do not restate the bands anywhere else.
-   *
-   * The result is an ESTIMATE, and the UI must say so. It is written from the
-   * bill's own text and official summary (loadSources); with neither, there
-   * is no map. Until Dec 2026 common policy areas skipped the model and used
-   * the per-area table in state-impact-weights.ts outright, so every bill in
-   * an area got the same map (every environmental bill: AK 85%, CA 85%…),
-   * and the rest were scored from the title. That table now serves only as
-   * background: which states have real exposure to a sector, for the model to
-   * apply where the bill's provisions actually reach that sector.
+   * Written from the bill's own text and official summary (loadSources); with
+   * neither there is no map. Until Dec 2026 this returned a 0–1 score per state,
+   * first from a fixed per-policy-area table (every environmental bill: AK 85%)
+   * and then from the model, whose percentages were guesses on a scale. Tiers
+   * replace them, and each tier is checked here before it's stored.
    */
-  static async analyzeStateImpact(billId: string): Promise<Record<string, { score: number; reason: string }>> {
+  static async analyzeStateImpact(billId: string): Promise<Record<string, TieredImpact>> {
     const bill = await prisma.bill.findUnique({
       where: { id: billId },
       select: {
@@ -422,42 +411,56 @@ Respond with ONLY the exact label and nothing else — no quotes, no punctuation
       background && `Background — states with large existing exposure to this policy area, from USDA/EIA/BLM/Census/BLS data. Use a state's exposure ONLY where the bill's provisions actually reach that sector or place:\n${background}`,
     ].filter(Boolean).join('\n\n')
 
-    const systemPrompt = `You are a nonpartisan policy analyst. Estimate how much each U.S. state would be materially affected by a federal bill, based ONLY on what the bill's text and official summary say it does. Consider where the activities, industries, lands, populations or facilities it names are concentrated. Do not infer political support, only material impact.
+    const systemPrompt = `You are a nonpartisan policy analyst. Identify which U.S. states a federal bill reaches specifically, based ONLY on what the bill's text and official summary say. Do not infer political support, and do not estimate magnitudes.
 
-Rules:
-- Score from the bill's provisions, not its title or policy area.
-- If a provision names specific states, regions, facilities or sectors, those states score high; say which provision in the reason.
-- If the bill applies the same way everywhere, most states stay at the 0.3 baseline. Don't spread high scores without a reason in the text.
-- Each reason names the provision or fact that drives the score.
+Put a state in one of two tiers, or leave it out:
+- "named": the bill's text names the state, or a place, facility, tribe or body of water in it. Give "quote": an exact excerpt of 3-25 words copied from the bill text or summary that shows it. No quote, no "named".
+- "sector": a provision reaches an industry, land type or population that the Background lists as a large share of that state. Only states in the Background list can be "sector".
+Leave out every other state, including when the bill applies the same way everywhere. Most bills name no state; returning an empty list is normal.
 
-Return ONLY minified JSON on one line, no prose, no code fences. Schema:
-{"impacts":[{"state":"WY","score":0.8,"reason":"Sec. 4 permit deadlines cover federal-land energy leases; ~48% federal land"}]}
+Each "reason" (under 90 characters) names the provision, e.g. "Sec. 4 sets permit deadlines for federal-land energy leases".
 
-List only states (and DC) whose score differs from the 0.3 baseline; every state you leave out is recorded as 0.3. Score is 0.0 to 1.0. Keep reasons under 90 characters.`
+Return ONLY minified JSON on one line, no prose, no code fences:
+{"impacts":[{"state":"WY","tier":"named","reason":"...","quote":"..."},{"state":"ND","tier":"sector","reason":"..."}]}`
 
     const userPrompt = `Bill: ${bill.billType} ${bill.billNumber} — ${bill.shortTitle || bill.title}\n\n${description}`
 
-    // 51 pretty-printed entries overran the default 3000 tokens and the JSON
-    // came back cut off; the reply is now minified and lists only non-baseline
-    // states, with headroom.
+    // Minified, exceptions only: 51 pretty-printed entries once overran the
+    // token limit and came back cut off.
     const raw = await callClaude(userPrompt, systemPrompt, true, 6000)
 
     // Take the outermost object, ignoring any code fence or stray prose.
     const start = raw.indexOf('{')
     const end = raw.lastIndexOf('}')
     if (start < 0 || end <= start) throw new Error('State impact reply had no JSON object')
-    const parsed = JSON.parse(raw.slice(start, end + 1)) as { impacts?: Array<{ state: string; score: number; reason: string }> }
+    const parsed = JSON.parse(raw.slice(start, end + 1)) as {
+      impacts?: Array<{ state?: string; tier?: string; reason?: string; quote?: string }>
+    }
 
-    // Every state starts at the baseline; the model lists only the exceptions.
-    const out: Record<string, { score: number; reason: string }> = {}
+    // The model's tiers are only claims. Check each against something it can't
+    // make up: a "named" quote must appear in the bill, and a "sector" state must
+    // be high-exposure in the public data. A claim that fails becomes "none".
+    const haystack = normalizeForQuote(`${sources.fullText ?? ''} ${plain(sources.officialSummary ?? '')}`)
+    const exposed = new Set(
+      exposure ? Object.entries(exposure).filter(([, v]) => v.score >= 0.5).map(([c]) => c) : [],
+    )
+
+    const out: Record<string, TieredImpact> = {}
     for (const code of ALL_STATE_CODES) {
-      out[code] = { score: 0.3, reason: 'No provision specific to this state' }
+      out[code] = { tier: 'none', score: TIER_SCORE.none, reason: 'No state-specific provision found' }
     }
     for (const item of parsed.impacts || []) {
       const code = String(item.state ?? '').toUpperCase().trim()
       if (!(code in out)) continue
-      const score = Math.max(0, Math.min(1, Number(item.score) || 0))
-      out[code] = { score, reason: (item.reason || '').slice(0, 120) }
+      const reason = String(item.reason ?? '').slice(0, 120)
+      const quote = String(item.quote ?? '').trim()
+      const q = normalizeForQuote(quote)
+      if (item.tier === 'named' && q.length >= 8 && haystack.includes(q)) {
+        out[code] = { tier: 'named', score: TIER_SCORE.named, reason, quote: quote.slice(0, 240) }
+      } else if ((item.tier === 'sector' || item.tier === 'named') && exposed.has(code)) {
+        // A named claim whose quote didn't check out can still stand as sector exposure.
+        out[code] = { tier: 'sector', score: TIER_SCORE.sector, reason }
+      }
     }
 
     await prisma.bill.update({

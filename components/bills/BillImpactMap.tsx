@@ -7,7 +7,8 @@ import { useAuth } from '@clerk/nextjs'
 import { geoAlbersUsa, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
-import { MapPin, Sparkles, Loader2, Info } from 'lucide-react'
+import { MapPin, Sparkles, Loader2, Info, Quote } from 'lucide-react'
+import { tierOf, type ImpactTier, type TieredImpact } from '@/lib/data/state-impact-weights'
 
 const FIPS_TO_STATE: Record<string, string> = {
   '01':'AL','02':'AK','04':'AZ','05':'AR','06':'CA','08':'CO','09':'CT',
@@ -38,10 +39,7 @@ const WIDTH = 960
 const HEIGHT = 600
 const TOPO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
 
-interface ImpactScore {
-  score: number
-  reason: string
-}
+type ImpactScore = TieredImpact
 
 interface StateFeature extends Feature<Geometry, { name?: string }> {
   id: string
@@ -49,41 +47,20 @@ interface StateFeature extends Feature<Geometry, { name?: string }> {
 
 interface Props {
   billId: string
+  /** The signed-in viewer's state, for the "your state" line. */
+  userState?: string | null
 }
 
-/**
- * Color interpolation: light gray (low impact) → orange → deep red (high impact)
- * Using approximate sRGB midpoints for a smooth ramp.
- */
-function colorForScore(score: number): string {
-  // 0.0 → #E2E8F0 (slate-200), 0.5 → #FB923C (orange-400), 1.0 → #B91C1C (red-700)
-  if (score < 0.5) {
-    const t = score / 0.5
-    return interpolate('#E2E8F0', '#FB923C', t)
-  }
-  const t = (score - 0.5) / 0.5
-  return interpolate('#FB923C', '#B91C1C', t)
+// Three categories, not a ramp: a gradient would imply magnitudes the analysis
+// doesn't have. Every colour is paired with a text label (legend, list, title)
+// so colour never carries the meaning alone.
+const TIER_STYLE: Record<ImpactTier, { fill: string; label: string; chip: string }> = {
+  named:  { fill: '#C2410C', label: 'Named in the bill', chip: 'bg-orange-100 text-orange-800 border-orange-300' },
+  sector: { fill: '#FDBA74', label: 'Possible sector exposure', chip: 'bg-amber-50 text-amber-800 border-amber-200' },
+  none:   { fill: '#E2E8F0', label: 'No state-specific provision', chip: 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]' },
 }
 
-function interpolate(a: string, b: string, t: number): string {
-  const pa = parseHex(a)
-  const pb = parseHex(b)
-  const r = Math.round(pa[0] + (pb[0] - pa[0]) * t)
-  const g = Math.round(pa[1] + (pb[1] - pa[1]) * t)
-  const bl = Math.round(pa[2] + (pb[2] - pa[2]) * t)
-  return `rgb(${r}, ${g}, ${bl})`
-}
-
-function parseHex(hex: string): [number, number, number] {
-  const h = hex.replace('#', '')
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ]
-}
-
-export default function BillImpactMap({ billId }: Props) {
+export default function BillImpactMap({ billId, userState = null }: Props) {
   const router = useRouter()
   const [features, setFeatures] = useState<StateFeature[] | null>(null)
   const [impacts, setImpacts] = useState<Record<string, ImpactScore> | null>(null)
@@ -166,14 +143,20 @@ export default function BillImpactMap({ billId }: Props) {
     }
   }
 
-  // ── Top-N most-impacted states (for the side list) ─────────────────────────
-  const topImpacted = useMemo(() => {
-    if (!impacts) return []
-    return Object.entries(impacts)
-      .map(([code, v]) => ({ code, ...v }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5)
+  // States the bill reaches specifically, by tier. Most bills have none.
+  const grouped = useMemo(() => {
+    const named: Array<{ code: string } & ImpactScore> = []
+    const sector: Array<{ code: string } & ImpactScore> = []
+    for (const [code, v] of Object.entries(impacts ?? {})) {
+      const tier = tierOf(v)
+      if (tier === 'named') named.push({ code, ...v, tier })
+      else if (tier === 'sector') sector.push({ code, ...v, tier })
+    }
+    const byName = (x: { code: string }, y: { code: string }) => (STATE_NAMES[x.code] ?? x.code).localeCompare(STATE_NAMES[y.code] ?? y.code)
+    return { named: named.sort(byName), sector: sector.sort(byName) }
   }, [impacts])
+  const anySpecific = grouped.named.length + grouped.sector.length > 0
+  const mine = userState && impacts?.[userState] ? { ...impacts[userState], tier: tierOf(impacts[userState]) } : null
 
   const activeImpact = hovered && impacts ? impacts[hovered] : null
 
@@ -184,7 +167,7 @@ export default function BillImpactMap({ billId }: Props) {
         <h3 className="font-display text-sm font-bold text-[--text] flex-1">Impact by state</h3>
         {impacts && (
           <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
-            AI estimate
+            AI, checked against bill text
           </span>
         )}
       </div>
@@ -252,84 +235,126 @@ export default function BillImpactMap({ billId }: Props) {
           </div>
         ) : (
           <>
-            <svg
-              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-              className="w-full h-auto"
-              style={{ maxHeight: 320 }}
-              aria-label="Per-state impact heatmap"
-            >
-              {paths.map(({ code, d }) => {
-                const impact = impacts[code]
-                const fill = impact ? colorForScore(impact.score) : 'var(--surface-tertiary)'
-                const isHovered = hovered === code
-                return (
-                  <path
-                    key={code}
-                    d={d}
-                    fill={fill}
-                    stroke="var(--surface)"
-                    strokeWidth={isHovered ? 1.5 : 0.5}
-                    onMouseEnter={() => setHovered(code)}
-                    onMouseLeave={() => setHovered(null)}
-                    onClick={() => router.push(`/states/${code}`)}
-                    style={{ cursor: 'pointer', transition: 'stroke-width 100ms' }}
-                  >
-                    <title>
-                      {STATE_NAMES[code]}: {impact ? `${Math.round(impact.score * 100)}% impact — ${impact.reason}` : 'No data'}
-                    </title>
-                  </path>
-                )
-              })}
-            </svg>
-
-            {/* Hovered breakdown */}
-            <div className="min-h-[36px] mt-1 text-center px-2">
-              {activeImpact ? (
-                <p className="text-xs">
-                  <span className="font-bold text-[--text]">{STATE_NAMES[hovered!]}</span>
-                  <span className="text-[--text-muted]"> · </span>
-                  <span className="text-orange-600 font-semibold">{Math.round(activeImpact.score * 100)}% impact</span>
-                  <span className="text-[--text-muted] block mt-0.5 leading-tight">{activeImpact.reason}</span>
-                </p>
-              ) : (
-                <p className="text-[11px] text-[--text-muted] flex items-center justify-center gap-1">
-                  <Info className="w-3 h-3" /> Hover a state to see why it's affected
-                </p>
-              )}
-            </div>
-
-            {/* Legend */}
-            <div className="flex items-center justify-center gap-1 mt-2 text-[10px] text-[--text-muted]">
-              <span>Low</span>
-              <div className="flex h-2 w-32 rounded overflow-hidden" style={{ background: 'linear-gradient(to right, #E2E8F0, #FB923C, #B91C1C)' }} />
-              <span>High</span>
-            </div>
-
-            {/* Top-impacted list */}
-            {topImpacted.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-[--border]">
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Top impacted</p>
-                <div className="space-y-1.5">
-                  {topImpacted.map(s => (
-                    <button
-                      key={s.code}
-                      onClick={() => router.push(`/states/${s.code}`)}
-                      className="w-full flex items-center gap-2 text-left hover:bg-[--surface-secondary] rounded px-1.5 py-1 transition-colors"
-                    >
-                      <span className="text-xs font-bold text-[--text] w-7">{s.code}</span>
-                      <div className="flex-1 h-1.5 rounded-full bg-[--surface-tertiary] overflow-hidden">
-                        <div
-                          className="h-1.5 rounded-full"
-                          style={{ width: `${Math.round(s.score * 100)}%`, background: colorForScore(s.score) }}
-                        />
-                      </div>
-                      <span className="text-[10px] text-[--text-muted] w-8 text-right">{Math.round(s.score * 100)}%</span>
-                    </button>
-                  ))}
+            {/* Your state first: the question a visitor actually has. */}
+            {mine && userState && (
+              <div className="mb-4 rounded-lg border border-[--border] p-3">
+                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">Your state</p>
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <span className="text-sm font-bold text-[--text]">{STATE_NAMES[userState] ?? userState}</span>
+                  <span className={`badge border text-[10px] ${TIER_STYLE[mine.tier].chip}`}>{TIER_STYLE[mine.tier].label}</span>
                 </div>
+                <p className="text-xs text-[--text-secondary] leading-snug">
+                  {mine.tier === 'none'
+                    ? 'This bill doesn’t single out your state. Its nationwide provisions still apply here.'
+                    : mine.reason}
+                </p>
+                {mine.quote && <BillQuote text={mine.quote} />}
               </div>
             )}
 
+            {!anySpecific ? (
+              <div className="text-center py-4 px-2">
+                <p className="text-sm font-semibold text-[--text] mb-1">No state-specific provisions found</p>
+                <p className="text-xs text-[--text-muted] max-w-xs mx-auto">
+                  This bill applies the same way nationwide. That doesn&apos;t mean it has no effect on any state.
+                </p>
+              </div>
+            ) : (
+              <>
+                <svg
+                  viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                  className="w-full h-auto"
+                  style={{ maxHeight: 320 }}
+                  role="img"
+                  aria-label={`Map of states this bill reaches. Named in the bill: ${grouped.named.map(s => STATE_NAMES[s.code]).join(', ') || 'none'}. Possible sector exposure: ${grouped.sector.map(s => STATE_NAMES[s.code]).join(', ') || 'none'}.`}
+                >
+                  {paths.map(({ code, d }) => {
+                    const impact = impacts[code]
+                    const tier = impact ? tierOf(impact) : null
+                    const isHovered = hovered === code
+                    return (
+                      <path
+                        key={code}
+                        d={d}
+                        fill={tier ? TIER_STYLE[tier].fill : 'var(--surface-tertiary)'}
+                        stroke={code === userState ? 'var(--text)' : 'var(--surface)'}
+                        strokeWidth={isHovered || code === userState ? 1.5 : 0.5}
+                        onMouseEnter={() => setHovered(code)}
+                        onMouseLeave={() => setHovered(null)}
+                        onClick={() => router.push(`/states/${code}`)}
+                        style={{ cursor: 'pointer', transition: 'stroke-width 100ms' }}
+                      >
+                        <title>
+                          {STATE_NAMES[code]}: {tier ? `${TIER_STYLE[tier].label}${tier !== 'none' ? ` — ${impact.reason}` : ''}` : 'No data'}
+                        </title>
+                      </path>
+                    )
+                  })}
+                </svg>
+
+                <div className="min-h-[36px] mt-1 text-center px-2">
+                  {activeImpact ? (
+                    <p className="text-xs">
+                      <span className="font-bold text-[--text]">{STATE_NAMES[hovered!]}</span>
+                      <span className="text-[--text-muted]"> · </span>
+                      <span className="font-semibold text-[--text-secondary]">{TIER_STYLE[tierOf(activeImpact)].label}</span>
+                      {tierOf(activeImpact) !== 'none' && (
+                        <span className="text-[--text-muted] block mt-0.5 leading-tight">{activeImpact.reason}</span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-[--text-muted] flex items-center justify-center gap-1">
+                      <Info className="w-3 h-3" /> Hover a state, or see the list below
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-center gap-3 flex-wrap mt-1 text-[10px] text-[--text-muted]">
+                  {(['named', 'sector', 'none'] as const).map(t => (
+                    <span key={t} className="flex items-center gap-1">
+                      <span className="inline-block w-2.5 h-2.5 rounded-sm border border-[--border]" style={{ background: TIER_STYLE[t].fill }} />
+                      {TIER_STYLE[t].label}
+                    </span>
+                  ))}
+                </div>
+
+                {grouped.named.length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-[--border]">
+                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Named in the bill</p>
+                    <ul className="space-y-2.5">
+                      {grouped.named.map(s => (
+                        <li key={s.code}>
+                          <Link href={`/states/${s.code}`} className="text-xs font-bold text-[--text] hover:text-[--accent]">{STATE_NAMES[s.code]}</Link>
+                          <p className="text-xs text-[--text-secondary] leading-snug">{s.reason}</p>
+                          {s.quote && <BillQuote text={s.quote} />}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {grouped.sector.length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-[--border]">
+                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">Possible sector exposure</p>
+                    <p className="text-[10px] text-[--text-muted] mb-2">
+                      Inferred, not stated in the bill: a provision reaches a sector that public data (USDA, EIA, BLM, Census, BLS) shows is large in these states.
+                    </p>
+                    <ul className="space-y-1.5">
+                      {grouped.sector.map(s => (
+                        <li key={s.code} className="text-xs leading-snug">
+                          <Link href={`/states/${s.code}`} className="font-bold text-[--text] hover:text-[--accent]">{STATE_NAMES[s.code]}</Link>
+                          <span className="text-[--text-secondary]"> — {s.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+
+            <p className="text-[10px] text-[--text-muted] text-center mt-3">
+              Generated by AI from the bill&apos;s text. Named states are kept only when the quoted words appear in the bill.
+            </p>
             {generatedAt && (
               <p className="text-[10px] text-[--text-muted] text-center mt-3">
                 Analysis generated {new Date(generatedAt).toLocaleDateString()}
@@ -339,5 +364,14 @@ export default function BillImpactMap({ billId }: Props) {
         )}
       </div>
     </div>
+  )
+}
+
+function BillQuote({ text }: { text: string }) {
+  return (
+    <blockquote className="mt-1 flex gap-1.5 text-[11px] text-[--text-muted] italic leading-snug">
+      <Quote className="w-3 h-3 shrink-0 mt-0.5 opacity-60" aria-hidden />
+      <span>&ldquo;{text}&rdquo;</span>
+    </blockquote>
   )
 }

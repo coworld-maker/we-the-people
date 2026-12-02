@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Sparkles, ChevronRight, ArrowRight, RefreshCw, Plus, X, MapPin } from 'lucide-react'
-import { getStateImpact } from '@/lib/data/state-impact-weights'
+import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
 
 // ── Interest config ──────────────────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ interface Bill {
   billNumber: string
   status: string
   policyArea: string | null
-  stateImpacts?: Record<string, { score: number; reason: string }> | null
+  stateImpacts?: Record<string, { score: number; reason: string; tier?: string }> | null
   _count: { votes: number; discussions: number }
 }
 
@@ -293,12 +293,14 @@ function BillsList({
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                     <span className="badge bg-[--dark] text-white text-[10px]">{bill.billType} {bill.billNumber}</span>
                     <span className={`badge border text-[10px] ${cls}`}>{statusLabel(bill.status)}</span>
-                    {stateImpact?.notable && (
+                    {stateImpact?.notable && userState && (
                       <span
                         title={stateImpact.reason || undefined}
-                        className="badge bg-orange-50 text-orange-700 border border-orange-200 text-[10px] flex items-center gap-0.5"
+                        className={`badge border text-[10px] flex items-center gap-0.5 ${stateImpact.tier === 'named'
+                          ? 'bg-orange-50 text-orange-700 border-orange-200'
+                          : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]'}`}
                       >
-                        <MapPin className="w-2.5 h-2.5" /> Likely affects {userState}
+                        <MapPin className="w-2.5 h-2.5" /> {impactBadgeLabel(stateImpact.tier, userState)}
                       </span>
                     )}
                   </div>
