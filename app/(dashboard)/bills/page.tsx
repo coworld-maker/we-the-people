@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ChevronRight, FileText, Calendar, Vote as VoteIcon, MapPin, Users } from 'lucide-react'
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
-import { getStateImpact } from '@/lib/data/state-impact-weights'
+import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
 import { billStatusLabel } from '@/lib/bill-status'
 
 // The root layout's template appends "| Democracy Unlocked".
@@ -64,18 +64,17 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
           {showPolicyBadge && bill.policyArea && (
             <span className="badge bg-[--accent-light] text-[--accent]">{bill.policyArea}</span>
           )}
-          {/* "Affects GA" asserted a determination. The score behind it is an
-              estimate either way: the deterministic path is keyed only on
-              policyArea, so every bill in an area shares its state scores and
-              this one was never read; the AI path's own prompt says "Estimate".
-              The stored `reason` was generated and never shown — surfacing it
-              costs nothing and lets a reader judge the claim. */}
-          {stateImpact?.notable && (
+          {/* Only a state the bill's text names gets a flat claim ("Names GA");
+              sector exposure is inferred from public data, so it's hedged. The
+              stored reason is the tooltip, so a reader can judge it. */}
+          {stateImpact?.notable && userState && (
             <span
               title={stateImpact.reason || undefined}
-              className="badge bg-orange-50 text-orange-700 border border-orange-200 flex items-center gap-1"
+              className={`badge border flex items-center gap-1 ${stateImpact.tier === 'named'
+                ? 'bg-orange-50 text-orange-700 border-orange-200'
+                : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]'}`}
             >
-              <MapPin className="w-2.5 h-2.5" /> Likely affects {userState}
+              <MapPin className="w-2.5 h-2.5" /> {impactBadgeLabel(stateImpact.tier, userState)}
             </span>
           )}
         </div>

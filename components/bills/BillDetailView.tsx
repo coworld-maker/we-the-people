@@ -174,7 +174,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
           </div>
           <div id="sentiment" className="scroll-mt-20 grid grid-cols-1 md:grid-cols-2 gap-6">
             <BillStateSentiment billId={bill.id} />
-            <BillImpactMap billId={bill.id} />
+            <BillImpactMap billId={bill.id} userState={viewer?.state ?? null} />
           </div>
           <BillFullText billId={bill.id} initialText={(bill as any).fullText || null} congressGovUrl={congressGovUrl} />
 

@@ -200,6 +200,37 @@ export function getStateImpactsForPolicyArea(
  */
 export const STATE_IMPACT_HIGH = 0.6
 
+// ── Impact tiers (Dec 2026) ──────────────────────────────────────────────────
+// A 0–1 score implied a precision the analysis never had, so a bill's map is
+// now three categories, each checkable against the bill:
+//   named  — the bill's text names the state or a place/facility in it. Kept
+//            only if the quoted excerpt appears verbatim in the bill.
+//   sector — a provision reaches a sector the state depends on, per the public
+//            data above. Kept only if the state is high-exposure in that data.
+//            Inferred, not stated in the bill, and the UI says so.
+//   none   — no state-specific provision found. NOT "unaffected": a national
+//            bill still applies everywhere.
+// Each tier stores a fixed score so the JSON-path filters (score >=
+// STATE_IMPACT_HIGH) keep working: named and sector pass, none doesn't.
+export type ImpactTier = 'named' | 'sector' | 'none'
+
+export const TIER_SCORE: Record<ImpactTier, number> = { named: 0.9, sector: 0.6, none: 0.3 }
+
+export interface TieredImpact {
+  tier: ImpactTier
+  score: number
+  reason: string
+  /** Verbatim excerpt from the bill (named tier only). */
+  quote?: string
+}
+
+/** A stored entry's tier; maps written before tiers existed fall back to their score. */
+export function tierOf(entry: { tier?: unknown; score?: unknown } | null | undefined): ImpactTier {
+  if (entry?.tier === 'named' || entry?.tier === 'sector' || entry?.tier === 'none') return entry.tier
+  const s = typeof entry?.score === 'number' ? entry.score : 0
+  return s >= TIER_SCORE.named ? 'named' : s >= STATE_IMPACT_HIGH ? 'sector' : 'none'
+}
+
 /**
  * Read one state's impact entry out of a `Bill.stateImpacts` JSON column.
  *
@@ -210,15 +241,29 @@ export const STATE_IMPACT_HIGH = 0.6
 export function getStateImpact(
   stateImpacts: unknown,
   stateCode: string | null | undefined,
-): { score: number; reason: string; notable: boolean } | null {
+): { score: number; reason: string; notable: boolean; tier: ImpactTier } | null {
   if (!stateCode || !stateImpacts || typeof stateImpacts !== 'object') return null
-  const entry = (stateImpacts as Record<string, Partial<StateImpact> | undefined>)[stateCode]
+  const entry = (stateImpacts as Record<string, Partial<TieredImpact> | undefined>)[stateCode]
   if (!entry || typeof entry.score !== 'number') return null
+  const tier = tierOf(entry)
   return {
     score: entry.score,
     reason: typeof entry.reason === 'string' ? entry.reason : '',
-    notable: entry.score >= STATE_IMPACT_HIGH,
+    notable: tier !== 'none',
+    tier,
   }
+}
+
+/** Badge wording: only a named state gets a flat claim; sector is hedged. */
+export function impactBadgeLabel(tier: ImpactTier, stateCode: string): string | null {
+  if (tier === 'named') return `Names ${stateCode}`
+  if (tier === 'sector') return `May affect ${stateCode}`
+  return null
+}
+
+/** Loose match for checking a quoted excerpt against the bill: case, spacing and punctuation ignored. */
+export function normalizeForQuote(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
 /** For introspection / docs — which policy areas have deterministic data. */
