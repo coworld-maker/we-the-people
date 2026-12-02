@@ -46,7 +46,7 @@ const ACTIONS = [
     href: '/elections',
     icon: Vote,
     title: 'Vote in elections',
-    desc: 'Upcoming federal and state elections, registration deadlines, and what’s on your ballot.',
+    desc: '2026 midterm results, upcoming runoffs and special elections, and how to register.',
     cta: 'See elections',
   },
   {
