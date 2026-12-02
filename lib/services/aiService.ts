@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { POLICY_AREAS, isValidPolicyArea, type PolicyArea } from '@/lib/data/policy-areas'
-import { getStateImpactsForPolicyArea } from '@/lib/data/state-impact-weights'
+import { getStateImpactsForPolicyArea, ALL_STATES as ALL_STATE_CODES } from '@/lib/data/state-impact-weights'
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
 
@@ -61,13 +61,13 @@ interface AIAnalysis {
  * the system-prompt input tokens. Big win when the same prompt analyzes
  * many bills in a row.
  */
-async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true): Promise<string> {
+async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 3000): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY environment variable is not set')
 
   const body: any = {
     model: CLAUDE_MODEL,
-    max_tokens: 3000,
+    max_tokens: maxTokens,
     system: cacheSystemPrompt
       ? [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }]
       : systemPrompt,
@@ -105,6 +105,10 @@ async function callClaude(prompt: string, systemPrompt: string, cacheSystemPromp
 
   if (!data.content || data.content.length === 0) {
     throw new Error('Claude returned empty response')
+  }
+  // A reply cut off at max_tokens is incomplete, and for JSON callers unparseable.
+  if (data.stop_reason === 'max_tokens') {
+    throw new Error(`Claude reply hit max_tokens (${maxTokens}) and was cut off`)
   }
 
   return data.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('')
@@ -426,23 +430,32 @@ Rules:
 - If the bill applies the same way everywhere, most states stay at the 0.3 baseline. Don't spread high scores without a reason in the text.
 - Each reason names the provision or fact that drives the score.
 
-Return ONLY valid JSON, no prose. Schema:
-{ "impacts": [ { "state": "WY", "score": 0.8, "reason": "Sec. 4 permit deadlines cover federal-land energy leases; ~48% federal land" }, ... ] }
+Return ONLY minified JSON on one line, no prose, no code fences. Schema:
+{"impacts":[{"state":"WY","score":0.8,"reason":"Sec. 4 permit deadlines cover federal-land energy leases; ~48% federal land"}]}
 
-Include all 50 states + DC. Score is 0.0 to 1.0. Keep reasons under 90 characters.`
+List only states (and DC) whose score differs from the 0.3 baseline; every state you leave out is recorded as 0.3. Score is 0.0 to 1.0. Keep reasons under 90 characters.`
 
     const userPrompt = `Bill: ${bill.billType} ${bill.billNumber} — ${bill.shortTitle || bill.title}\n\n${description}`
 
-    const raw = await callClaude(userPrompt, systemPrompt)
+    // 51 pretty-printed entries overran the default 3000 tokens and the JSON
+    // came back cut off; the reply is now minified and lists only non-baseline
+    // states, with headroom.
+    const raw = await callClaude(userPrompt, systemPrompt, true, 6000)
 
-    // Strip code fences if present
-    const jsonStr = raw.replace(/^```(?:json)?/m, '').replace(/```$/m, '').trim()
-    const parsed = JSON.parse(jsonStr) as { impacts: Array<{ state: string; score: number; reason: string }> }
+    // Take the outermost object, ignoring any code fence or stray prose.
+    const start = raw.indexOf('{')
+    const end = raw.lastIndexOf('}')
+    if (start < 0 || end <= start) throw new Error('State impact reply had no JSON object')
+    const parsed = JSON.parse(raw.slice(start, end + 1)) as { impacts?: Array<{ state: string; score: number; reason: string }> }
 
+    // Every state starts at the baseline; the model lists only the exceptions.
     const out: Record<string, { score: number; reason: string }> = {}
+    for (const code of ALL_STATE_CODES) {
+      out[code] = { score: 0.3, reason: 'No provision specific to this state' }
+    }
     for (const item of parsed.impacts || []) {
-      const code = item.state.toUpperCase().trim()
-      if (!/^[A-Z]{2}$/.test(code)) continue
+      const code = String(item.state ?? '').toUpperCase().trim()
+      if (!(code in out)) continue
       const score = Math.max(0, Math.min(1, Number(item.score) || 0))
       out[code] = { score, reason: (item.reason || '').slice(0, 120) }
     }
