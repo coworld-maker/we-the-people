@@ -49,18 +49,36 @@ export class CongressAPI {
     return data.bills || []
   }
 
+  // Congress.gov paths take the bill type in lowercase: /bill/119/s/5653
+  // works, /bill/119/S/5653 is a 404. We store it uppercase, so every path
+  // goes through this. Until Dec 2026 the text path didn't, and no bill's
+  // text was ever fetched — the AI summaries were written from titles.
+  private static billPath(congress: number, billType: string, billNumber: string) {
+    return `/bill/${congress}/${billType.toLowerCase()}/${billNumber}`
+  }
+
   static async getBillDetails(congress: number, billType: string, billNumber: string) {
-    const data = await this.makeRequest(
-      `/bill/${congress}/${billType}/${billNumber}`
-    )
+    const data = await this.makeRequest(this.billPath(congress, billType, billNumber))
     return data.bill
   }
 
   static async getBillText(congress: number, billType: string, billNumber: string) {
-    const data = await this.makeRequest(
-      `/bill/${congress}/${billType}/${billNumber}/text`
-    )
+    const data = await this.makeRequest(`${this.billPath(congress, billType, billNumber)}/text`)
     return data.textVersions || []
+  }
+
+  /**
+   * The most recent official CRS summary (HTML), or null if CRS hasn't
+   * written one yet. The bill-details response only links to summaries; it
+   * never carries their text.
+   */
+  static async getLatestSummary(congress: number, billType: string, billNumber: string): Promise<string | null> {
+    const data = await this.makeRequest(`${this.billPath(congress, billType, billNumber)}/summaries`)
+    const summaries: Array<{ text?: string; updateDate?: string; actionDate?: string }> = data.summaries || []
+    const latest = summaries
+      .filter(s => s.text?.trim())
+      .sort((a, b) => (b.updateDate ?? b.actionDate ?? '').localeCompare(a.updateDate ?? a.actionDate ?? ''))[0]
+    return latest?.text ?? null
   }
 
   /**
@@ -176,9 +194,7 @@ export class CongressAPI {
   }
 
   static async getBillActions(congress: number, billType: string, billNumber: string) {
-    const data = await this.makeRequest(
-      `/bill/${congress}/${billType}/${billNumber}/actions`
-    )
+    const data = await this.makeRequest(`${this.billPath(congress, billType, billNumber)}/actions`)
     return data.actions || []
   }
 

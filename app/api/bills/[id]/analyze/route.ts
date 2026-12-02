@@ -33,6 +33,10 @@ export async function POST(
       analyzedAt: bill?.aiAnalyzedAt ?? null,
     })
   } catch (error: any) {
+    // Not a failure: Congress hasn't published a summary or text to analyze.
+    if (error?.name === 'NoBillSourceError') {
+      return NextResponse.json({ success: true, summary: null, noSource: true })
+    }
     // Log the real cause server-side, but NEVER return it to the browser: the
     // client renders `details` verbatim, so upstream provider errors leaked to
     // visitors — an exhausted API balance showed them a literal

@@ -2,7 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sparkles, ChevronDown, ChevronUp, AlertCircle, Loader2 } from 'lucide-react'
+import { useAuth } from '@clerk/nextjs'
+import { Sparkles, ChevronDown, ChevronUp, AlertCircle, Loader2, Clock } from 'lucide-react'
+
+/** CRS summaries arrive as HTML; this page renders them as plain text. */
+function toPlainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|h[1-6])>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&rsquo;|&lsquo;/g, '’')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
 
 interface Props {
   billId: string
@@ -11,12 +24,16 @@ interface Props {
   aiAnalyzedAt: string | null
 }
 
-export default function AISummary({ billId, aiSummary, officialSummary, aiAnalyzedAt }: Props) {
+export default function AISummary({ billId, aiSummary, officialSummary: officialHtml, aiAnalyzedAt }: Props) {
   const router = useRouter()
+  const { isLoaded, isSignedIn } = useAuth()
+  const officialSummary = officialHtml ? toPlainText(officialHtml) : null
   const [summary, setSummary] = useState(aiSummary)
   const [analyzedAt, setAnalyzedAt] = useState(aiAnalyzedAt)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // Congress hasn't published a summary or text yet, so there's nothing to analyze.
+  const [noSource, setNoSource] = useState(false)
   const [showOfficial, setShowOfficial] = useState(false)
   const triggeredRef = useRef(false)
 
@@ -30,6 +47,7 @@ export default function AISummary({ billId, aiSummary, officialSummary, aiAnalyz
       // Deliberately ignore any server-supplied detail — this string is rendered
       // to the visitor, and upstream provider messages don't belong on the page.
       if (!res.ok) throw new Error('AI_UNAVAILABLE')
+      if (data.noSource) setNoSource(true)
       // Render the summary immediately from the response. Relying on router.refresh()
       // alone left the section stuck on "Analyzing…" because this component's
       // summary state is seeded once from props at mount and ignores later prop
@@ -65,6 +83,9 @@ export default function AISummary({ billId, aiSummary, officialSummary, aiAnalyz
 
   const sectionRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    // Generating needs an account (the route is signed-in only); for everyone
+    // else the nightly job fills it in, so don't fire a request that will 401.
+    if (!isLoaded || !isSignedIn) return
     if (summary || triggeredRef.current || !sectionRef.current) return
     const observer = new IntersectionObserver(
       (entries) => {
@@ -78,7 +99,10 @@ export default function AISummary({ billId, aiSummary, officialSummary, aiAnalyz
     observer.observe(sectionRef.current)
     return () => observer.disconnect()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summary])
+  }, [summary, isLoaded, isSignedIn])
+
+  // Nothing to show yet and nothing that will be generated in this visit.
+  const waiting = !summary && !loading && !error && (noSource || (isLoaded && !isSignedIn))
 
   return (
     <div ref={sectionRef} className="card overflow-hidden">
@@ -109,6 +133,23 @@ export default function AISummary({ billId, aiSummary, officialSummary, aiAnalyz
               </div>
             )}
           </>
+        ) : waiting ? (
+          <div className="py-4">
+            <div className="flex items-start gap-3">
+              <Clock className="w-5 h-5 text-[--text-muted] shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-sm text-[--text-secondary]">
+                {noSource
+                  ? 'Congress hasn’t published this bill’s text or an official summary yet. Our plain-English summary is written from those, so it will appear here once they’re out.'
+                  : 'A plain-English summary of this bill is being prepared from its text. Check back soon.'}
+              </p>
+            </div>
+            {officialSummary && (
+              <div className="mt-4 p-4 bg-[--surface-secondary] rounded-lg border border-[--border]">
+                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Official summary (Congressional Research Service)</p>
+                <p className="text-sm text-[--text-secondary] leading-relaxed whitespace-pre-line">{officialSummary}</p>
+              </div>
+            )}
+          </div>
         ) : loading ? (
           /* Auto-fire in progress */
           <div className="text-center py-8">
