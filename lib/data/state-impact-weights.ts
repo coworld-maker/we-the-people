@@ -21,7 +21,12 @@
  *   - BLS QCEW (sector employment)
  *
  * This is intentionally a "good-enough" heuristic, not a precise model.
- * Anywhere it's wrong or coarse, AI fallback still exists.
+ *
+ * Since Dec 2026 this is NOT a bill's map. Used directly, it gave every bill
+ * in a policy area the same map whatever the bill said. AIService.
+ * analyzeStateImpact now passes the high-exposure states from here to the
+ * model as background only, to apply where the bill's text reaches that
+ * sector. STATE_IMPACT_HIGH still defines the "affects your state" threshold.
  */
 
 export interface StateImpact {

@@ -5,8 +5,12 @@ import { AIService } from '@/lib/services/aiService'
 
 /**
  * GET — return the bill's stored stateImpacts (or null if not yet generated).
- * POST — (re)generate impacts via Claude. Requires ANTHROPIC_API_KEY on the server.
+ * POST — (re)generate impacts via Claude from the bill's text and official
+ * summary. Requires ANTHROPIC_API_KEY on the server.
  */
+
+// Reading the bill text and scoring 51 states takes one Claude call of ~20-30s.
+export const maxDuration = 60
 
 export async function GET(
   _req: NextRequest,
@@ -45,7 +49,12 @@ export async function POST(
     const impacts = await AIService.analyzeStateImpact(id)
     return NextResponse.json({ stateImpacts: impacts, generatedAt: new Date() })
   } catch (e: any) {
+    // Not a failure: Congress hasn't published text or a summary to read.
+    if (e?.name === 'NoBillSourceError') {
+      return NextResponse.json({ stateImpacts: null, noSource: true })
+    }
+    // Log the cause, but don't show provider/internal messages to visitors.
     console.error('State impact generation failed:', e)
-    return NextResponse.json({ error: e.message || 'Failed to generate impact analysis' }, { status: 500 })
+    return NextResponse.json({ error: 'Impact analysis unavailable right now' }, { status: 503 })
   }
 }
