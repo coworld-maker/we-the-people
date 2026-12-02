@@ -9,6 +9,10 @@ export const metadata = {
   description: 'Platform statistics, engagement metrics, and data transparency.',
 }
 
+// Refreshed hourly. This page reads no session, so without it Next.js would
+// build it once and serve that copy until the next deploy.
+export const revalidate = 3600
+
 export default async function TransparencyPage() {
 
   // Gather all platform stats from existing data

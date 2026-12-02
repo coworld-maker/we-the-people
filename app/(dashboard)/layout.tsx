@@ -1,4 +1,7 @@
-import { SignedIn, UserButton } from '@clerk/nextjs'
+import { UserButton } from '@clerk/nextjs'
+// Browser-side SignedIn: Clerk's server one calls auth() and made every page
+// under this layout render on demand (see components/auth/ClientAuth.tsx).
+import { SignedIn } from '@/components/auth/ClientAuth'
 import Link from 'next/link'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
 import PageTransition from '@/components/ui/PageTransition'

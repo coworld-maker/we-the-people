@@ -69,7 +69,7 @@ function Reveal({ immediate, onShown, className, children }: {
  * successful lookup unlocks the Capitol-dome lock and reveals their delegation.
  * The key only turns on a real answer — a failed lookup leaves it locked.
  */
-export default function CivicHero({ billCount, signedIn }: { billCount: number; signedIn: boolean }) {
+export default function CivicHero({ billCount }: { billCount: number }) {
   const [zip, setZip] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -215,7 +215,8 @@ export default function CivicHero({ billCount, signedIn }: { billCount: number; 
   const reps: RepLite[] = shown ? [...shown.senators, ...(shown.house ? [shown.house] : [])] : []
   const needsPick = !!result && result.ambiguous && !picked
   const districtLabel = (o: ZipOption) => o.district === '0' ? `${o.state} at-large` : `${o.state}-${o.district}`
-  const repHref = (id: string) => signedIn ? `/scorecards/${id}` : `/sign-up?redirect_url=/scorecards/${id}`
+  // Scorecards and bills are public: no sign-up wall in front of browsing.
+  const repHref = (id: string) => `/scorecards/${id}`
 
   // Latest votes on bills for whichever delegation is shown. Keyed on the ids
   // so re-renders don't refetch; a changed delegation aborts the old request.
@@ -242,7 +243,7 @@ export default function CivicHero({ billCount, signedIn }: { billCount: number; 
     all.sort((a, b) => b.votedAt!.localeCompare(a.votedAt!))
     return all[0]?.billId ?? Object.values(votesState.votes).flat()[0]?.billId ?? null
   })()
-  const billCtaHref = (billId: string) => signedIn ? `/bills/${billId}` : `/sign-up?redirect_url=/bills/${billId}`
+  const billCtaHref = (billId: string) => `/bills/${billId}`
 
   // Identify the results block on screen, so its announcement can wait for it.
   const resultZip = result?.zip ?? zip

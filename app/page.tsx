@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { auth } from '@clerk/nextjs/server'
 import { Vote, ArrowRight, Landmark, Scale } from 'lucide-react'
 import CivicHero from '@/components/landing/CivicHero'
+import { HeaderAuthLinks, StartLink } from '@/components/landing/AuthAwareLinks'
 import MoneyStrip, { type MoneyStripData } from '@/components/landing/MoneyStrip'
 import { getLobbyingForBill } from '@/lib/api/lda'
 import prisma from '@/lib/prisma'
@@ -93,8 +93,12 @@ async function getMoneyStrip(): Promise<MoneyStripData | null> {
   }
 }
 
+// Cached for an hour: the bill count and lobbying strip change daily at most,
+// and the signed-in links are decided in the browser (AuthAwareLinks). This
+// page used to call auth() and hit the Senate LDA API on every visit.
+export const revalidate = 3600
+
 export default async function LandingPage() {
-  const { userId } = await auth()
   const [billCount, moneyStrip] = await Promise.all([
     prisma.bill.count().catch(() => 0),
     getMoneyStrip(),
@@ -126,29 +130,12 @@ export default async function LandingPage() {
             <Link href="/about" className="hidden sm:inline-flex items-center min-h-[44px] px-4 text-sm font-medium text-[#B7C1D8] hover:text-white transition-colors">
               About
             </Link>
-            {userId ? (
-              <Link href="/dashboard"
-                className="inline-flex items-center min-h-[44px] px-4 sm:px-5 text-sm font-semibold whitespace-nowrap rounded-[--radius] bg-[#F4F6FA] text-[#0A2463] hover:bg-white transition-colors"
-              >
-                Dashboard <ArrowRight className="hidden sm:block w-4 h-4 ml-1.5" />
-              </Link>
-            ) : (
-              <>
-                <Link href="/sign-in" className="hidden sm:inline-flex items-center min-h-[44px] px-4 text-sm font-medium text-[#B7C1D8] hover:text-white transition-colors">
-                  Log in
-                </Link>
-                <Link href="/sign-up"
-                  className="inline-flex items-center min-h-[44px] px-4 sm:px-5 text-sm font-semibold whitespace-nowrap rounded-[--radius] bg-[#F4F6FA] text-[#0A2463] hover:bg-white transition-colors"
-                >
-                  Get started <ArrowRight className="hidden sm:block w-4 h-4 ml-1.5" />
-                </Link>
-              </>
-            )}
+            <HeaderAuthLinks />
           </div>
         </div>
       </header>
 
-      <CivicHero billCount={billCount} signedIn={!!userId} />
+      <CivicHero billCount={billCount} />
 
       {/* The differentiator, immediately after the hero: a real bill, real
           filings, named. Renders nothing if we have no verified count. */}
@@ -207,12 +194,11 @@ export default async function LandingPage() {
             <p className="mt-5 text-lg text-[#C8D0E2]">
               Free, nonpartisan, and drawn from the official congressional record.
             </p>
-            <Link
-              href={userId ? '/dashboard' : '/get-started'}
+            <StartLink
               className="mt-9 inline-flex items-center justify-center min-h-[48px] px-7 text-base font-semibold rounded-[--radius] bg-[#E8B33C] text-[#0A2463] hover:bg-[#F0C35A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors"
             >
               Get started — it&rsquo;s free <ArrowRight className="w-5 h-5 ml-2" aria-hidden="true" />
-            </Link>
+            </StartLink>
           </div>
         </div>
       </section>
