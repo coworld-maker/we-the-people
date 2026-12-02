@@ -229,13 +229,12 @@ export class BillService {
   }
 
   static async getBillById(id: string) {
+    // No `votes` include: it loaded every public voter's name and Clerk id with
+    // their position, which nothing rendered — and /api/bills/[id] returned
+    // it to any signed-in caller. Counts come from _count and the aggregate.
     return await prisma.bill.findUnique({
       where: { id },
       include: {
-        votes: {
-          where: { isAnonymous: false },
-          include: { user: { select: { id: true, clerkId: true, firstName: true, lastName: true, createdAt: true } } }
-        },
         prosCons: true,
         impacts: true,
         _count: { select: { votes: true } }

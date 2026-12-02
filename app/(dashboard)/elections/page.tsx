@@ -46,6 +46,10 @@ const PARTY_CLS: Record<string, string> = {
   I: 'text-gray-600 font-bold',
 }
 
+// Refreshed hourly. This page reads no session, so without it Next.js would
+// build it once and serve that copy until the next deploy.
+export const revalidate = 3600
+
 export default async function ElectionsPage() {
   // Current House from the member table (synced nightly), voting members only.
   // Was hand-typed "220 R / 215 D (est.)"; on 2026-09-12 the table had 218 R,

@@ -69,6 +69,18 @@ const isPublicRoute = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  // A bill page is served from the hourly cache to crawlers and signed-out
+  // visitors; a signed-in reader is quietly switched to the per-request
+  // version that shows their own vote. The address bar doesn't change.
+  const billPage = req.nextUrl.pathname.match(/^\/bills\/([^/]+)$/);
+  if (billPage) {
+    const { userId } = await auth();
+    if (userId) {
+      return NextResponse.rewrite(new URL(`/bills/${billPage[1]}/signed-in${req.nextUrl.search}`, req.url));
+    }
+    return;
+  }
+
   if (isPublicRoute(req)) return;
 
   const { userId } = await auth();
