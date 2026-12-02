@@ -50,10 +50,18 @@ export async function POST(req: NextRequest) {
   //    on-view auto-fire, so deprioritizing them here loses nothing.)
   const legacyWhere = {
     aiAnalyzedAt: { not: null },
+    aiSummary: { not: null },
     NOT: { aiSummary: { startsWith: 'TL;DR:' } },
     billType: { notIn: CEREMONIAL },
   }
   const unanalyzedWhere = { aiAnalyzedAt: null, billType: { notIn: CEREMONIAL } }
+  // 3. Bills tried before Congress had published a summary or text (the
+  //    attempt is stamped with no summary). Retried weekly, lowest priority.
+  const awaitingSourceWhere = {
+    aiSummary: null,
+    aiAnalyzedAt: { lt: new Date(Date.now() - 7 * 86_400_000) },
+    billType: { notIn: CEREMONIAL },
+  }
 
   const legacy = await prisma.bill.findMany({
     where: legacyWhere, orderBy: prominenceOrder, take: limit, select: { id: true },
@@ -65,9 +73,17 @@ export async function POST(req: NextRequest) {
       })
     : []
 
+  const awaiting = legacy.length + fresh.length < limit
+    ? await prisma.bill.findMany({
+        where: awaitingSourceWhere, orderBy: prominenceOrder,
+        take: limit - legacy.length - fresh.length, select: { id: true },
+      })
+    : []
+
   const candidates = [
     ...legacy.map(b => ({ id: b.id, force: true })),
     ...fresh.map(b => ({ id: b.id, force: false })),
+    ...awaiting.map(b => ({ id: b.id, force: true })),
   ]
 
   const [legacyBacklog, unanalyzedBacklog] = await Promise.all([
@@ -78,6 +94,7 @@ export async function POST(req: NextRequest) {
   const { AIService } = await import('@/lib/services/aiService')
   let processed = 0
   let failed = 0
+  let noSource = 0
 
   for (const bill of candidates) {
     if (Date.now() - started > TIME_BUDGET_MS) break
@@ -85,6 +102,10 @@ export async function POST(req: NextRequest) {
       await AIService.analyzeAndSaveBill(bill.id, { force: bill.force })
       processed++
     } catch (e) {
+      // No published summary or text yet: handled (stamped for a retry next
+      // week), and counted as processed so the nightly loop doesn't stop on
+      // a batch that happens to be all unpublished bills.
+      if ((e as Error)?.name === 'NoBillSourceError') { noSource++; processed++; continue }
       failed++
       console.error(`[sync-summaries] ${bill.id} failed:`, (e as Error)?.message || e)
     }
@@ -94,6 +115,7 @@ export async function POST(req: NextRequest) {
     success: true,
     considered: candidates.length,
     processed,
+    noSource,
     failed,
     // backlogs measured before this run
     legacyBacklog: Math.max(legacyBacklog - processed, 0),

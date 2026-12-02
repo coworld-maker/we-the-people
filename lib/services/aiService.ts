@@ -22,6 +22,20 @@ export const CLAUDE_MODEL = 'claude-haiku-4-5'
 // hasn't changed since (status change is what actually matters substantively).
 const ANALYSIS_STALENESS_DAYS = 30
 
+/**
+ * Thrown when a bill has neither an official summary nor published text, so
+ * there is nothing to analyze. Before Dec 2026 we analyzed anyway and the
+ * model wrote summaries, pros/cons and impacts from the TITLE ALONE — e.g.
+ * a permitting-reform bill described as "jobs and affordability through
+ * unspecified measures". No source, no analysis.
+ */
+export class NoBillSourceError extends Error {
+  constructor(billId: string) {
+    super(`No official summary or bill text published yet for ${billId}`)
+    this.name = 'NoBillSourceError'
+  }
+}
+
 interface AIAnalysis {
   summary: string
   // Structured summary fields (composed into `summary` for storage).
@@ -100,16 +114,31 @@ export class AIService {
     const bill = await prisma.bill.findUnique({ where: { id: billId } })
     if (!bill) throw new Error('Bill not found')
 
-    // Try to get full text (non-blocking)
+    // Source material: the bill's text and the official CRS summary. Fetch
+    // whichever we don't have yet; either one is enough to analyze from.
     let fullText: string | null = bill.fullText
     if (!fullText) {
       try {
         const { BillService } = await import('@/lib/services/billService')
         fullText = await BillService.fetchAndSaveBillText(billId)
       } catch (e) {
-        console.warn('Could not fetch bill text, proceeding without it')
+        console.warn(`Could not fetch bill text for ${billId}`)
       }
     }
+    let officialSummary: string | null = bill.summary
+    if (!officialSummary) {
+      try {
+        const { CongressAPI } = await import('@/lib/api/congress')
+        officialSummary = await CongressAPI.getLatestSummary(parseInt(bill.congress), bill.billType, bill.billNumber)
+        if (officialSummary) {
+          await prisma.bill.update({ where: { id: billId }, data: { summary: officialSummary } })
+        }
+      } catch (e) {
+        console.warn(`Could not fetch official summary for ${billId}`)
+      }
+    }
+    if (!fullText && !officialSummary) throw new NoBillSourceError(billId)
+    bill.summary = officialSummary
 
     const truncatedText = fullText && fullText.length > 6000
       ? fullText.substring(0, 6000) + '\n[... truncated ...]'
@@ -143,7 +172,9 @@ ${billContext}
 JSON structure:
 {"tldr":"What this bill does in ONE sentence, max 20 words","problem":"The problem or situation the bill responds to, max 40 words","proposal":"What the bill actually does/changes, max 40 words","impact":"Who is affected and how, max 40 words","pros":[{"title":"Short title","description":"2-3 sentences","category":"Economy|Environment|Healthcare|Education|Security|Rights|Infrastructure|Other"}],"cons":[{"title":"Short title","description":"2-3 sentences","category":"Economy|Environment|Healthcare|Education|Security|Rights|Infrastructure|Other"}],"impacts":[{"category":"Economic|Social|Environmental|Healthcare|Education|Security|Infrastructure","demographic":"e.g. Small Business Owners","impactType":"positive|negative|neutral","shortDescription":"One sentence","detailedAnalysis":"2-3 sentences","affectedGroups":["Group1"],"confidence":75}]}
 
-Write tldr/problem/proposal/impact in plain 8th-grade English — short sentences, no jargon, respect the word caps strictly. Provide 3-4 pros, 3-4 cons, 4-5 impacts. Be balanced.`
+Write tldr/problem/proposal/impact in plain 8th-grade English — short sentences, no jargon, respect the word caps strictly. Provide 3-4 pros, 3-4 cons, 4-5 impacts. Be balanced.
+
+Base every statement on the official summary and bill text above, not on the title: titles are often promotional and can misdescribe the bill. Don't invent provisions, numbers or effects the text doesn't support.`
 
     const raw = await callClaude(prompt, systemPrompt)
 
@@ -208,7 +239,20 @@ Write tldr/problem/proposal/impact in plain 8th-grade English — short sentence
       }
     }
 
-    const analysis = await this.analyzeBill(billId)
+    let analysis: AIAnalysis
+    try {
+      analysis = await this.analyzeBill(billId)
+    } catch (e) {
+      if (e instanceof NoBillSourceError) {
+        // Nothing to analyze yet. Remove any earlier analysis (it can only
+        // have come from the title) and stamp the attempt, so the nightly job
+        // retries this bill later instead of every run.
+        await prisma.bill.update({ where: { id: billId }, data: { aiSummary: null, aiAnalyzedAt: new Date() } })
+        await prisma.proCon.deleteMany({ where: { billId, source: 'ai' } })
+        await prisma.impact.deleteMany({ where: { billId } })
+      }
+      throw e
+    }
 
     await prisma.bill.update({
       where: { id: billId },
