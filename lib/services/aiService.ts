@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { Prisma } from '@prisma/client'
 import { POLICY_AREAS, isValidPolicyArea, type PolicyArea } from '@/lib/data/policy-areas'
 import { getStateImpactsForPolicyArea } from '@/lib/data/state-impact-weights'
 
@@ -110,34 +111,46 @@ async function callClaude(prompt: string, systemPrompt: string, cacheSystemPromp
 }
 
 export class AIService {
-  static async analyzeBill(billId: string): Promise<AIAnalysis> {
-    const bill = await prisma.bill.findUnique({ where: { id: billId } })
-    if (!bill) throw new Error('Bill not found')
-
-    // Source material: the bill's text and the official CRS summary. Fetch
-    // whichever we don't have yet; either one is enough to analyze from.
-    let fullText: string | null = bill.fullText
+  /**
+   * The source material every analysis must be written from: the bill's
+   * published text and the official CRS summary. Fetches (and saves)
+   * whichever we don't have yet. Throws NoBillSourceError when Congress has
+   * published neither — there is nothing to analyze but the title.
+   */
+  private static async loadSources(bill: {
+    id: string; congress: string; billType: string; billNumber: string
+    fullText: string | null; summary: string | null
+  }): Promise<{ fullText: string | null; officialSummary: string | null }> {
+    let fullText = bill.fullText
     if (!fullText) {
       try {
         const { BillService } = await import('@/lib/services/billService')
-        fullText = await BillService.fetchAndSaveBillText(billId)
-      } catch (e) {
-        console.warn(`Could not fetch bill text for ${billId}`)
+        fullText = await BillService.fetchAndSaveBillText(bill.id)
+      } catch {
+        console.warn(`Could not fetch bill text for ${bill.id}`)
       }
     }
-    let officialSummary: string | null = bill.summary
+    let officialSummary = bill.summary
     if (!officialSummary) {
       try {
         const { CongressAPI } = await import('@/lib/api/congress')
         officialSummary = await CongressAPI.getLatestSummary(parseInt(bill.congress), bill.billType, bill.billNumber)
         if (officialSummary) {
-          await prisma.bill.update({ where: { id: billId }, data: { summary: officialSummary } })
+          await prisma.bill.update({ where: { id: bill.id }, data: { summary: officialSummary } })
         }
-      } catch (e) {
-        console.warn(`Could not fetch official summary for ${billId}`)
+      } catch {
+        console.warn(`Could not fetch official summary for ${bill.id}`)
       }
     }
-    if (!fullText && !officialSummary) throw new NoBillSourceError(billId)
+    if (!fullText && !officialSummary) throw new NoBillSourceError(bill.id)
+    return { fullText, officialSummary }
+  }
+
+  static async analyzeBill(billId: string): Promise<AIAnalysis> {
+    const bill = await prisma.bill.findUnique({ where: { id: billId } })
+    if (!bill) throw new Error('Bill not found')
+
+    const { fullText, officialSummary } = await this.loadSources(bill)
     bill.summary = officialSummary
 
     const truncatedText = fullText && fullText.length > 6000
@@ -353,48 +366,72 @@ Respond with ONLY the exact label and nothing else — no quotes, no punctuation
    * 0.4–0.7 moderate) for the same scale, so the badge fired inside what this
    * file called "moderate". Do not restate the bands anywhere else.
    *
-   * Both paths below produce an ESTIMATE, and the UI must say so:
-   * the deterministic path is keyed only on `policyArea` — every bill sharing a
-   * policy area gets identical state scores, and the bill text is never read.
+   * The result is an ESTIMATE, and the UI must say so. It is written from the
+   * bill's own text and official summary (loadSources); with neither, there
+   * is no map. Until Dec 2026 common policy areas skipped the model and used
+   * the per-area table in state-impact-weights.ts outright, so every bill in
+   * an area got the same map (every environmental bill: AK 85%, CA 85%…),
+   * and the rest were scored from the title. That table now serves only as
+   * background: which states have real exposure to a sector, for the model to
+   * apply where the bill's provisions actually reach that sector.
    */
   static async analyzeStateImpact(billId: string): Promise<Record<string, { score: number; reason: string }>> {
     const bill = await prisma.bill.findUnique({
       where: { id: billId },
       select: {
-        title: true, shortTitle: true, summary: true, aiSummary: true,
+        id: true, congress: true, title: true, shortTitle: true, summary: true, fullText: true,
         policyArea: true, subjects: true, billType: true, billNumber: true,
       },
     })
     if (!bill) throw new Error('Bill not found')
 
-    // ── Fast path: deterministic weights when we have data for the policyArea
-    //    Zero AI cost, instant response, fully explainable.
-    const deterministic = getStateImpactsForPolicyArea(bill.policyArea)
-    if (deterministic) {
-      await prisma.bill.update({
-        where: { id: billId },
-        data: { stateImpacts: deterministic as any, stateImpactsAt: new Date() },
-      })
-      console.log(`✓ State-impact (deterministic) saved for ${billId} — policyArea: ${bill.policyArea}`)
-      return deterministic
+    let sources: { fullText: string | null; officialSummary: string | null }
+    try {
+      sources = await this.loadSources(bill)
+    } catch (e) {
+      // Nothing published to read: drop any earlier map, which could only
+      // have come from the title or the policy-area table.
+      if (e instanceof NoBillSourceError) {
+        await prisma.bill.update({ where: { id: billId }, data: { stateImpacts: Prisma.DbNull, stateImpactsAt: null } })
+      }
+      throw e
     }
 
-    // ── Slow path: AI fallback for uncovered policy areas
+    const plain = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    const cap = (s: string, n: number) => (s.length > n ? s.slice(0, n) + ' [… truncated]' : s)
+
+    // Background exposure from public sector data, highest first.
+    const exposure = getStateImpactsForPolicyArea(bill.policyArea)
+    const background = exposure
+      ? Object.entries(exposure)
+          .filter(([, v]) => v.score >= 0.5)
+          .sort((a, b) => b[1].score - a[1].score)
+          .map(([code, v]) => `${code}: ${v.reason}`)
+          .join('\n')
+      : ''
+
     const description = [
-      bill.aiSummary,
-      bill.summary,
+      sources.officialSummary && `Official summary (Congressional Research Service):\n${cap(plain(sources.officialSummary), 6000)}`,
+      sources.fullText && `Bill text:\n${cap(sources.fullText, 12000)}`,
       bill.policyArea && `Policy area: ${bill.policyArea}`,
       bill.subjects.length > 0 && `Subjects: ${bill.subjects.join(', ')}`,
+      background && `Background — states with large existing exposure to this policy area, from USDA/EIA/BLM/Census/BLS data. Use a state's exposure ONLY where the bill's provisions actually reach that sector or place:\n${background}`,
     ].filter(Boolean).join('\n\n')
 
-    const systemPrompt = `You are a nonpartisan policy analyst. Estimate how much each U.S. state would be affected by a federal bill, considering: industries concentrated in the state, demographic makeup, geography (coastal, agricultural, urban), and historical engagement with the policy area. Be objective — do not infer political support, only material impact.
+    const systemPrompt = `You are a nonpartisan policy analyst. Estimate how much each U.S. state would be materially affected by a federal bill, based ONLY on what the bill's text and official summary say it does. Consider where the activities, industries, lands, populations or facilities it names are concentrated. Do not infer political support, only material impact.
+
+Rules:
+- Score from the bill's provisions, not its title or policy area.
+- If a provision names specific states, regions, facilities or sectors, those states score high; say which provision in the reason.
+- If the bill applies the same way everywhere, most states stay at the 0.3 baseline. Don't spread high scores without a reason in the text.
+- Each reason names the provision or fact that drives the score.
 
 Return ONLY valid JSON, no prose. Schema:
-{ "impacts": [ { "state": "CA", "score": 0.85, "reason": "Largest agricultural producer; bill directly affects subsidies" }, ... ] }
+{ "impacts": [ { "state": "WY", "score": 0.8, "reason": "Sec. 4 permit deadlines cover federal-land energy leases; ~48% federal land" }, ... ] }
 
-Include all 50 states + DC. Score is 0.0 to 1.0. Keep reasons under 90 characters. Use 0.3 as the "no special impact" baseline.`
+Include all 50 states + DC. Score is 0.0 to 1.0. Keep reasons under 90 characters.`
 
-    const userPrompt = `Bill: ${bill.billType} ${bill.billNumber} — ${bill.shortTitle || bill.title}\n\n${description || 'No description available.'}`
+    const userPrompt = `Bill: ${bill.billType} ${bill.billNumber} — ${bill.shortTitle || bill.title}\n\n${description}`
 
     const raw = await callClaude(userPrompt, systemPrompt)
 
