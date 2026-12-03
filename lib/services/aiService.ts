@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { POLICY_AREAS, isValidPolicyArea, type PolicyArea } from '@/lib/data/policy-areas'
 import {
-  getStateImpactsForPolicyArea, ALL_STATES as ALL_STATE_CODES, TIER_SCORE, normalizeForQuote, type TieredImpact,
+  getStateImpactsForPolicyArea, ALL_STATES as ALL_STATE_CODES, TIER_SCORE, normalizeForQuote, stateMentions, type TieredImpact,
 } from '@/lib/data/state-impact-weights'
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
@@ -403,9 +403,15 @@ Respond with ONLY the exact label and nothing else — no quotes, no punctuation
           .join('\n')
       : ''
 
+    // At most 40 passages (~13k chars) so a bill naming every state stays in budget.
+    const mentions = sources.fullText ? stateMentions(sources.fullText).slice(0, 40) : []
+
     const description = [
       sources.officialSummary && `Official summary (Congressional Research Service):\n${cap(plain(sources.officialSummary), 6000)}`,
       sources.fullText && `Bill text:\n${cap(sources.fullText, 12000)}`,
+      // Long bills are cut above; these are found in the whole text, so a state
+      // named on page 300 still reaches the model.
+      mentions.length > 0 && `Passages anywhere in the bill text that name a state (quote from these or the text above):\n${mentions.map(m => `[${m.code}] …${m.passage}…`).join('\n')}`,
       bill.policyArea && `Policy area: ${bill.policyArea}`,
       bill.subjects.length > 0 && `Subjects: ${bill.subjects.join(', ')}`,
       background && `Background — states with large existing exposure to this policy area, from USDA/EIA/BLM/Census/BLS data. Use a state's exposure ONLY where the bill's provisions actually reach that sector or place:\n${background}`,
