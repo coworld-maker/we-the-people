@@ -261,6 +261,40 @@ export function impactBadgeLabel(tier: ImpactTier, stateCode: string): string | 
   return null
 }
 
+export const STATE_NAME_BY_CODE: Record<string, string> = {
+  AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',
+  DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',
+  IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',
+  MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',
+  NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',
+  NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',
+  RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',
+  VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',
+}
+
+/**
+ * Passages of a bill that name a state, so the model sees them even when the
+ * bill is far longer than what fits in its prompt (an energy package ran 405k
+ * characters; the prompt carries the first 12k). Up to `perState` passages of
+ * ±`radius` characters each. "West Virginia" doesn't count as "Virginia", and
+ * "Washington" next to "D.C." is left to the model.
+ */
+export function stateMentions(text: string, perState = 2, radius = 160): Array<{ code: string; passage: string }> {
+  const out: Array<{ code: string; passage: string }> = []
+  for (const [code, name] of Object.entries(STATE_NAME_BY_CODE)) {
+    const re = new RegExp(`(?<!West )\\b${name.replace(/ /g, '\\s+')}\\b`, 'g')
+    let m: RegExpExecArray | null
+    let n = 0
+    while ((m = re.exec(text)) && n < perState) {
+      const from = Math.max(0, m.index - radius)
+      const to = Math.min(text.length, m.index + m[0].length + radius)
+      out.push({ code, passage: text.slice(from, to).replace(/\s+/g, ' ').trim() })
+      n++
+    }
+  }
+  return out
+}
+
 /** Loose match for checking a quoted excerpt against the bill: case, spacing and punctuation ignored. */
 export function normalizeForQuote(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()

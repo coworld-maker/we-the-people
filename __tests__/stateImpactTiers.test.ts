@@ -47,3 +47,18 @@ describe('state impact tiers', () => {
     expect(ALL_STATES).toContain('DC')
   })
 })
+
+import { stateMentions } from '@/lib/data/state-impact-weights'
+
+describe('stateMentions', () => {
+  it('finds states named anywhere, without counting West Virginia as Virginia', () => {
+    const filler = 'x '.repeat(50000)
+    const found = stateMentions(`${filler} lands in the State of Alaska ${filler} West Virginia mines ${filler}`)
+    expect(found.map(f => f.code).sort()).toEqual(['AK', 'WV'])
+    expect(found[0].passage).toContain('Alaska')
+  })
+
+  it('does not match Kansas inside Arkansas', () => {
+    expect(stateMentions('rice farms in Arkansas').map(f => f.code)).toEqual(['AR'])
+  })
+})
