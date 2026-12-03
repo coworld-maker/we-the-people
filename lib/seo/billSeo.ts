@@ -11,6 +11,7 @@
  * facts we hold for every bill.
  */
 import { formatBillCode } from '@/lib/data/repVotes'
+import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 
 export interface BillSeoInput {
   billType: string
@@ -157,10 +158,7 @@ export function billSeoDescription(bill: BillSeoInput): string {
   else if (action) parts.push(`Latest action ${formatDate(action)}.`)
 
   const n = bill.lobbyingFirmCount ?? 0
-  if (n > 0) {
-    const plus = bill.lobbyingCountPartial ? '+' : ''
-    parts.push(`Named in ${n}${plus} lobbying registration${n === 1 && !plus ? '' : 's'}.`)
-  }
+  if (n > 0) parts.push(`Named in ${lobbyingRegistrationsLabel(n, bill.lobbyingCountPartial)}.`)
   // Optional extras go in whole or not at all, so a long description drops
   // the tagline rather than ending mid-sentence.
   for (const extra of [bill.policyArea ? `${bill.policyArea}.` : null, 'Status, sponsors, votes and lobbying.']) {
@@ -168,6 +166,42 @@ export function billSeoDescription(bill: BillSeoInput): string {
   }
 
   return clip(parts.join(' '), DESCRIPTION_MAX)
+}
+
+/**
+ * The text on a bill's share image (app/(dashboard)/bills/[id]/opengraph-image).
+ * Same facts and rules as the description: nothing the record doesn't hold —
+ * no AI summary, no vote tallies, no dollar figures — and optional lines are
+ * null rather than a placeholder, so the image simply leaves them out.
+ */
+export interface BillShareCard {
+  code: string
+  kind: string
+  congress: string
+  title: string
+  status: string
+  latestAction: string | null
+  sponsor: string | null
+  lobbying: string | null
+}
+
+export const SHARE_TITLE_MAX = 150
+
+export function billShareCard(bill: BillSeoInput): BillShareCard {
+  const type = normType(bill.billType)
+  const sponsor = firstSponsor(bill.sponsors)
+  const action = toDate(bill.latestActionDate)
+  const n = bill.lobbyingFirmCount ?? 0
+  return {
+    code: formatBillCode(bill.billType, bill.billNumber),
+    kind: BILL_TYPE_NAME[type] ?? 'Legislation',
+    congress: `${bill.congress}th Congress`,
+    title: clip(billName(bill), SHARE_TITLE_MAX),
+    status: STATUS_TEXT[bill.status ?? ''] ?? STATUS_TEXT.introduced,
+    latestAction: action ? `Latest action ${formatDate(action)}` : null,
+    sponsor: sponsor ? `Sponsored by ${sponsorText(sponsor, bill.originChamber)}` : null,
+    lobbying: n > 0 ? `Named in ${lobbyingRegistrationsLabel(n, bill.lobbyingCountPartial)}` : null,
+  }
 }
 
 /**

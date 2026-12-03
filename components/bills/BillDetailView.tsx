@@ -72,7 +72,8 @@ export async function generateBillMetadata(id: string) {
       description,
       url: `https://www.democracyunlocked.com/bills/${id}`,
       type: 'article',
-      images: [{ url: 'https://www.democracyunlocked.com/og-default.png', width: 1200, height: 630 }],
+      // No `images`: ./opengraph-image.tsx in the bill route draws the card
+      // (it used to point at /og-default.png, which never existed).
     },
     twitter: { card: 'summary_large_image', title: `${name} | Democracy Unlocked`, description },
   }

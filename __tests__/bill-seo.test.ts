@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest'
 import {
   billSeoTitle, billSeoDescription, billJsonLd, jsonLdScript,
   reliableIntroducedDate, billLastModified, billSitemapPriority,
+  billShareCard, SHARE_TITLE_MAX,
   type BillSeoInput,
 } from '../lib/seo/billSeo'
+import { lobbyingRegistrationsLabel } from '../lib/data/lobbyingLabel'
 
 const base: BillSeoInput = {
   billType: 'S', billNumber: '123', congress: '119',
@@ -137,5 +139,42 @@ describe('sitemap helpers', () => {
     expect(billSitemapPriority('HCONRES')).toBe(0.3)
     expect(billSitemapPriority('HR')).toBe(0.6)
     expect(billSitemapPriority('SJRES')).toBe(0.6)
+  })
+})
+
+describe('lobbyingRegistrationsLabel', () => {
+  it('counts registrations, not firms', () => {
+    expect(lobbyingRegistrationsLabel(1)).toBe('1 lobbying registration')
+    expect(lobbyingRegistrationsLabel(12)).toBe('12 lobbying registrations')
+  })
+  it('marks a partial count as a floor', () => {
+    expect(lobbyingRegistrationsLabel(1, true)).toBe('1+ lobbying registrations')
+    expect(lobbyingRegistrationsLabel(250, true)).toBe('250+ lobbying registrations')
+  })
+})
+
+describe('billShareCard', () => {
+  it('carries only facts from the record', () => {
+    expect(billShareCard(base)).toEqual({
+      code: 'S. 123',
+      kind: 'Senate Bill',
+      congress: '119th Congress',
+      title: 'Example Transparency Act of 2026',
+      status: 'In committee',
+      latestAction: 'Latest action Sep 23, 2026',
+      sponsor: 'Sponsored by Sen. Pat Example (D-XX)',
+      lobbying: 'Named in 12 lobbying registrations',
+    })
+  })
+  it('omits missing facts instead of inventing them', () => {
+    const card = billShareCard({ ...base, sponsors: [], latestActionDate: null, lobbyingFirmCount: 0, status: null })
+    expect(card.sponsor).toBeNull()
+    expect(card.latestAction).toBeNull()
+    expect(card.lobbying).toBeNull()
+    expect(card.status).toBe('Introduced')
+  })
+  it('clips very long titles', () => {
+    const card = billShareCard({ ...base, title: 'A'.repeat(400) })
+    expect(card.title.length).toBeLessThanOrEqual(SHARE_TITLE_MAX)
   })
 })

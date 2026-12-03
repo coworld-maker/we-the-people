@@ -42,9 +42,9 @@ export default function MoneyStrip({ data }: { data: MoneyStripData | null }) {
 
             <p className="text-[15px] text-[--text-secondary] leading-relaxed max-w-2xl">
               <strong className="text-[--text] font-semibold">
-                {data.firmCountPartial ? 'At least ' : ''}{data.firmCount} {data.firmCount === 1 && !data.firmCountPartial ? 'organization has' : 'organizations have'}
+                {data.firmCountPartial ? 'At least ' : ''}{data.firmCount} lobbying {data.firmCount === 1 && !data.firmCountPartial ? 'registration names' : 'registrations name'}
               </strong>{' '}
-              filed Senate lobbying disclosures naming this bill
+              this bill in Senate lobbying disclosures
               {data.clients.length > 0 && (
                 <>
                   {' — including '}

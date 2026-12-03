@@ -252,7 +252,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
             </div>
             <div className="px-5 py-3 border-t border-[--border] space-y-1.5">
               <p className="text-[10px] text-[--text-muted]">
-                Firms whose LDA filings mention this bill. One filing covers many bills — read as disclosed interest, not confirmed lobbying on this bill alone.
+                Each row is one lobbying registration: the client, and the firm that filed for it (or the client itself, when it lobbies in-house), from LDA filings that mention this bill. One filing covers many bills — read as disclosed interest, not confirmed lobbying on this bill alone.
                 Dollar amounts are each filer&apos;s total reported lobbying money for that reporting period across every issue in the filing. No public data breaks lobbying spending out by bill, so none of these figures is the amount spent on this bill.
               </p>
               <a href={ldaVerifyUrl(billType, billNumber, congress)}

@@ -1,4 +1,5 @@
 import { Database, Bot, Scale, Briefcase } from 'lucide-react'
+import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 
 interface Props {
   lastActionDate?: string | null
@@ -32,7 +33,7 @@ export default function TrustBar({ lastActionDate, lobbyingFirmCount, lobbyingCo
         <span className="flex items-center gap-1.5">
           <Briefcase className="w-3 h-3 shrink-0 text-purple-500" />
           <span>
-            <span className="font-medium text-purple-700">{lobbyingFirmCount}{lobbyingCountPartial ? '+' : ''} lobbying firm{lobbyingFirmCount !== 1 || lobbyingCountPartial ? 's' : ''}</span>
+            <span className="font-medium text-purple-700">{lobbyingRegistrationsLabel(lobbyingFirmCount, lobbyingCountPartial)}</span>
             {' '}disclosed ·{' '}
             <a
               href="https://lda.gov"

@@ -32,6 +32,7 @@ const isPublicRoute = createRouteMatcher([
 
   '/robots.txt',                // crawlers: both were answered with a 307 to /sign-in
   '/sitemap.xml',
+  '/opengraph-image(.*)',       // site link-preview image (bill cards live under /bills)
   // Read-only data behind public bill-page sections. The matcher is by path,
   // not method: every write handler on these routes (generate impacts, post,
   // delete) runs its own auth check and stays signed-in only.
