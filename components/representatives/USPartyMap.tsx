@@ -285,8 +285,7 @@ export default function USPartyMap() {
               </p>
               {view === 'jan3' && (
                 <p className="text-center text-[10px] text-[--text-muted]">
-                  From the Nov 3 results (AP race calls, checked against a second source {RESULTS_CHECKED}).
-                  {HOUSE_RESULTS_2026.pending.join('; ')}.
+                  {`From the Nov 3 results (AP race calls, checked against a second source ${RESULTS_CHECKED}). ${HOUSE_RESULTS_2026.pending.join('; ')}.`}
                 </p>
               )}
             </div>

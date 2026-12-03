@@ -103,8 +103,9 @@ export default async function ScorecardsPage() {
       <section id="national" className="scroll-mt-20 mb-12">
         <h2 className="font-display text-xl font-extrabold text-[--text] mb-2">National Map</h2>
         <p className="text-sm text-[--text-secondary] mb-6">
-          See the current makeup of Congress at a glance. Each state is colored by its House
-          delegation's lean (red → purple → blue). Click any state to drill into its activity.
+          See the makeup of Congress at a glance: the members serving now, or the Congress that takes
+          office Jan 3, 2027 under the Nov 3 results. Each state is colored by its House delegation's
+          lean (red → purple → blue). Click any state to drill into its activity.
         </p>
         <USPartyMap />
       </section>
