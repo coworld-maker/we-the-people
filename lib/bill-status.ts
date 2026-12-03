@@ -46,13 +46,29 @@ const SENATE_PASSED = [
 const HOUSE_PASSED = ['passed house', 'passed/agreed to in house', 'resolution agreed to in house']
 const FAILED = ['failed of passage', 'not agreed to']
 
+/**
+ * A `laws` entry alone is not proof of enactment. Upstream data has attached
+ * one bill's public law to a different bill with the same number (GovInfo
+ * listed PL 119-120 — S. 766 — on H.R. 766, a bill that was only introduced),
+ * and because statuses never move backwards, a false "enacted" would stick.
+ * So a law entry counts only when the bill's own actions show it got through
+ * at least one chamber; actions that themselves say "became law" / "signed by
+ * President" count on their own.
+ */
+function lawsCorroborated(laws: unknown[] | null | undefined, actionStatus: BillStatus): boolean {
+  return !!laws && laws.length > 0 && statusRank(actionStatus) >= statusRank('passed_chamber')
+}
+
 export function normalizeBillStatus(
   latestActionText?: string | null,
   laws?: unknown[] | null,
   originChamber?: string | null,
 ): BillStatus {
-  if (laws && laws.length > 0) return 'enacted'
+  const fromText = statusFromActionText(latestActionText, originChamber)
+  return lawsCorroborated(laws, fromText) ? 'enacted' : fromText
+}
 
+function statusFromActionText(latestActionText: string | null | undefined, originChamber: string | null | undefined): BillStatus {
   const t = (latestActionText || '').toLowerCase()
   if (!t) return 'introduced'
 
@@ -107,9 +123,9 @@ export function statusFromHistory(
   laws?: unknown[] | null,
   originChamber?: string | null,
 ): BillStatus {
-  let best: BillStatus = normalizeBillStatus(null, laws, originChamber)
-  for (const text of actionTexts) best = maxStatus(best, normalizeBillStatus(text, laws, originChamber))
-  return best
+  let best: BillStatus = 'introduced'
+  for (const text of actionTexts) best = maxStatus(best, statusFromActionText(text, originChamber))
+  return lawsCorroborated(laws, best) ? 'enacted' : best
 }
 
 /**

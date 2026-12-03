@@ -51,9 +51,20 @@ describe('normalizeBillStatus', () => {
     }
   })
 
-  it('treats a non-empty laws array as enacted regardless of action text', () => {
+  it('counts a laws entry only when the actions show the bill got through a chamber', () => {
+    // H.R. 766 (2026-12): GovInfo listed PL 119-120 — which is S. 766 — on a
+    // House bill that was only introduced. It must not read as enacted.
+    expect(normalizeBillStatus('Introduced in House', [{ type: 'Public Law', number: '119-120' }], 'House'))
+      .toBe('introduced')
     expect(normalizeBillStatus('Referred to the House Committee on Ways and Means.', [{ number: '119-1' }]))
+      .toBe('in_committee')
+    // H.R. 10159: real law whose latest action is the step before signing.
+    expect(normalizeBillStatus('Presented to President.', [{ type: 'Public Law', number: '119-146' }], 'House'))
       .toBe('enacted')
+    expect(normalizeBillStatus('Received in the Senate.', [{ number: '119-1' }], 'House')).toBe('enacted')
+    // The action itself is proof, with or without a laws entry.
+    expect(normalizeBillStatus('Signed by President.', null, 'House')).toBe('enacted')
+    expect(normalizeBillStatus('Became Public Law No: 119-138.', [], 'House')).toBe('enacted')
   })
 
   it('falls back to introduced for empty input, not to raw text', () => {
@@ -124,7 +135,13 @@ describe('maxStatus / statusFromHistory', () => {
       'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205 (Roll no. 90).',
       'Motion to reconsider laid on the table Agreed to without objection.',
     ], null, 'House')).toBe('passed_chamber')
-    expect(statusFromHistory([], [{ number: '119-1' }])).toBe('enacted')
+    // A laws entry with no qualifying action history is not enough (H.R. 766)...
+    expect(statusFromHistory([], [{ number: '119-1' }])).toBe('introduced')
+    expect(statusFromHistory(['Introduced in House', 'Referred to the Committee on Transportation and Infrastructure.'],
+      [{ type: 'Public Law', number: '119-120' }], 'House')).toBe('in_committee')
+    // ...but it is once the history shows passage, even if no action says "law".
+    expect(statusFromHistory(['Introduced in Senate', 'Passed Senate without amendment by Unanimous Consent.'],
+      [{ type: 'Public Law', number: '119-1' }], 'Senate')).toBe('enacted')
     expect(statusFromHistory([])).toBe('introduced')
   })
 })
