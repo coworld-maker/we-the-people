@@ -73,7 +73,11 @@ export interface BillViewer {
 
 export async function generateBillMetadata(id: string) {
   const bill = await getBill(id)
-  if (!bill) return {}
+  // notFound() here, not `return {}`: for crawlers Next resolves metadata
+  // before it sends anything, so this gives them a real 404. The page's own
+  // notFound() runs inside the streaming loading.tsx boundary, where the
+  // status is already 200 — a "soft 404" that search engines flag.
+  if (!bill) notFound()
   // "S. 5493: Name" — people search by bill number — and a description built
   // from the bill's own facts (see lib/seo/billSeo.ts).
   const name = billSeoTitle(bill)
