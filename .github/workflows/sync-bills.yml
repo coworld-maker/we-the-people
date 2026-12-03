@@ -16,6 +16,18 @@ on:
         type: boolean
         required: false
         default: false
+      days:
+        description: 'Bill sync window in days (raise after an outage, e.g. 35; max 60)'
+        required: false
+        default: '3'
+      house_rolls:
+        description: 'Backfill these current-session House roll calls, e.g. 315-322,324 (blank = normal sync)'
+        required: false
+        default: ''
+      senate_rolls:
+        description: 'Backfill these current-session Senate roll calls, e.g. 257,266-270 (blank = normal sync)'
+        required: false
+        default: ''
 
 # Cancel any in-progress run when a new one is triggered. Prevents
 # back-to-back manual catch-up clicks from piling up identical work.
@@ -42,18 +54,29 @@ jobs:
   sync-bills:
     name: Sync recent bills
     runs-on: ubuntu-latest
-    # Busy days change hundreds of bills; each page of 50 takes ~1 min.
-    timeout-minutes: 75
+    # A 3-day run is ~13 pages (~4 min). A post-outage catch-up (days=35) is
+    # ~120 pages at ~20 s each, so leave generous headroom.
+    timeout-minutes: 150
+    env:
+      # Via env, never interpolated into the script: workflow inputs are text.
+      DAYS_INPUT: ${{ inputs.days }}
     steps:
-      - name: POST /api/sync-bills (every bill changed in the last 3 days)
+      - name: POST /api/sync-bills (every bill changed in the window)
         run: |
           # Page through everything Congress.gov changed in the window, not just
           # the first 50 — that cap left 375 bills stale (found 2026-12-03).
           # The 3-day window overlaps on purpose: a missed night or a failed
-          # page is picked up again on the next run.
-          FROM=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          # page is picked up again on the next run. After a longer outage
+          # (the site was down Nov 2 – Dec 3, 2026), run manually with a larger
+          # `days` to catch up.
+          DAYS="${DAYS_INPUT:-3}"
+          if ! [[ "$DAYS" =~ ^[0-9]+$ ]] || [ "$DAYS" -lt 1 ] || [ "$DAYS" -gt 60 ]; then
+            echo "::error::days must be a whole number from 1 to 60 (got '$DAYS')"; exit 1
+          fi
+          FROM=$(date -u -d "$DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
           LIMIT=50
-          MAX_PAGES=60
+          # ~640 bills changed in a normal 3-day window (≈4 pages/day); allow 5/day.
+          MAX_PAGES=$(( DAYS * 5 > 60 ? DAYS * 5 : 60 ))
           offset=0
           pages=0
           bad=0
@@ -107,15 +130,31 @@ jobs:
     if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      ROLLS_INPUT: ${{ inputs.house_rolls }}
     steps:
       - name: POST /api/sync-congress-votes (house, session 2)
         run: |
+          # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
+          # exactly those — the only way to reach rolls below the stored maximum,
+          # which a normal run skips (that stranded 315–328 after the Nov 2026 outage).
+          ROLLS=$(python3 -c "import json,os,re,sys
+          s=os.environ.get('ROLLS_INPUT','').replace(' ','')
+          if not s: print('[]'); sys.exit()
+          if not re.fullmatch(r'\d+(-\d+)?(,\d+(-\d+)?)*',s): sys.exit('house_rolls must look like 315-322,324')
+          out=[]
+          for p in s.split(','):
+            a,_,b=p.partition('-'); out+=range(int(a),int(b or a)+1)
+          if len(out)>60: sys.exit('at most 60 rolls per run')
+          print(json.dumps(out))")
+          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 60)
+          echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
             --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d '{"congress": 119, "session": 2, "chamber": "house", "maxVotes": 10}' \
+            -d "{\"congress\": 119, \"session\": 2, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
@@ -147,15 +186,28 @@ jobs:
     if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      ROLLS_INPUT: ${{ inputs.senate_rolls }}
     steps:
       - name: POST /api/sync-congress-votes (senate, session 2)
         run: |
+          ROLLS=$(python3 -c "import json,os,re,sys
+          s=os.environ.get('ROLLS_INPUT','').replace(' ','')
+          if not s: print('[]'); sys.exit()
+          if not re.fullmatch(r'\d+(-\d+)?(,\d+(-\d+)?)*',s): sys.exit('senate_rolls must look like 257,266-270')
+          out=[]
+          for p in s.split(','):
+            a,_,b=p.partition('-'); out+=range(int(a),int(b or a)+1)
+          if len(out)>60: sys.exit('at most 60 rolls per run')
+          print(json.dumps(out))")
+          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 60)
+          echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
             --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d '{"congress": 119, "session": 2, "chamber": "senate", "maxVotes": 10}' \
+            -d "{\"congress\": 119, \"session\": 2, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null

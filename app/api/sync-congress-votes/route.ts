@@ -144,7 +144,7 @@ async function fetchSenateVoteList(congress: number, session: number): Promise<{
     } else {
       date = rawDate; // fallback for unexpected formats
     }
-    entries.push({ rollNumber, docShort, date, question: get('question') || null });
+    entries.push({ rollNumber, docShort, date, question: get('question') || null, issue: get('issue') });
   }
   return { entries, sampleRawDates };
 }
@@ -460,6 +460,11 @@ export async function POST(req: NextRequest) {
           if (!forceRolls.has(rollNumber)) continue;
           if (completeSenate.has(rollNumber)) continue;
         } else if (alreadySynced.has(rollNumber)) continue;
+        // Nomination votes ("PN1272-10") never match a bill, so they are never
+        // stored and would be retried every run. Counting them against maxVotes
+        // let a run of 10+ newest nominations block every older bill vote
+        // (Senate rolls 257–270 were stuck behind 275–284 in Dec 2026).
+        else if (/^PN\d/i.test(vote.issue ?? '')) continue;
         senateProcessed++;
         rollCallsProcessed++;
 
