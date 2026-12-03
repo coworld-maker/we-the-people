@@ -1,0 +1,49 @@
+name: Recount lobbying
+
+# Manual only. Re-counts bills whose stored lobbying count is at least
+# `min_count`, using the paginated LDA reader. Counts taken before pagination
+# stopped at 25 filings a year, so heavily lobbied bills were undercounted.
+# Uses the repo's CRON_SECRET, so nobody has to copy the secret by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      min_count:
+        description: 'Recount bills stored with at least this many firms (0 = only never-counted bills)'
+        required: false
+        default: '10'
+      offset:
+        description: 'Resume from this offset'
+        required: false
+        default: '0'
+
+concurrency:
+  group: recount-lobbying
+  cancel-in-progress: false
+
+jobs:
+  recount:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Loop POST /api/sync-lobbying until done
+        env:
+          MIN_COUNT: ${{ github.event.inputs.min_count || '10' }}
+          OFFSET: ${{ github.event.inputs.offset || '0' }}
+        run: |
+          offset="$OFFSET"
+          for i in $(seq 1 40); do
+            response=$(curl -s -o /tmp/body -w "%{http_code}" \
+              --max-time 320 --retry 2 --retry-delay 15 --retry-all-errors \
+              -X POST \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"offset\": $offset, \"limit\": 400, \"minCount\": $MIN_COUNT}" \
+              "https://www.democracyunlocked.com/api/sync-lobbying")
+            echo "Batch $i (offset $offset) — HTTP $response"
+            cat /tmp/body 2>/dev/null; echo
+            [ "$response" = "200" ] || { echo "Non-200, stopping. Resume with offset $offset."; exit 1; }
+            next=$(python3 -c "import json;d=json.load(open('/tmp/body'));n=d.get('nextOffset');print('' if n is None else n)")
+            [ -z "$next" ] && { echo "Done."; exit 0; }
+            offset=$next
+          done
+          echo "Hit the batch cap. Resume with offset $offset."
