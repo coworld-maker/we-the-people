@@ -3,9 +3,11 @@ import { Database, Bot, Scale, Briefcase } from 'lucide-react'
 interface Props {
   lastActionDate?: string | null
   lobbyingFirmCount?: number | null
+  /** The count is a floor (sync's page budget ran out): show "N+". */
+  lobbyingCountPartial?: boolean
 }
 
-export default function TrustBar({ lastActionDate, lobbyingFirmCount }: Props) {
+export default function TrustBar({ lastActionDate, lobbyingFirmCount, lobbyingCountPartial }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 rounded-xl bg-[--surface] border border-[--border] text-[11px] text-[--text-muted] mb-4">
       {/* Source */}
@@ -30,15 +32,15 @@ export default function TrustBar({ lastActionDate, lobbyingFirmCount }: Props) {
         <span className="flex items-center gap-1.5">
           <Briefcase className="w-3 h-3 shrink-0 text-purple-500" />
           <span>
-            <span className="font-medium text-purple-700">{lobbyingFirmCount} lobbying firm{lobbyingFirmCount !== 1 ? 's' : ''}</span>
+            <span className="font-medium text-purple-700">{lobbyingFirmCount}{lobbyingCountPartial ? '+' : ''} lobbying firm{lobbyingFirmCount !== 1 || lobbyingCountPartial ? 's' : ''}</span>
             {' '}disclosed ·{' '}
             <a
-              href="https://lda.senate.gov"
+              href="https://lda.gov"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:underline"
             >
-              lda.senate.gov
+              lda.gov
             </a>
           </span>
         </span>

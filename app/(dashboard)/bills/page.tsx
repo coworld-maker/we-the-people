@@ -88,7 +88,7 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
           <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(bill.introducedDate).toLocaleDateString()}</span>
           <span className="flex items-center gap-1"><VoteIcon className="w-3 h-3" />{bill._count?.votes || 0} votes</span>
           {bill.lobbyingFirmCount > 0 && (
-            <span className="flex items-center gap-1 text-purple-600"><Users className="w-3 h-3" />{bill.lobbyingFirmCount} firm{bill.lobbyingFirmCount !== 1 ? 's' : ''} lobbying</span>
+            <span className="flex items-center gap-1 text-purple-600"><Users className="w-3 h-3" />{bill.lobbyingFirmCount}{bill.lobbyingCountPartial ? '+' : ''} firm{bill.lobbyingFirmCount !== 1 || bill.lobbyingCountPartial ? 's' : ''} lobbying</span>
           )}
           {bill.aiSummary && <span className="text-[--accent] font-medium">AI analyzed</span>}
         </div>

@@ -22,14 +22,20 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
   // These must render differently — see the panel body below.
   const ldaResult = billType && billNumber
     ? await getLobbyingForBill(billType, billNumber, congress, [bill.title, bill.shortTitle]).catch(() => null)
-    : { filings: [], total: 0 }
+    : { filings: [], total: 0, complete: true }
   const ldaUnavailable = ldaResult === null
   const filings = ldaResult?.filings ?? []
-  // Distinct firm+client pairs that matched, before the display cap. Deliberately
-  // the LIVE total from the same fetch that produced these rows, not the stored
-  // bill.lobbyingFirmCount that TrustBar renders — a stale stored value would
-  // caption these rows with a number they don't belong to.
-  const totalFilings = ldaResult?.total ?? 0
+  // Distinct firm+client pairs that matched, before the display cap. The LIVE
+  // total from the same fetch that produced these rows when that fetch read
+  // every page. A render reads only a few pages, though, so for a heavily
+  // lobbied bill the live total is a floor; then the stored count (which the
+  // sync takes from every page) is the better number, and "+" marks a floor.
+  const liveTotal = ldaResult?.total ?? 0
+  const liveComplete = ldaResult?.complete ?? true
+  const storedTotal: number = bill.lobbyingFirmCount ?? 0
+  const totalFilings = liveComplete ? liveTotal : Math.max(liveTotal, storedTotal)
+  const totalIsFloor = !liveComplete && (storedTotal <= liveTotal || !!bill.lobbyingCountPartial)
+  const totalLabel = `${totalFilings}${totalIsFloor ? '+' : ''}`
   const truncated = totalFilings > filings.length
 
   // --- Section A: FEC donor data for sponsors ---
@@ -203,8 +209,8 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                 under a "32 lobbying firms" badge with the gap explained only in
                 fine print reads as one of the two numbers being wrong. */}
             <p className="text-[11px] text-[--text-muted] mt-0.5">
-              Senate LDA lobbying disclosures
-              {truncated && ` · showing ${filings.length} of ${totalFilings}`}
+              Lobbying Disclosure Act filings
+              {truncated && ` · showing ${filings.length} of ${totalLabel}`}
             </p>
           </div>
         </div>
@@ -253,8 +259,8 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                 target="_blank" rel="noopener noreferrer"
                 className="text-[10px] text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1">
                 {truncated
-                  ? `See all ${totalFilings} filings on the Senate LDA database`
-                  : 'Verify these filings on the Senate LDA database'} <ExternalLink className="w-3 h-3" />
+                  ? `See all ${totalLabel} filings on the LDA database`
+                  : 'Verify these filings on the LDA database'} <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           </>
@@ -271,7 +277,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
             <a href={ldaVerifyUrl(billType, billNumber, congress)}
               target="_blank" rel="noopener noreferrer"
               className="text-[10px] text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1 ml-6">
-              Search the Senate LDA database yourself <ExternalLink className="w-3 h-3" />
+              Search the LDA database yourself <ExternalLink className="w-3 h-3" />
             </a>
           </div>
         )}
