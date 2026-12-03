@@ -1,4 +1,4 @@
-import BillDetailView, { generateBillMetadata } from '@/components/bills/BillDetailView'
+import BillDetailView, { generateBillMetadata, resolveBillPage } from '@/components/bills/BillDetailView'
 
 // The public, cached bill page: what crawlers and signed-out visitors get.
 // Signed-in visitors are rewritten by the middleware to ./signed-in, which
@@ -18,5 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function BillDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  // 404 for no bill; old /bills/<cuid> links redirect to /bills/119-hr-5304.
+  await resolveBillPage(id)
   return <BillDetailView id={id} viewer={null} />
 }

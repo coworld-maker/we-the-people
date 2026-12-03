@@ -107,7 +107,7 @@ describe('billJsonLd', () => {
       legislationIdentifier: 'S. 123',
       legislationType: 'Senate Bill',
       legislationJurisdiction: 'US',
-      url: 'https://www.democracyunlocked.com/bills/abc',
+      url: 'https://www.democracyunlocked.com/bills/119-s-123',
       sameAs: 'https://www.congress.gov/bill/119th-congress/senate-bill/123',
       legislationDate: '2026-09-20',
       dateModified: '2026-09-23',

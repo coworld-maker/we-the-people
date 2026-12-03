@@ -12,6 +12,7 @@ import PressFeed from '@/components/news/PressFeed'
 import { billStatusLabel } from '@/lib/bill-status'
 import { toPublicAuthor } from '@/lib/data/discussionAuthor'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
+import { billPath } from '@/lib/data/billSlug'
 
 export const metadata = {
   title: 'News & Activity',
@@ -51,7 +52,7 @@ export default async function NewsPage() {
       orderBy: { latestActionDate: 'desc' },
       take: 10,
       select: {
-        id: true, title: true, shortTitle: true, billType: true, billNumber: true,
+        id: true, title: true, shortTitle: true, congress: true, billType: true, billNumber: true,
         status: true, policyArea: true, latestActionText: true, latestActionDate: true,
       },
     }),
@@ -68,7 +69,7 @@ export default async function NewsPage() {
         // This page is public: render authors via toPublicAuthor so a real
         // name never reaches the HTML (see lib/data/discussionAuthor.ts).
         user: { select: { id: true, firstName: true, lastName: true, username: true } },
-        bill: { select: { id: true, billType: true, billNumber: true, shortTitle: true } },
+        bill: { select: { id: true, congress: true, billType: true, billNumber: true, shortTitle: true } },
         _count: { select: { replies: true } },
       },
     }),
@@ -82,7 +83,7 @@ export default async function NewsPage() {
           where: { stateImpacts: { path: [userState, 'score'], gte: STATE_IMPACT_HIGH } },
           orderBy: { latestActionDate: 'desc' },
           take: 5,
-          select: { id: true, title: true, shortTitle: true, billType: true, billNumber: true, status: true, policyArea: true },
+          select: { id: true, title: true, shortTitle: true, congress: true, billType: true, billNumber: true, status: true, policyArea: true },
         })
       : Promise.resolve([] as any[]),
   ])
@@ -95,7 +96,7 @@ export default async function NewsPage() {
       mostViewedIds.slice(0, 10).map(({ congress, billType, billNumber }) =>
         prisma.bill.findFirst({
           where: { congress, billType, billNumber },
-          select: { id: true, title: true, shortTitle: true, billType: true, billNumber: true, status: true },
+          select: { id: true, title: true, shortTitle: true, congress: true, billType: true, billNumber: true, status: true },
         })
       )
     )
@@ -155,7 +156,7 @@ export default async function NewsPage() {
                 {stateImpactBills.map(bill => {
                   const st = billStatusLabel(bill.status)
                   return (
-                    <Link key={bill.id} href={`/bills/${bill.id}`}
+                    <Link key={bill.id} href={billPath(bill)}
                       className="group flex items-center gap-4 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                     >
                       <div className="flex-1 min-w-0">
@@ -191,7 +192,7 @@ export default async function NewsPage() {
               {latestActions.map(bill => {
                 const st = billStatusLabel(bill.status)
                 return (
-                  <Link key={bill.id} href={`/bills/${bill.id}`}
+                  <Link key={bill.id} href={billPath(bill)}
                     className="group flex items-start gap-4 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                   >
                     <div className="w-10 h-10 bg-[--surface-secondary] rounded-lg flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[--accent-light] transition-colors">
@@ -231,7 +232,7 @@ export default async function NewsPage() {
               </div>
               <div className="divide-y divide-[--border]">
                 {recentDiscussions.map(disc => (
-                  <Link key={disc.id} href={`/bills/${disc.bill.id}`}
+                  <Link key={disc.id} href={billPath(disc.bill)}
                     className="group flex items-start gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                   >
                     <div className="w-8 h-8 bg-purple-50 rounded-full flex items-center justify-center text-xs font-bold text-purple-600 shrink-0">
@@ -275,7 +276,7 @@ export default async function NewsPage() {
                 {mostViewedBills.map((bill, i) => {
                   const st = billStatusLabel(bill.status)
                   return (
-                    <Link key={bill.id} href={`/bills/${bill.id}`}
+                    <Link key={bill.id} href={billPath(bill)}
                       className="group flex items-start gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                     >
                       <span className="font-display text-base font-extrabold text-[--text-muted] mt-0.5 w-5 text-center shrink-0">{i + 1}</span>
@@ -311,7 +312,7 @@ export default async function NewsPage() {
               {trendingBills
                 .filter(b => b._count.votes > 0)
                 .map((bill, i) => (
-                <Link key={bill.id} href={`/bills/${bill.id}`}
+                <Link key={bill.id} href={billPath(bill)}
                   className="group flex items-start gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                 >
                   <span className="font-display text-base font-extrabold text-[--text-muted] mt-0.5 w-5 text-center shrink-0">{i + 1}</span>

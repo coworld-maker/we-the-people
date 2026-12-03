@@ -2,7 +2,7 @@ import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { UserService } from '@/lib/services/userService'
 import { VoteService } from '@/lib/services/voteService'
-import BillDetailView, { generateBillMetadata } from '@/components/bills/BillDetailView'
+import BillDetailView, { generateBillMetadata, resolveBillPage } from '@/components/bills/BillDetailView'
 
 // The per-reader bill page. Not linked anywhere: the middleware rewrites
 // signed-in visitors from /bills/[id] to here, so the address bar keeps the
@@ -19,8 +19,10 @@ export default async function SignedInBillPage({ params }: { params: Promise<{ i
   const { userId } = await auth()
   if (!userId) redirect(`/bills/${id}`)
 
+  // The URL segment is a slug ("119-hr-5304"); votes are keyed by the bill's id.
+  const bill = await resolveBillPage(id)
   const user = await UserService.getCurrentUser()
-  const vote = user ? await VoteService.getUserVote(user.id, id) : null
+  const vote = user ? await VoteService.getUserVote(user.id, bill.id) : null
 
   return <BillDetailView id={id} viewer={user ? { state: user.state ?? null, vote } : null} />
 }

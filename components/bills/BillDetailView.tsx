@@ -9,7 +9,8 @@
  */
 
 import { cache } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { billPath, billSlug } from '@/lib/data/billSlug'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Calendar, Zap, RefreshCw, LogIn, ChevronRight } from 'lucide-react'
 import { BillService } from '@/lib/services/billService'
@@ -45,8 +46,24 @@ const SECTIONS = [
   { id: 'discussion', label: 'Discussion' },
 ]
 
-/** One query per render: generateMetadata and the page share it. */
-const getBill = cache((id: string) => BillService.getBillById(id))
+/**
+ * One query per render: generateMetadata and the page share it. `param` is
+ * the /bills/[id] URL segment — a readable slug or an old cuid.
+ */
+const getBill = cache((param: string) => BillService.getBillByParam(param))
+
+/**
+ * The bill a /bills/[id] page shows. 404s for no bill; anything that isn't the
+ * canonical slug (an old /bills/<cuid> link, odd capitalisation) gets a
+ * permanent redirect to /bills/119-hr-5304, so old links and search results
+ * keep working and consolidate onto one URL.
+ */
+export async function resolveBillPage(param: string) {
+  const bill = await getBill(param)
+  if (!bill) notFound()
+  if (param !== billSlug(bill)) permanentRedirect(billPath(bill))
+  return bill
+}
 
 /** The signed-in reader, or null for the cached public page. */
 export interface BillViewer {
@@ -66,11 +83,11 @@ export async function generateBillMetadata(id: string) {
     // title; the Twitter card doesn't use the template, so it carries the name.
     title: name,
     description,
-    alternates: { canonical: `https://www.democracyunlocked.com/bills/${id}` },
+    alternates: { canonical: `https://www.democracyunlocked.com${billPath(bill)}` },
     openGraph: {
       title: name,
       description,
-      url: `https://www.democracyunlocked.com/bills/${id}`,
+      url: `https://www.democracyunlocked.com${billPath(bill)}`,
       type: 'article',
       // No `images`: ./opengraph-image.tsx in the bill route draws the card
       // (it used to point at /og-default.png, which never existed).
@@ -83,7 +100,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
   const bill = await getBill(id)
   if (!bill) notFound()
 
-  const stats = await BillService.getBillVoteStats(id)
+  const stats = await BillService.getBillVoteStats(bill.id)
   const userVote = viewer?.vote ?? null
   const totalVotes = stats.totalVotes || 0
   const yesP = totalVotes > 0 ? Math.round((stats.yesCount / totalVotes) * 100) : 0
@@ -137,7 +154,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
             <ExternalLink className="w-3.5 h-3.5" /> Congress.gov
           </a>
           <ShareButton
-            url={`https://www.democracyunlocked.com/bills/${bill.id}`}
+            url={`https://www.democracyunlocked.com${billPath(bill)}`}
             title={bill.shortTitle || bill.title}
             text={`"${bill.shortTitle || bill.title}" — AI summary + cast your vote on Democracy Unlocked:`}
             label="Share bill"
@@ -266,7 +283,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
                     </div>
                   </div>
                 ))}
-                <Link href={`/sign-up?redirect_url=/bills/${bill.id}`}
+                <Link href={`/sign-up?redirect_url=${billPath(bill)}`}
                   className="btn-primary w-full text-center mt-4 flex items-center justify-center gap-2">
                   <LogIn className="w-4 h-4" /> Sign up to vote &amp; see your rep's position
                 </Link>

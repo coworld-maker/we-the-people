@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
 import { billShareCard } from '@/lib/seo/billSeo'
+import { billWhere } from '@/lib/data/billSlug'
 import { BillOgCard, SiteOgCard, OG_SIZE, ogImageOptions } from '@/lib/seo/ogCard'
 
 // The link-preview image for one bill (og:image / twitter:image). Built from
@@ -15,7 +16,7 @@ export default async function BillOgImage({ params }: { params: Promise<{ id: st
   const { id } = await params
   const bill = await prisma.bill
     .findUnique({
-      where: { id },
+      where: billWhere(id), // a slug ("119-hr-5304") or an old cuid
       select: {
         billType: true, billNumber: true, congress: true, title: true, shortTitle: true,
         sponsors: true, status: true, originChamber: true, latestActionDate: true,

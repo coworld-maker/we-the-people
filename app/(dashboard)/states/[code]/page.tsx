@@ -10,6 +10,7 @@ import StateAIDigest from '@/components/states/StateAIDigest'
 import PolicyAreaPieChart from '@/components/states/PolicyAreaPieChart'
 import DelegationCard from '@/components/states/DelegationCard'
 import StateDistrictFinder from '@/components/states/StateDistrictFinder'
+import { billPath } from '@/lib/data/billSlug'
 
 const STATE_NAMES: Record<string, string> = {
   AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',
@@ -162,7 +163,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                   const yesPct = b && b.total > 0 ? Math.round((b.yes / b.total) * 100) : 0
                   const noPct = b && b.total > 0 ? Math.round((b.no / b.total) * 100) : 0
                   return (
-                    <Link key={bill.id} href={`/bills/${bill.id}`}
+                    <Link key={bill.id} href={billPath(bill)}
                       className="group flex items-start gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                     >
                       <div className="flex-1 min-w-0">
@@ -201,7 +202,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
               </div>
               <div className="divide-y divide-[--border]">
                 {discussions.map((disc: any) => (
-                  <Link key={disc.id} href={`/bills/${disc.bill.id}`}
+                  <Link key={disc.id} href={billPath(disc.bill)}
                     className="group flex items-start gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                   >
                     <div className="w-7 h-7 bg-purple-50 rounded-full flex items-center justify-center text-[10px] font-bold text-purple-600 shrink-0">

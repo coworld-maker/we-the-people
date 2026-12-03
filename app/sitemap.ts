@@ -14,6 +14,7 @@ import type { MetadataRoute } from 'next'
 import prisma from '@/lib/prisma'
 import { ABBR_TO_NAME } from '@/lib/utils/state-codes'
 import { billLastModified, billSitemapPriority } from '@/lib/seo/billSeo'
+import { billPath } from '@/lib/data/billSlug'
 
 const SITE = 'https://www.democracyunlocked.com'
 
@@ -45,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // whole sitemap down — better a short sitemap than none.
   const bills = await prisma.bill
     .findMany({
-      select: { id: true, billType: true, latestActionDate: true, introducedDate: true },
+      select: { congress: true, billType: true, billNumber: true, latestActionDate: true, introducedDate: true },
       orderBy: { latestActionDate: 'desc' },
       take: 45_000, // sitemap limit is 50,000 URLs
     })
@@ -55,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // nightly syncs touch ~90% of rows, and a lastmod that always says "today"
   // gets ignored. Ceremonial resolutions rank below bills that can become law.
   const billPages: MetadataRoute.Sitemap = bills.map(b => ({
-    url: `${SITE}/bills/${b.id}`,
+    url: `${SITE}${billPath(b)}`,
     lastModified: billLastModified(b),
     changeFrequency: 'weekly' as const,
     priority: billSitemapPriority(b.billType),

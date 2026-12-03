@@ -8,6 +8,7 @@ import BillTypeBadge from '@/components/bills/BillTypeBadge'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
 import { billStatusLabel } from '@/lib/bill-status'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
+import { billPath } from '@/lib/data/billSlug'
 
 // The root layout's template appends "| Democracy Unlocked".
 export const metadata = { title: 'Bills' }
@@ -57,7 +58,7 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
   const stateImpact = getStateImpact(bill.stateImpacts, userState)
 
   return (
-    <Link href={`/bills/${bill.id}`} className="group card-interactive flex items-center gap-4 p-5">
+    <Link href={billPath(bill)} className="group card-interactive flex items-center gap-4 p-5">
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
           <BillTypeBadge billType={bill.billType} billNumber={bill.billNumber} />

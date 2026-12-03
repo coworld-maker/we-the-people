@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma'
 import { CongressAPI } from '@/lib/api/congress'
 import { normalizeBillStatus, maxStatus, statusesForStage } from '@/lib/bill-status'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
+import { billWhere } from '@/lib/data/billSlug'
 
 function parseSubjects(subjects: any): string[] {
   if (!subjects) return []
@@ -234,6 +235,18 @@ export class BillService {
       orderBy: { policyArea: 'asc' },
     })
     return rows.map(r => r.policyArea!).filter(Boolean)
+  }
+
+  /** A bill by its /bills/[id] URL segment: a readable slug ("119-hr-5304") or an old cuid. */
+  static async getBillByParam(param: string) {
+    return await prisma.bill.findUnique({
+      where: billWhere(param),
+      include: {
+        prosCons: true,
+        impacts: true,
+        _count: { select: { votes: true } }
+      }
+    })
   }
 
   static async getBillById(id: string) {

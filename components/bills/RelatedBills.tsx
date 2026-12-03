@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import prisma from '@/lib/prisma'
 import { Grid3X3, ArrowRight } from 'lucide-react'
+import { billPath } from '@/lib/data/billSlug'
 
 interface Props {
   billId: string
@@ -21,7 +22,7 @@ export default async function RelatedBills({ billId, policyArea }: Props) {
     orderBy: { latestActionDate: 'desc' },
     take: 4,
     select: {
-      id: true, billType: true, billNumber: true,
+      id: true, congress: true, billType: true, billNumber: true,
       title: true, shortTitle: true, status: true,
       voteAggregate: { select: { totalVotes: true } },
     },
@@ -42,7 +43,7 @@ export default async function RelatedBills({ billId, policyArea }: Props) {
         {related.map(b => (
           <Link
             key={b.id}
-            href={`/bills/${b.id}`}
+            href={billPath(b)}
             className="block px-5 py-3 hover:bg-[--surface-secondary] transition-colors group"
           >
             <p className="text-xs font-bold text-[--text-muted] mb-0.5">{b.billType} {b.billNumber}</p>

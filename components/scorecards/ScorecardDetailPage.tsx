@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import StateAlignmentCard from './StateAlignmentCard'
 import RepAvatar from '@/components/ui/RepAvatar'
+import { billPath } from '@/lib/data/billSlug'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -585,7 +586,7 @@ export default function ScorecardDetailPage() {
                   {data.sponsoredBills.map((bill: any, i: number) => {
                     const stCls = STATUS_STYLES[bill.status] ?? STATUS_STYLES.introduced
                     return (
-                      <Link key={i} href={`/bills/${bill.id}`}
+                      <Link key={i} href={billPath(bill)}
                         className="group flex items-start gap-3 px-5 sm:px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                       >
                         <div className="w-7 h-7 bg-[--accent-light] rounded-lg flex items-center justify-center shrink-0 mt-0.5">

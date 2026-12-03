@@ -12,6 +12,7 @@
  */
 import { formatBillCode } from '@/lib/data/repVotes'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
+import { billPath } from '@/lib/data/billSlug'
 
 export interface BillSeoInput {
   billType: string
@@ -222,7 +223,7 @@ export function billJsonLd(bill: BillSeoInput & { id: string }, congressGovUrl?:
     legislationIdentifier: formatBillCode(bill.billType, bill.billNumber),
     ...(typeName ? { legislationType: typeName } : {}),
     legislationJurisdiction: 'US',
-    url: `${SITE}/bills/${bill.id}`,
+    url: `${SITE}${billPath(bill)}`,
     ...(congressGovUrl ? { sameAs: congressGovUrl } : {}),
     ...(intro ? { legislationDate: intro.toISOString().slice(0, 10) } : {}),
     ...(action ? { dateModified: action.toISOString().slice(0, 10) } : {}),

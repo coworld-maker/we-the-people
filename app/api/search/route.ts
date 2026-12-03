@@ -10,6 +10,7 @@
 
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { billPath } from '@/lib/data/billSlug'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
       orderBy: { latestActionDate: 'desc' },
       take: 6,
       select: {
-        id: true, billType: true, billNumber: true,
+        id: true, congress: true, billType: true, billNumber: true,
         title: true, shortTitle: true, status: true, policyArea: true,
       },
     }),
@@ -81,7 +82,7 @@ export async function GET(req: Request) {
       code: `${b.billType} ${b.billNumber}`,
       status: b.status,
       policyArea: b.policyArea,
-      href: `/bills/${b.id}`,
+      href: billPath(b),
     })),
     reps: reps.map(r => ({
       label: r.fullName,
