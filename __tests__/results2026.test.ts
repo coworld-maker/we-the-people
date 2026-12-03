@@ -49,3 +49,28 @@ describe('2026 House results', () => {
     expect(HOUSE_RESULTS_2026.d + HOUSE_RESULTS_2026.r).toBeLessThanOrEqual(435)
   })
 })
+
+import { senate2026OutcomeFor } from '@/lib/data/results2026'
+
+describe('senate2026OutcomeFor', () => {
+  it('matches winners and losers across name formats', () => {
+    expect(senate2026OutcomeFor('Maine', 'Susan M. Collins')?.outcome).toBe('lost')
+    expect(senate2026OutcomeFor('ME', 'Collins, Susan M.')?.outcome).toBe('lost')
+    expect(senate2026OutcomeFor('Colorado', 'John W. Hickenlooper')?.outcome).toBe('won')
+    expect(senate2026OutcomeFor('New Mexico', 'Ben Ray Lujan')?.outcome).toBe('won')
+    expect(senate2026OutcomeFor('Mississippi', 'Cindy Hyde-Smith')?.outcome).toBe('lost')
+  })
+
+  it('returns null for a senator not in their state race, or a state with no race', () => {
+    expect(senate2026OutcomeFor('Georgia', 'Raphael G. Warnock')).toBeNull()
+    expect(senate2026OutcomeFor('Washington', 'Patty Murray')).toBeNull()
+  })
+
+  it('needs the first initial too, so a namesake in the same state does not match', () => {
+    expect(senate2026OutcomeFor('South Carolina', 'Lindsey Graham')).toBeNull() // Darline Graham's race
+    expect(senate2026OutcomeFor('South Carolina', 'Darline Graham')?.outcome).toBe('lost')
+    expect(senate2026OutcomeFor('Idaho', 'James E. Risch')?.outcome).toBe('won') // listed as Jim Risch
+    expect(senate2026OutcomeFor('Massachusetts', 'Edward J. Markey')?.outcome).toBe('won')
+    expect(senate2026OutcomeFor('Ohio', 'Jon Husted')?.race.special).toBe(true)
+  })
+})

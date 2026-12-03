@@ -1,5 +1,6 @@
 'use client'
 
+import Election2026Badge from '@/components/scorecards/Election2026Badge'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -241,6 +242,9 @@ export default function ScorecardDetailPage() {
                     <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-xs">
                       {data.stats.totalVotesTracked} votes tracked
                     </span>
+                  )}
+                  {repProfile && (
+                    <Election2026Badge state={repProfile.state} name={repProfile.fullName} chamber={repProfile.chamber} className="text-xs" />
                   )}
                   {repProfile?.termStart && (
                     <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-xs flex items-center gap-1">

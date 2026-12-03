@@ -2,7 +2,9 @@ import {
   BarChart3, Users, ExternalLink, ArrowRight, TrendingUp,
   Search, Shield, Award, Building, CheckCircle,
 } from 'lucide-react'
+import Link from 'next/link'
 import ScorecardSearch from '@/components/scorecards/ScorecardSearch'
+import { SENATE_AFTER_2026, HOUSE_RESULTS_2026 } from '@/lib/data/results2026'
 import SectionNav from '@/components/ui/SectionNav'
 import USPartyMap from '@/components/representatives/USPartyMap'
 
@@ -66,7 +68,7 @@ export default async function ScorecardsPage() {
       <div className="hero-gradient rounded-2xl px-8 py-10 mb-8">
         <div className="max-w-2xl">
           <div className="badge bg-white/10 text-white/80 border border-white/10 mb-4">
-            Full scorecards now live
+            119th Congress · serving until Jan 3, 2027
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">
             Elected Official Scorecards
@@ -76,6 +78,22 @@ export default async function ScorecardsPage() {
             and compare them against the broader Democracy Unlocked community.
           </p>
         </div>
+      </div>
+
+      {/* The Nov 3 results change who these scorecards are about on Jan 3. */}
+      <div className="card p-4 sm:p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex-1">
+          <p className="text-sm font-semibold text-[--text]">After the 2026 election</p>
+          <p className="text-xs text-[--text-secondary] leading-relaxed mt-0.5">
+            The 120th Congress convenes Jan 3, 2027, with {SENATE_AFTER_2026.d + SENATE_AFTER_2026.i} senators who
+            caucus with Democrats and {SENATE_AFTER_2026.r} Republicans, and a House of {HOUSE_RESULTS_2026.d} Democrats
+            and {HOUSE_RESULTS_2026.r} Republicans so far. Scorecards cover the members serving now; senators whose
+            seats were on the ballot are marked with their result.
+          </p>
+        </div>
+        <Link href="/elections" className="btn-secondary text-xs px-3 py-2 shrink-0 justify-center">
+          2026 results <ArrowRight className="w-3 h-3" />
+        </Link>
       </div>
 
       {/* Section nav */}

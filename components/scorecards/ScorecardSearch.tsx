@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Search, ExternalLink, TrendingUp, User, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import RepAvatar from '@/components/ui/RepAvatar'
+import Election2026Badge from '@/components/scorecards/Election2026Badge'
 
 interface Representative {
   name: string; office: string; party: string; state: string
@@ -40,6 +41,7 @@ function RepCard({ rep }: { rep: Representative }) {
               <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
                 {rep.chamber}
               </span>
+              <Election2026Badge state={rep.state} name={rep.name} chamber={rep.chamber} className="text-[10px]" />
             </div>
           </div>
         </div>

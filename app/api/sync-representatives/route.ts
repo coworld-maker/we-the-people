@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
+import { latestTerm, termHasEnded } from '@/lib/congressTerms';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -29,16 +30,13 @@ function normalizeParty(partyName: string, partyCode?: string): string {
 }
 
 function extractChamber(terms: any): string {
-  const items = Array.isArray(terms?.item) ? terms.item : terms?.item ? [terms.item] : [];
-  const last = items[items.length - 1];
+  const last = latestTerm(terms);
   if (!last?.chamber) return 'House';
   return last.chamber.toLowerCase().includes('senate') ? 'Senate' : 'House';
 }
 
 function extractTermStart(terms: any): Date {
-  const items = Array.isArray(terms?.item) ? terms.item : terms?.item ? [terms.item] : [];
-  const last = items[items.length - 1];
-  const year = last?.startYear || new Date().getFullYear();
+  const year = latestTerm(terms)?.startYear || new Date().getFullYear();
   return new Date(`${year}-01-03`);
 }
 
@@ -62,6 +60,8 @@ export async function POST(req: NextRequest) {
       for (const member of members) {
         const bioguideId = member.bioguideId;
         if (!bioguideId) continue;
+        // Not added to seenBioguideIds, so the retire step below catches them.
+        if (termHasEnded(member.terms)) continue;
 
         seenBioguideIds.push(bioguideId);
 
@@ -100,6 +100,7 @@ export async function POST(req: NextRequest) {
             state,
             district,
             chamber,
+            termStart,
             currentTerm: true,
             updatedAt: new Date(),
           },
