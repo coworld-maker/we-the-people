@@ -84,6 +84,7 @@ interface DigestData {
 const STATUS_LABEL: Record<string, string> = {
   enacted: 'Enacted',
   passed_both: 'Passed Congress',
+  resolving_differences: 'In Conference',
   passed_chamber: 'Passed a Chamber',
   reported: 'Left Committee',
   in_committee: 'Active in Committee',

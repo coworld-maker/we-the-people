@@ -7,6 +7,13 @@ export async function generateStaticParams() {
   return GUIDE_ORDER.map(slug => ({ slug }))
 }
 
+// Without this the tab read just "Democracy Unlocked" on every guide.
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const guide = getGuide((await params).slug)
+  if (!guide) return {}
+  return { title: guide.title, description: guide.content[0]?.text }
+}
+
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
 
   const { slug } = await params

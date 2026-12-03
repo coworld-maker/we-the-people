@@ -41,7 +41,10 @@ function partyAccent(party?: string): string {
 export default function BillTimeline({
   status, actions, sponsors, cosponsors, introducedDate, originChamber,
 }: Props) {
-  const safeStatus = (STAGE_ORDER[status as StageKey] !== undefined ? status : 'introduced') as StageKey
+  // No conference stage on the path: both chambers have passed their versions
+  // by then, so show it there (it used to fall back to step 1, "Introduced").
+  const stageStatus = status === 'resolving_differences' ? 'passed_both' : status
+  const safeStatus = (STAGE_ORDER[stageStatus as StageKey] !== undefined ? stageStatus : 'introduced') as StageKey
   const currentIdx = STAGE_ORDER[safeStatus]
   const history = useMemo(() => parseStageHistory(actions), [actions])
   const next = useMemo(() => nextAction(safeStatus, history), [safeStatus, history])

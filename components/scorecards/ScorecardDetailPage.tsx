@@ -126,6 +126,7 @@ function EmptyState({ icon: Icon, title, desc, action }: any) {
 const STATUS_STYLES: Record<string, string> = {
   enacted:        'bg-emerald-50 text-emerald-700 border-emerald-200',
   passed_both:    'bg-green-50 text-green-700 border-green-200',
+  resolving_differences: 'bg-teal-50 text-teal-700 border-teal-200',
   passed_chamber: 'bg-amber-50 text-amber-700 border-amber-200',
   reported:       'bg-blue-50 text-blue-700 border-blue-200',
   in_committee:   'bg-orange-50 text-orange-700 border-orange-200',
@@ -133,6 +134,7 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 function statusLabel(s: string) {
+  if (s === 'resolving_differences') return 'In Conference'
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 

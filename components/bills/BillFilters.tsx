@@ -134,6 +134,7 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
           <option value="reported">Reported</option>
           <option value="passed_chamber">Passed Chamber</option>
           <option value="passed_both">Passed Both</option>
+          <option value="resolving_differences">In Conference</option>
           <option value="enacted">Enacted</option>
         </select>
 

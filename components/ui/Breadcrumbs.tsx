@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ChevronRight, Home } from 'lucide-react'
 import { abbrToName } from '@/lib/utils/state-codes'
 import { useHomeHref } from './useHomeHref'
+import { parseBillSlug } from '@/lib/data/billSlug'
+import { formatBillCode } from '@/lib/data/repVotes'
 
 const LABEL_MAP: Record<string, string> = {
   dashboard: 'Dashboard',
@@ -48,15 +50,20 @@ export default function Breadcrumbs() {
   const crumbs = segments.map((segment, i) => {
     const href = '/' + segments.slice(0, i + 1).join('/')
     const isLast = i === segments.length - 1
-    // If segment looks like a DB ID (contains digits and is long), show "Detail"
     const decoded = decodeURIComponent(segment).replace(/-/g, ' ')
-    // /ballot/ga and /states/ga read as "Ga" otherwise — the CSS capitalize
-    // only touches the first letter of the raw URL segment.
+    // /ballot/ga and /states/ga read as "Ga" otherwise.
     const stateName = segment.length === 2 ? abbrToName(segment) : null
+    // /bills/119-hr-1 read as "119 Hr 1" (or "Detail" once longer than 8 chars).
+    const billKey = segments[i - 1] === 'bills' ? parseBillSlug(segment) : null
     const label =
       LABEL_MAP[segment] ||
       stateName ||
-      (/[0-9]/.test(segment) && segment.length > 8 ? 'Detail' : decoded)
+      (billKey ? formatBillCode(billKey.billType, billKey.billNumber) : null) ||
+      // A bioguide ID (/scorecards/G000555) or a database id says nothing to a reader.
+      (/^[A-Z]\d{6}$/.test(segment) ? 'Member' : null) ||
+      (/[0-9]/.test(segment) && segment.length > 8 ? 'Detail' : null) ||
+      // Sentence case: CSS `capitalize` made "How A Bill Becomes Law".
+      decoded.charAt(0).toUpperCase() + decoded.slice(1)
 
     return { href, label, isLast }
   })
@@ -75,11 +82,11 @@ export default function Breadcrumbs() {
           <li key={crumb.href} className="flex items-center gap-1">
             <ChevronRight className="w-3 h-3 text-[--text-muted]/40" />
             {crumb.isLast ? (
-              <span className="text-[--text] font-medium capitalize">{crumb.label}</span>
+              <span className="text-[--text] font-medium">{crumb.label}</span>
             ) : NO_INDEX.has(crumb.href) ? (
-              <span className="text-[--text-muted] capitalize">{crumb.label}</span>
+              <span className="text-[--text-muted]">{crumb.label}</span>
             ) : (
-              <Link href={crumb.href} className="text-[--text-muted] hover:text-[--accent] transition-colors capitalize">
+              <Link href={crumb.href} className="text-[--text-muted] hover:text-[--accent] transition-colors">
                 {crumb.label}
               </Link>
             )}

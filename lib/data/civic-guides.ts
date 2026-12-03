@@ -31,7 +31,7 @@ export const CIVIC_GUIDES: CivicGuide[] = [
     readTime: '3 min',
     color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200',
     content: [
-      { heading: 'Introduction', text: "Any member of Congress can introduce a bill — a proposed law. Thousands are introduced every session, but only a small fraction become law. Here's how the process works." },
+      { heading: 'Overview', text: "Any member of Congress can introduce a bill — a proposed law. Thousands are introduced every session, but only a small fraction become law. Here's how the process works." },
       { heading: '1. Introduction', text: 'A Senator or Representative introduces a bill. It gets assigned a number (like H.R. 1 for House bills or S. 1 for Senate bills) and sent to the relevant committee.' },
       { heading: '2. Committee Review', text: 'Congressional committees study the bill, hold hearings, and may make changes (called "markups"). Most bills die in committee — only the most supported ones move forward.' },
       { heading: '3. Floor Debate', text: 'If the committee approves the bill, it goes to the full House or Senate for debate. Members discuss, propose amendments, and eventually vote.' },

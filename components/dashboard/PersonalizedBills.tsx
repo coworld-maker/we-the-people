@@ -47,6 +47,7 @@ interface Bill {
 const STATUS_CLS: Record<string, string> = {
   enacted:        'bg-emerald-50 text-emerald-700 border-emerald-200',
   passed_both:    'bg-green-50 text-green-700 border-green-200',
+  resolving_differences: 'bg-teal-50 text-teal-700 border-teal-200',
   passed_chamber: 'bg-amber-50 text-amber-700 border-amber-200',
   reported:       'bg-blue-50 text-blue-700 border-blue-200',
   in_committee:   'bg-orange-50 text-orange-700 border-orange-200',
@@ -55,7 +56,7 @@ const STATUS_CLS: Record<string, string> = {
 
 function statusLabel(s: string) {
   const labels: Record<string, string> = {
-    enacted: 'Enacted', passed_both: 'Passed Both', passed_chamber: 'Passed Chamber',
+    enacted: 'Enacted', passed_both: 'Passed Both', resolving_differences: 'In Conference', passed_chamber: 'Passed Chamber',
     reported: 'Reported', in_committee: 'In Committee', introduced: 'Introduced',
   }
   return labels[s] ?? s.replace(/_/g, ' ')

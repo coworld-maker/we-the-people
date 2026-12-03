@@ -55,7 +55,8 @@ export default function MoneyStrip({ data }: { data: MoneyStripData | null }) {
                   </span>
                 </>
               )}
-              .
+              {/* A name ending "INC." already closes the sentence ("INC.." otherwise). */}
+              {data.clients.at(-1)?.trim().endsWith('.') ? '' : '.'}
             </p>
           </div>
 

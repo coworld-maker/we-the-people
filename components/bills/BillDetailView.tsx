@@ -29,6 +29,7 @@ import BillStateSentiment from '@/components/bills/BillStateSentiment'
 import BillImpactMap from '@/components/bills/BillImpactMap'
 import BillTimeline from '@/components/bills/BillTimeline'
 import { congressGovBillUrl } from '@/lib/congress-url'
+import { billStatusLabel } from '@/lib/bill-status'
 import CitizenImpact from '@/components/bills/CitizenImpact'
 import TrustBar from '@/components/bills/TrustBar'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
@@ -112,15 +113,9 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
   const noP  = totalVotes > 0 ? Math.round((stats.noCount  / totalVotes) * 100) : 0
   const absP = totalVotes > 0 ? Math.round((stats.abstainCount / totalVotes) * 100) : 0
 
-  const statusLabels: Record<string, { label: string; cls: string }> = {
-    enacted:        { label: 'Enacted',         cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    passed_both:    { label: 'Passed Both',      cls: 'bg-green-50 text-green-700 border-green-200' },
-    passed_chamber: { label: 'Passed Chamber',   cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    reported:       { label: 'Reported',         cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-    in_committee:   { label: 'In Committee',     cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-    introduced:     { label: 'Introduced',       cls: 'bg-gray-50 text-gray-600 border-gray-200' },
-  }
-  const st = statusLabels[bill.status] || statusLabels.introduced
+  // The shared labels: this page's own copy had no `resolving_differences`,
+  // so a bill in conference (H.R. 2347, Dec 2026) was badged "Introduced".
+  const st = billStatusLabel(bill.status)
   const congressGovUrl = congressGovBillUrl(bill) ?? 'https://www.congress.gov'
 
   return (

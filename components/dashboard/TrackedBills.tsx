@@ -16,6 +16,7 @@ interface TrackedBill {
 const STATUS_COLORS: Record<string, string> = {
   enacted: 'bg-emerald-500',
   passed_both: 'bg-green-500',
+  resolving_differences: 'bg-teal-500',
   passed_chamber: 'bg-green-400',
   reported: 'bg-blue-500',
   in_committee: 'bg-blue-400',

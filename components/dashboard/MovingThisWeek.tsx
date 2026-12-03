@@ -18,6 +18,7 @@ interface Props {
 const STATUS_URGENCY: Record<string, { label: string; cls: string }> = {
   enacted:         { label: 'Enacted', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   passed_both:     { label: 'Passed Congress', cls: 'bg-green-100 text-green-800 border-green-200' },
+  resolving_differences: { label: 'In Conference', cls: 'bg-teal-100 text-teal-800 border-teal-200' },
   passed_chamber:  { label: 'Passed a Chamber', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
   reported:        { label: 'Left Committee', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
   in_committee:    { label: 'Active in Committee', cls: 'bg-orange-100 text-orange-800 border-orange-200' },

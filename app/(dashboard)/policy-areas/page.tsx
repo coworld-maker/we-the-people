@@ -72,7 +72,8 @@ export default async function PolicyAreasPage() {
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[--text]">Policy Areas</h1>
           <p className="text-sm text-[--text-secondary] mt-1">
-            {areas.length} policy areas covering {totalBills} bills
+            {areas.length} policy areas covering {totalBills.toLocaleString()} categorized bills
+            {' '}· the newest bills get an area once the Library of Congress assigns one
           </p>
         </div>
         <Link
@@ -91,8 +92,10 @@ export default async function PolicyAreasPage() {
       {/* Summary stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
         {[
-          { icon: FileText, label: 'Total bills', value: totalBills, accent: 'text-[--accent]' },
-          { icon: Vote, label: 'Total votes', value: totalVotes, accent: 'text-purple-600' },
+          // "Total bills" was the categorized subset (7,927 vs 8,145 elsewhere),
+          // and "Total votes" means citizen votes on this site, not Congress's.
+          { icon: FileText, label: 'Categorized bills', value: totalBills.toLocaleString(), accent: 'text-[--accent]' },
+          { icon: Vote, label: 'Citizen votes', value: totalVotes.toLocaleString(), accent: 'text-purple-600' },
           { icon: TrendingUp, label: 'Policy areas', value: areas.length, accent: 'text-emerald-600' },
         ].map(s => (
           <div key={s.label} className="card p-5">

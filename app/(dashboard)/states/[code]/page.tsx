@@ -29,6 +29,7 @@ const STATE_NAMES: Record<string, string> = {
 const STATUS_CLS: Record<string, string> = {
   enacted:        'bg-emerald-50 text-emerald-700 border-emerald-200',
   passed_both:    'bg-green-50 text-green-700 border-green-200',
+  resolving_differences: 'bg-teal-50 text-teal-700 border-teal-200',
   passed_chamber: 'bg-amber-50 text-amber-700 border-amber-200',
   reported:       'bg-blue-50 text-blue-700 border-blue-200',
   in_committee:   'bg-orange-50 text-orange-700 border-orange-200',
@@ -81,8 +82,8 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
 
   return (
     <div className="max-w-5xl mx-auto">
-      <Link href="/my-representatives" className="inline-flex items-center gap-1 text-sm text-[--text-muted] hover:text-[--accent] font-medium mb-6 transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to map
+      <Link href="/states" className="inline-flex items-center gap-1 text-sm text-[--text-muted] hover:text-[--accent] font-medium mb-6 transition-colors">
+        <ArrowLeft className="w-3.5 h-3.5" /> All states
       </Link>
 
       {/* Hero */}
