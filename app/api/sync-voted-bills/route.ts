@@ -70,9 +70,10 @@ export async function POST(req: NextRequest) {
         const bill = await fetchBillDetail(congress, legType, legNumber);
 
         const title = bill.title ?? bill.shortTitle ?? `${legType} ${legNumber}`;
-        const introducedDate = bill.introducedDate
-          ? new Date(bill.introducedDate)
-          : new Date();
+        // Never invent a date: a sync timestamp here shows as a false
+        // "introduced" date. Skip; a later run picks the bill up.
+        if (!bill.introducedDate) throw new Error('no introducedDate in Congress.gov detail');
+        const introducedDate = new Date(bill.introducedDate);
         const latestAction = bill.latestAction;
         const latestActionDate = latestAction?.actionDate
           ? new Date(latestAction.actionDate)

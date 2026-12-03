@@ -67,12 +67,14 @@ export async function POST(req: NextRequest) {
       if (!billNumber) throw new Error('Missing bill number')
 
       // Fetch full details for richer data (sponsors, policyArea, etc.)
-      const details = await fetchBillDetails(Number(billCongress), billType, billNumber)
-      const src = details ?? bill
-
-      // Safely parse date
-      const rawDate = src.introducedDate ?? bill.introducedDate
-      const introducedDate = rawDate ? new Date(rawDate) : new Date()
+      // The list item has no sponsors or introducedDate, so writing it in place
+      // of the detail used to stamp the sync time as the introduction date and
+      // wipe the sponsors — on existing rows too (1,117 bills, backfilled
+      // 2026-12-03). If the detail fetch fails, skip; the next run retries.
+      const src = await fetchBillDetails(Number(billCongress), billType, billNumber)
+      if (!src) throw new Error('Bill detail fetch failed; skipped so stored data is kept')
+      if (!src.introducedDate) throw new Error('Detail has no introducedDate; skipped')
+      const introducedDate = new Date(src.introducedDate)
 
       const data = {
         congress: billCongress,
