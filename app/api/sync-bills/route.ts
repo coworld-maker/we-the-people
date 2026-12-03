@@ -8,9 +8,14 @@ import { normalizeBillStatus, maxStatus } from '@/lib/bill-status'
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
 
-async function fetchBills(congress: number, limit: number, offset: number, policyArea?: string) {
+async function fetchBills(congress: number, limit: number, offset: number, policyArea?: string, fromDateTime?: string) {
   let url = `${CONGRESS_API_BASE}/bill/${congress}?limit=${limit}&offset=${offset}&sort=updateDate+desc&api_key=${API_KEY}&format=json`
   if (policyArea) url += `&policyArea=${encodeURIComponent(policyArea)}`
+  // Only bills Congress.gov changed since then. The nightly workflow pages
+  // through this window instead of taking the first 50: on busy days hundreds
+  // of bills change, and the rest used to go stale for months (375 found
+  // 2026-12-03, incl. 22 enacted bills still showing "Received in the Senate").
+  if (fromDateTime) url += `&fromDateTime=${encodeURIComponent(fromDateTime)}`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Congress API error: ${res.status} - ${await res.text()}`)
   const data = await res.json()
@@ -44,10 +49,16 @@ export async function POST(req: NextRequest) {
   const limit = Math.min(body.limit ?? 50, 250)
   const offset = body.offset ?? 0
   const policyArea = body.policyArea
+  // Congress.gov wants YYYY-MM-DDTHH:MM:SSZ; anything else is refused rather
+  // than silently widening the sync to every bill.
+  const fromDateTime: string | undefined = body.fromDateTime
+  if (fromDateTime !== undefined && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(String(fromDateTime))) {
+    return NextResponse.json({ error: 'fromDateTime must look like 2026-12-01T00:00:00Z' }, { status: 400 })
+  }
 
   let bills: any[]
   try {
-    bills = await fetchBills(congress, limit, offset, policyArea)
+    bills = await fetchBills(congress, limit, offset, policyArea, fromDateTime)
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
   }
@@ -150,6 +161,9 @@ export async function POST(req: NextRequest) {
     success: true,
     congress,
     billsFetched: bills.length,
+    // A full page means there may be more: the workflow asks for offset+limit.
+    limit,
+    offset,
     created,
     updated,
     failed,

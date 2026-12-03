@@ -11,6 +11,11 @@ on:
         description: 'Resume the lobbying backlog from this offset (0 = start over)'
         required: false
         default: '0'
+      only_bills:
+        description: 'Run only the bill sync (skip votes, reps, news, FEC, committees, lobbying, summaries)'
+        type: boolean
+        required: false
+        default: false
 
 # Cancel any in-progress run when a new one is triggered. Prevents
 # back-to-back manual catch-up clicks from piling up identical work.
@@ -37,24 +42,49 @@ jobs:
   sync-bills:
     name: Sync recent bills
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Busy days change hundreds of bills; each page of 50 takes ~1 min.
+    timeout-minutes: 75
     steps:
-      - name: POST /api/sync-bills
+      - name: POST /api/sync-bills (every bill changed in the last 3 days)
         run: |
-          response=$(curl -s -o /tmp/body -w "%{http_code}" \
-            --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
-            -X POST \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json" \
-            -d '{"congress": 119, "limit": 50, "offset": 0}' \
-            "https://www.democracyunlocked.com/api/sync-bills")
-          echo "Response code: $response"
-          cat /tmp/body 2>/dev/null
-          echo
-          [ "$response" = "200" ] || exit 1
+          # Page through everything Congress.gov changed in the window, not just
+          # the first 50 — that cap left 375 bills stale (found 2026-12-03).
+          # The 3-day window overlaps on purpose: a missed night or a failed
+          # page is picked up again on the next run.
+          FROM=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          LIMIT=50
+          MAX_PAGES=60
+          offset=0
+          pages=0
+          bad=0
+          while [ "$pages" -lt "$MAX_PAGES" ]; do
+            response=$(curl -s -o /tmp/body -w "%{http_code}" \
+              --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
+              -X POST \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"congress\": 119, \"limit\": $LIMIT, \"offset\": $offset, \"fromDateTime\": \"$FROM\"}" \
+              "https://www.democracyunlocked.com/api/sync-bills")
+            echo "offset $offset -> HTTP $response $(head -c 300 /tmp/body 2>/dev/null)"
+            if [ "$response" != "200" ]; then
+              bad=$((bad + 1))
+              # Skip this page rather than stop: the window overlap retries it tomorrow.
+              offset=$((offset + LIMIT)); pages=$((pages + 1))
+              [ "$bad" -ge 3 ] && { echo "3 failed pages; stopping"; exit 1; }
+              continue
+            fi
+            fetched=$(jq -r '.billsFetched // 0' /tmp/body)
+            pages=$((pages + 1))
+            [ "$fetched" -lt "$LIMIT" ] && break
+            offset=$((offset + LIMIT))
+          done
+          echo "Synced $pages page(s) of bills changed since $FROM"
+          [ "$pages" -ge "$MAX_PAGES" ] && echo "::warning::Hit MAX_PAGES ($MAX_PAGES); some bills may be left for the next run"
+          [ "$bad" -eq 0 ] || exit 1
 
   sync-representatives:
     name: Refresh representatives
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,6 +104,7 @@ jobs:
 
   sync-house-votes-s2:
     name: Sync House roll-calls (current session)
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -93,6 +124,7 @@ jobs:
 
   sync-house-votes-s1:
     name: Sync House roll-calls (prior session)
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -112,6 +144,7 @@ jobs:
 
   sync-senate-votes-s2:
     name: Sync Senate roll-calls (current session)
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -131,6 +164,7 @@ jobs:
 
   sync-senate-votes-s1:
     name: Sync Senate roll-calls (prior session)
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -150,6 +184,7 @@ jobs:
 
   sync-news:
     name: Sync press coverage (RSS + Newsdata backup)
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -169,6 +204,7 @@ jobs:
 
   sync-fec-ids:
     name: Sync FEC candidate IDs
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -188,6 +224,7 @@ jobs:
 
   sync-committees:
     name: Sync committee assignments
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -211,6 +248,7 @@ jobs:
   # is thousands of bills at two API calls each, so this walks it over nights.
   sync-lobbying:
     name: Sync lobbying firm counts
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -242,6 +280,7 @@ jobs:
   # clock budget; we loop until the night's backlog drains or we hit a cap.
   prewarm-summaries:
     name: Pre-warm AI bill summaries
+    if: ${{ !inputs.only_bills }}
     runs-on: ubuntu-latest
     # Raised from 15 iterations / 20 min (~60 bills a night) to drain the
     # ~2,200-bill backlog in a few nights. The loop still stops as soon as a
