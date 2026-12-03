@@ -14,6 +14,7 @@
  */
 
 import type { PartyCode } from '@/lib/data/senateRaces'
+import { STATE_NAME_BY_CODE } from '@/lib/data/state-impact-weights'
 
 export const RESULTS_CHECKED = 'Dec 2, 2026'
 
@@ -103,4 +104,49 @@ export const HOUSE_RESULTS_2026 = {
     'Louisiana’s 5th and 6th districts go to a Dec 12 runoff',
     'Minnesota’s 1st district is in a recount',
   ],
+}
+
+// ── Matching a sitting senator to their 2026 race ───────────────────────────
+
+const plainName = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/**
+ * "first initial + last name" from "Susan M. Collins", "Collins, Susan M." or
+ * "Ben Ray Luján", minus Jr./III. The initial keeps Lindsey Graham from
+ * matching Darline Graham's race while letting Jim/James Risch through.
+ */
+function nameKey(name: string): string {
+  let first: string, last: string
+  if (name.includes(',')) {
+    const [l, f = ''] = name.split(',')
+    last = l; first = f
+  } else {
+    const parts = name.replace(/,?\s+(jr\.?|sr\.?|ii|iii|iv)$/i, '').trim().split(/\s+/)
+    last = parts.at(-1) ?? ''; first = parts[0] ?? ''
+  }
+  const l = plainName(last.trim()).split(/\s+/).at(-1) ?? ''
+  const f = plainName(first.trim()).charAt(0)
+  return l && f ? `${f} ${l}` : ''
+}
+
+/**
+ * How a sitting senator did on Nov 3, 2026, matched on state, first initial and last name.
+ * Null when their name isn't in that state's race: not up this cycle, or
+ * retiring. We don't guess which: the results list doesn't say whose seat
+ * was up, and a wrong "retiring" label is worse than none.
+ */
+export function senate2026OutcomeFor(
+  state: string,
+  name: string,
+): { outcome: 'won' | 'lost'; race: SenateResult } | null {
+  const code = state.length === 2
+    ? state.toUpperCase()
+    : Object.entries(STATE_NAME_BY_CODE).find(([, n]) => n.toLowerCase() === state.toLowerCase())?.[0]
+  const race = SENATE_RESULTS_2026.find(r => r.state === code)
+  if (!race) return null
+  const key = nameKey(name)
+  if (!key) return null
+  if (nameKey(race.winner) === key) return { outcome: 'won', race }
+  if (nameKey(race.opponent) === key) return { outcome: 'lost', race }
+  return null
 }

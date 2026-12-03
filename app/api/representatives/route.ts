@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { latestTerm, termHasEnded } from '@/lib/congressTerms'
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY
 
@@ -32,8 +33,11 @@ export async function GET(request: Request) {
       const members = data.members || []
 
       for (const member of members) {
-        const latestTerm = member.terms?.item?.[0]
-        const chamber = latestTerm?.chamber === 'Senate' ? 'Senate' : 'House'
+        // currentMember=true can still include someone whose term closed (an
+        // appointed senator after the special election), and terms aren't in
+        // date order, so read the latest one explicitly.
+        if (termHasEnded(member.terms)) continue
+        const chamber = latestTerm(member.terms)?.chamber === 'Senate' ? 'Senate' : 'House'
 
         representatives.push({
           name: member.name || `${member.firstName} ${member.lastName}`,
