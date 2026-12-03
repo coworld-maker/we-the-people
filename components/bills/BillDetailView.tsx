@@ -73,10 +73,11 @@ export interface BillViewer {
 
 export async function generateBillMetadata(id: string) {
   const bill = await getBill(id)
-  // notFound() here, not `return {}`: for crawlers Next resolves metadata
-  // before it sends anything, so this gives them a real 404. The page's own
-  // notFound() runs inside the streaming loading.tsx boundary, where the
-  // status is already 200 — a "soft 404" that search engines flag.
+  // No bill: render the not-found page. Note the HTTP status is still 200 —
+  // the route streams (loading.tsx) and Vercel caches the result as an ISR
+  // page — but Next adds <meta name="robots" content="noindex"> to it, so
+  // search engines drop it. A literal 404 would need a lookup in middleware on
+  // every bill view; checked 2026-12-03 and judged not worth the added latency.
   if (!bill) notFound()
   // "S. 5493: Name" — people search by bill number — and a description built
   // from the bill's own facts (see lib/seo/billSeo.ts).
