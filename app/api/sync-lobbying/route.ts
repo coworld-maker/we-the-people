@@ -23,7 +23,11 @@ export const maxDuration = 300
 // against a 300s ceiling, so it always died mid-run and every retry reprocessed
 // the same first ~70 bills. It could never finish, which is why it was never
 // scheduled. Now it's bounded and resumable via ?offset=.
-const TIME_BUDGET_MS = 240_000
+// A bill can now take many pages (the API serves 25 filings a page), so the
+// budget for STARTING a bill leaves room for the longest one to finish:
+// 170s + PAGE_BUDGET pages × DELAY_MS (~110s) stays under maxDuration.
+const TIME_BUDGET_MS = 170_000
+const PAGE_BUDGET = Math.max(5, Math.floor(110_000 / DELAY_MS))
 
 const CEREMONIAL = ['HRES', 'SRES', 'HCONRES', 'SCONRES']
 
@@ -45,14 +49,22 @@ export async function POST(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const offset = Math.max(Number(body.offset ?? searchParams.get('offset')) || 0, 0)
   const limit = Math.min(Math.max(Number(body.limit ?? searchParams.get('limit')) || 50, 1), 400)
+  // Recheck mode: re-count bills already stored with at least this many. Used
+  // to repair counts taken before pagination, which stopped at 25 filings a
+  // year. A recount can only grow, so the set stays stable across ?offset= runs.
+  const minCount = Number(body.minCount ?? searchParams.get('minCount')) || 0
 
   try {
-    // Only bills we've never successfully checked (count IS NULL). Rate-limited
-    // lookups are skipped rather than written, so without this filter every run
-    // would restart at the same already-checked bills and re-skip them, and the
-    // backlog would never drain. Ceremonial resolutions are excluded — they're
-    // essentially never lobbied and would starve the bills users actually read.
-    const where = { billType: { notIn: CEREMONIAL }, lobbyingFirmCount: null }
+    // Default: only bills we've never successfully checked (count IS NULL).
+    // Rate-limited lookups are skipped rather than written, so without this
+    // filter every run would restart at the same already-checked bills and
+    // re-skip them, and the backlog would never drain. Ceremonial resolutions
+    // are excluded — they're essentially never lobbied and would starve the
+    // bills users actually read.
+    const where = {
+      billType: { notIn: CEREMONIAL },
+      lobbyingFirmCount: minCount > 0 ? { gte: minCount } : null,
+    }
     const [bills, total] = await Promise.all([
       prisma.bill.findMany({
         where,
@@ -68,6 +80,7 @@ export async function POST(req: NextRequest) {
     let errors = 0
     let processed = 0
     let skipped = 0
+    let partial = 0
 
     for (let i = 0; i < bills.length; i++) {
       if (Date.now() - started > TIME_BUDGET_MS) break
@@ -75,17 +88,23 @@ export async function POST(req: NextRequest) {
       // Throttle between calls only — no trailing delay after the last bill.
       if (i > 0) await delay(DELAY_MS)
       try {
-        const count = await getLobbyingFirmCount(bill.billType, bill.billNumber, bill.congress, [bill.title, bill.shortTitle])
-        if (count === null) {
+        const result = await getLobbyingFirmCount(
+          bill.billType, bill.billNumber, bill.congress, [bill.title, bill.shortTitle],
+          { maxPages: PAGE_BUDGET, pageDelayMs: DELAY_MS },
+        )
+        if (result === null) {
           // Lookup failed (usually rate-limited) — leave the stored value alone.
           // Writing 0 here previously erased verified counts.
           skipped++
         } else {
+          // partial: the page budget ran out, so the count is a floor and the
+          // UI shows it as "N+".
           await prisma.bill.update({
             where: { id: bill.id },
-            data: { lobbyingFirmCount: count },
+            data: { lobbyingFirmCount: result.count, lobbyingCountPartial: result.partial },
           })
           updated++
+          if (result.partial) partial++
         }
       } catch {
         errors++
@@ -101,7 +120,9 @@ export async function POST(req: NextRequest) {
       processed,
       updated,
       skipped,
+      partial,
       errors,
+      minCount: minCount || undefined,
       total,
       nextOffset: nextOffset < total ? nextOffset : null,
       elapsedMs: Date.now() - started,

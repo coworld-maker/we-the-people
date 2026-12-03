@@ -84,7 +84,7 @@ const SOURCES = [
   { label: 'Bill data, text, and status', source: 'Congress.gov API', url: 'https://api.congress.gov' },
   { label: 'House roll-call votes', source: 'Office of the Clerk, U.S. House', url: 'https://clerk.house.gov/Votes' },
   { label: 'Senate roll-call votes', source: 'U.S. Senate', url: 'https://www.senate.gov/legislative/votes_new.htm' },
-  { label: 'Lobbying disclosures', source: 'Senate Lobbying Disclosure Act database', url: 'https://lda.senate.gov' },
+  { label: 'Lobbying disclosures', source: 'Lobbying Disclosure Act database (LDA.gov)', url: 'https://lda.gov' },
   { label: 'AI summaries and analysis', source: 'Anthropic Claude', url: 'https://www.anthropic.com' },
   { label: 'User authentication', source: 'Clerk', url: 'https://clerk.com' },
 ]

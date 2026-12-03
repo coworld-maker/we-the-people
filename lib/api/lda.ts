@@ -1,5 +1,16 @@
-const LDA_BASE = 'https://lda.senate.gov/api/v1'
+// The same v1 API is served from both hosts. lda.senate.gov went down for
+// "maintenance" (Dec 2026) while lda.gov kept answering, and every lookup
+// failed, so try lda.gov first and fall back to the Senate host.
+const LDA_HOSTS = ['https://lda.gov', 'https://lda.senate.gov']
+/** Public site for "verify this yourself" links. */
+export const LDA_SITE = 'https://lda.gov'
 const LDA_API_KEY = process.env.LDA_API_KEY
+
+// The API returns at most 25 filings per page whatever page_size asks for. We
+// used to ask for 100 and never follow `next`, so a bill only ever saw its
+// first 25 filings a year: Labor-HHS appropriations (H.R. 5304) showed 44
+// firm+client pairs against a true 130, and the NDAA 36 against hundreds.
+const LDA_PAGE_SIZE = 25
 
 export interface LDAFiling {
   registrant: string
@@ -58,7 +69,7 @@ export function ldaVerifyUrl(billType: string, billNumber: string, congress?: nu
   })
   // Link users to the same year-scoped view the panel counts from.
   if (congress) params.set('filing_year', String(congressYears(congress)[1]))
-  return `${LDA_BASE}/filings/?${params.toString()}`
+  return `${LDA_SITE}/api/v1/filings/?${params.toString()}`
 }
 
 function exactRegex(billType: string, billNumber: string): RegExp {
@@ -122,56 +133,120 @@ function mentionIndex(text: string, re: RegExp, titles: Array<string | null | un
   return -1
 }
 
+type LDAPage = { results?: LDARawFiling[]; next?: string | null }
+
+// GET one page as JSON, or null on any failure. If the server rejects our key
+// (lda.gov may not honour keys issued by lda.senate.gov), retry once without
+// it: an anonymous answer is slower to get but just as true.
+async function getPage(url: string): Promise<LDAPage | null> {
+  const attempt = async (withKey: boolean) => {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (withKey && LDA_API_KEY) headers['Authorization'] = `Token ${LDA_API_KEY}`
+    return fetch(url, { headers, next: { revalidate: 86400 } })
+  }
+  try {
+    let res = await attempt(true)
+    if ((res.status === 401 || res.status === 403) && LDA_API_KEY) res = await attempt(false)
+    if (!res.ok) return null
+    return (await res.json()) as LDAPage
+  } catch {
+    return null
+  }
+}
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+export interface FetchOptions {
+  /** Most pages to read for this bill across both years. */
+  maxPages: number
+  /** Pause between page requests. 0 reads the two years in parallel. */
+  pageDelayMs?: number
+}
+
+interface ExactResult {
+  filings: LDAFiling[]
+  /** False when maxPages ran out before the last page: filings is a lower bound. */
+  complete: boolean
+}
+
 // One fetch shared by both public functions. Exact-matches the bill in the
 // activity text and de-dupes by registrant+client.
 async function fetchExactFilings(
   billType: string,
   billNumber: string,
-  pageSize: number,
+  opts: FetchOptions,
   congress?: number | string,
   titles: Array<string | null | undefined> = [],
-): Promise<LDAFiling[] | null> {
+): Promise<ExactResult | null> {
   if (!billType || !billNumber) return null
   const re = exactRegex(billType, billNumber)
 
-  const headers: Record<string, string> = { Accept: 'application/json' }
-  if (LDA_API_KEY) headers['Authorization'] = `Token ${LDA_API_KEY}`
-
   // Query each year of the bill's Congress separately — the API's filing_year
-  // filter is exact-match, and scoping server-side means page_size applies to
-  // in-window filings only (not swamped by decades of same-number filings).
-  const years = congress ? congressYears(congress) : []
+  // filter is exact-match, so scoping server-side keeps out decades of
+  // same-number filings. Newest year first, so a capped read keeps the most
+  // recent filings.
+  const years: Array<number | undefined> = congress ? [...congressYears(congress)].reverse() : [undefined]
+  const delay = opts.pageDelayMs ?? 0
 
-  const fetchYear = async (year?: number): Promise<LDARawFiling[] | null> => {
-    const url = new URL(`${LDA_BASE}/filings/`)
+  const firstUrl = (host: string, year?: number) => {
+    const url = new URL(`${host}/api/v1/filings/`)
     url.searchParams.set('filing_specific_lobbying_issues', searchTerm(billType, billNumber))
     url.searchParams.set('ordering', '-filing_year')
-    url.searchParams.set('page_size', String(pageSize))
+    url.searchParams.set('page_size', String(LDA_PAGE_SIZE))
     if (year) url.searchParams.set('filing_year', String(year))
-    try {
-      const res = await fetch(url.toString(), { headers, next: { revalidate: 86400 } })
-      if (!res.ok) return null
-      const data: { results?: LDARawFiling[] } = await res.json()
-      return data.results ?? []
-    } catch {
-      return null
+    return url.toString()
+  }
+
+  // Every page of one year, up to `budget` pages. null = a request failed.
+  const readYear = async (year: number | undefined, budget: number) => {
+    let first: LDAPage | null = null
+    for (const host of LDA_HOSTS) {
+      first = await getPage(firstUrl(host, year))
+      if (first) break
     }
+    if (!first) return null
+    const results = [...(first.results ?? [])]
+    let next = first.next ?? null
+    let pages = 1
+    while (next && pages < budget) {
+      if (delay) await sleep(delay)
+      const page = await getPage(next)
+      // A page failing mid-way leaves the total unknown, not smaller.
+      if (!page) return null
+      results.push(...(page.results ?? []))
+      next = page.next ?? null
+      pages++
+    }
+    return { results, pages, complete: !next }
   }
 
   try {
-    // Parallel is correct here: throughput is governed by the caller's pacing
-    // (sync-lobbying's DELAY_MS), not by ordering within a single bill, and
-    // serializing these would add latency to every cold bill-page render.
-    const pages = years.length
-      ? await Promise.all(years.map(y => fetchYear(y)))
-      : [await fetchYear()]
+    let yearsRead: Array<Awaited<ReturnType<typeof readYear>>>
+    if (delay) {
+      // Paced (sync): years in turn, sharing one page budget.
+      yearsRead = []
+      let left = opts.maxPages
+      for (const y of years) {
+        if (left <= 0) { yearsRead.push({ results: [], pages: 0, complete: false }); continue }
+        if (yearsRead.length) await sleep(delay)
+        const r = await readYear(y, left)
+        yearsRead.push(r)
+        if (!r) break
+        left -= r.pages
+      }
+    } else {
+      // Page render: years in parallel, budget split between them.
+      const each = Math.max(1, Math.floor(opts.maxPages / years.length))
+      yearsRead = await Promise.all(years.map(y => readYear(y, each)))
+    }
 
     // If ANY year failed we cannot know the true total, so report "unknown"
     // (null) rather than a partial count. A partial is indistinguishable from a
     // real drop once stored, and this number is shown to users as fact.
-    if (pages.some(p => p === null)) return null
-    const results = pages.flatMap(p => p ?? [])
-    if (!results.length) return []
+    if (yearsRead.some(p => p === null)) return null
+    const complete = yearsRead.every(p => p!.complete)
+    const results = yearsRead.flatMap(p => p!.results)
+    if (!results.length) return { filings: [], complete }
 
     const seen = new Set<string>()
     const filings: LDAFiling[] = []
@@ -206,7 +281,7 @@ async function fetchExactFilings(
         period: periodLabel(r),
       })
     }
-    return filings
+    return { filings, complete }
   } catch {
     return null
   }
@@ -216,16 +291,25 @@ async function fetchExactFilings(
  * Distinct lobbying firm+client pairs that filed activity on this exact bill.
  * Pass `congress` — without it, filings from earlier Congresses that reused the
  * same bill number are counted too.
+ *
+ * `partial: true` means the page budget ran out first, so `count` is a floor
+ * ("at least N"). That happens for very low numbers: the API's search ignores
+ * punctuation, so "H.R. 1" also returns every H.R. 1xxx filing (~9,000 in
+ * 2025–26), far more than one serverless call can page through.
  */
 export async function getLobbyingFirmCount(
   billType: string, billNumber: string, congress?: number | string,
   titles: Array<string | null | undefined> = [], // this bill's title + popular name
-): Promise<number | null> {
-  const filings = await fetchExactFilings(billType, billNumber, 100, congress, titles)
+  opts: FetchOptions = { maxPages: 40 },
+): Promise<{ count: number; partial: boolean } | null> {
+  const res = await fetchExactFilings(billType, billNumber, opts, congress, titles)
   // null = could not determine (fetch failed / rate-limited). Callers MUST NOT
   // persist this as 0 — doing so overwrote verified counts with zeros.
-  return filings === null ? null : filings.length
+  return res === null ? null : { count: res.filings.length, partial: !res.complete }
 }
+
+/** Pages a bill-page render reads: kept small so a cold render stays fast. */
+const RENDER_MAX_PAGES = 4
 
 /** How many filings a caller gets back. Display cap, not a data limit. */
 export const LOBBYING_ROW_LIMIT = 10
@@ -242,12 +326,16 @@ export const LOBBYING_ROW_LIMIT = 10
  * count of distinct firm+client pairs that matched BEFORE the cap (the same
  * number getLobbyingFirmCount returns). Any caller rendering fewer rows than
  * `total` must say so.
+ *
+ * A render reads only a few pages, so for heavily lobbied bills `complete` is
+ * false and `total` is a floor; callers should then prefer the stored count,
+ * which the sync computes from every page.
  */
 export async function getLobbyingForBill(
   billType: string, billNumber: string, congress?: number | string,
   titles: Array<string | null | undefined> = [], // this bill's title + popular name
-): Promise<{ filings: LDAFiling[]; total: number } | null> {
-  const filings = await fetchExactFilings(billType, billNumber, 100, congress, titles)
-  if (filings === null) return null
-  return { filings: filings.slice(0, LOBBYING_ROW_LIMIT), total: filings.length }
+): Promise<{ filings: LDAFiling[]; total: number; complete: boolean } | null> {
+  const res = await fetchExactFilings(billType, billNumber, { maxPages: RENDER_MAX_PAGES }, congress, titles)
+  if (res === null) return null
+  return { filings: res.filings.slice(0, LOBBYING_ROW_LIMIT), total: res.filings.length, complete: res.complete }
 }

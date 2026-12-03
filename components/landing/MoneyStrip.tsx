@@ -6,6 +6,8 @@ export interface MoneyStripData {
   code: string        // "H.R. 6644"
   title: string
   firmCount: number
+  /** firmCount is a floor: render "N+". */
+  firmCountPartial?: boolean
   clients: string[]   // may be empty if the live lookup was unavailable
 }
 
@@ -40,7 +42,7 @@ export default function MoneyStrip({ data }: { data: MoneyStripData | null }) {
 
             <p className="text-[15px] text-[--text-secondary] leading-relaxed max-w-2xl">
               <strong className="text-[--text] font-semibold">
-                {data.firmCount} {data.firmCount === 1 ? 'organization has' : 'organizations have'}
+                {data.firmCountPartial ? 'At least ' : ''}{data.firmCount} {data.firmCount === 1 && !data.firmCountPartial ? 'organization has' : 'organizations have'}
               </strong>{' '}
               filed Senate lobbying disclosures naming this bill
               {data.clients.length > 0 && (

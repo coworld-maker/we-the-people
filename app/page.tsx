@@ -59,7 +59,7 @@ async function getMoneyStrip(): Promise<MoneyStripData | null> {
       orderBy: [{ lobbyingFirmCount: 'desc' }, { latestActionDate: 'desc' }],
       select: {
         id: true, billType: true, billNumber: true, congress: true,
-        title: true, shortTitle: true, lobbyingFirmCount: true,
+        title: true, shortTitle: true, lobbyingFirmCount: true, lobbyingCountPartial: true,
       },
     })
     if (!bill?.lobbyingFirmCount) return null
@@ -86,6 +86,7 @@ async function getMoneyStrip(): Promise<MoneyStripData | null> {
       code: `${BILL_TYPE_LABEL[bill.billType] ?? bill.billType} ${bill.billNumber}`,
       title: bill.shortTitle || bill.title,
       firmCount: bill.lobbyingFirmCount,
+      firmCountPartial: bill.lobbyingCountPartial,
       clients,
     }
   } catch {

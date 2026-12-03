@@ -149,6 +149,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
       <TrustBar
         lastActionDate={(bill as any).latestActionDate?.toISOString() ?? null}
         lobbyingFirmCount={(bill as any).lobbyingFirmCount ?? null}
+        lobbyingCountPartial={!!(bill as any).lobbyingCountPartial}
       />
 
       <SectionNav sections={SECTIONS} />

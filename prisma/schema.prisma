@@ -129,6 +129,7 @@ model Bill {
   stateImpacts       Json?     // { CA: { score: 0.8, reason: '...' }, TX: { ... }, ... } — per-state impact scores from AI analysis
   stateImpactsAt     DateTime? // when stateImpacts was generated
   lobbyingFirmCount  Int?      // number of distinct lobbying firms filing LD-2 disclosures for this bill
+  lobbyingCountPartial Boolean @default(false) // true = page budget ran out; lobbyingFirmCount is a floor ("N+")
   createdAt          DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

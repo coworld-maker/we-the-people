@@ -110,8 +110,11 @@ export async function GET(
   // ── State's representatives ────────────────────────────────────────────────
   // Representative.state is stored as the full name ('California'), so we
   // expand the URL's 2-letter code first.
+  // Sitting members only: former members keep rows (and their vote history),
+  // and without this Oklahoma listed its appointed and departed senators
+  // beside the two who serve now.
   const reps = await prisma.representative.findMany({
-    where: { state: abbrToName(code) ?? code },
+    where: { state: abbrToName(code) ?? code, currentTerm: true },
     orderBy: [{ chamber: 'asc' }, { lastName: 'asc' }],
     select: {
       bioguideId: true, fullName: true, firstName: true, lastName: true,
