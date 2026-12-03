@@ -6,6 +6,7 @@ import { geoAlbersUsa, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import { Map as MapIcon, Info } from 'lucide-react'
+import { DELEGATIONS_2027, HOUSE_RESULTS_2026, RESULTS_CHECKED } from '@/lib/data/results2026'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -45,7 +46,26 @@ interface StateEntry {
   senate: { D: number; R: number; I: number; total: number }
   houseShareD: number
   senateShareD: number
+  /** "From Jan 3" view only: House seats still in a runoff or recount. */
+  undecided?: number
 }
+
+type View = 'now' | 'jan3'
+
+// The incoming Congress from the Nov 3 results. Undecided seats are left out
+// of the colour; the hover line names them.
+const JAN3_STATES: Record<string, StateEntry> = Object.fromEntries(
+  Object.entries(DELEGATIONS_2027).map(([code, d]) => {
+    const total = d.house.D + d.house.R
+    return [code, {
+      house: { D: d.house.D, R: d.house.R, I: 0, total },
+      senate: { ...d.senate, total: 2 },
+      houseShareD: total ? d.house.D / total : 0,
+      senateShareD: d.senate.D / 2,
+      undecided: d.house.undecided,
+    }]
+  }),
+)
 
 interface PartyMakeup {
   states: Record<string, StateEntry>
@@ -102,6 +122,8 @@ export default function USPartyMap() {
   const [makeup, setMakeup] = useState<PartyMakeup | null>(null)
   const [stateFeatures, setStateFeatures] = useState<StateFeature[] | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
+  const [view, setView] = useState<View>('now')
+  const states = view === 'jan3' ? JAN3_STATES : makeup?.states ?? {}
 
   useEffect(() => {
     let cancelled = false
@@ -147,6 +169,19 @@ export default function USPartyMap() {
       <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
         <MapIcon className="w-4 h-4 text-[--accent]" />
         <h3 className="font-display text-sm font-bold text-[--text] flex-1">Party makeup by state</h3>
+        <div role="group" aria-label="Which Congress" className="flex rounded-lg border border-[--border] overflow-hidden text-[11px] font-semibold">
+          {([['now', 'Now'], ['jan3', 'From Jan 3, 2027']] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`px-2.5 py-1 transition-colors ${view === v ? 'bg-[--accent] text-white' : 'bg-[--surface] text-[--text-secondary] hover:text-[--text]'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="p-4">
@@ -160,10 +195,10 @@ export default function USPartyMap() {
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               className="w-full h-auto"
               style={{ maxHeight: 360 }}
-              aria-label="US map colored by House delegation makeup"
+              aria-label={`US map colored by House delegation makeup, ${view === 'jan3' ? 'from Jan 3, 2027 per the Nov 3 results' : 'current Congress'}`}
             >
               {statePaths.map(({ code, d }) => {
-                const entry = makeup!.states[code]
+                const entry = states[code]
                 const fill = entry ? partyColorFor(entry) : '#CBD5E1'
                 const isHovered = hovered === code
                 return (
@@ -186,8 +221,8 @@ export default function USPartyMap() {
 
             {/* Hovered breakdown */}
             <div className="min-h-[40px] mt-1 text-center px-2">
-              {hovered && makeup!.states[hovered] ? (() => {
-                const s = makeup!.states[hovered]
+              {hovered && states[hovered] ? (() => {
+                const s = states[hovered]
                 return (
                   <p className="text-xs">
                     <span className="font-bold text-[--text]">{STATE_NAMES[hovered]}</span>
@@ -202,6 +237,7 @@ export default function USPartyMap() {
                       {' / '}
                       <span className="text-red-600 font-semibold">{s.senate.R}R</span>
                       {s.senate.I > 0 && <> / <span className="text-purple-600 font-semibold">{s.senate.I}I</span></>}
+                      {!!s.undecided && <span className="block">{s.undecided} House {s.undecided === 1 ? 'seat' : 'seats'} still undecided</span>}
                     </span>
                   </p>
                 )
@@ -247,6 +283,12 @@ export default function USPartyMap() {
               <p className="text-center text-[10px] text-[--text-muted]">
                 Purple shades appear only where Independents hold ≥20% of a delegation.
               </p>
+              {view === 'jan3' && (
+                <p className="text-center text-[10px] text-[--text-muted]">
+                  From the Nov 3 results (AP race calls, checked against a second source {RESULTS_CHECKED}).
+                  {HOUSE_RESULTS_2026.pending.join('; ')}.
+                </p>
+              )}
             </div>
           </>
         )}
