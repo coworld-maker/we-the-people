@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
 import { classifyVote, isBillType, parseLegisNum } from '@/lib/data/voteKinds';
+import { senateVoteBillRef } from '@/lib/data/senateVoteRef';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -471,27 +472,12 @@ export async function POST(req: NextRequest) {
         try {
           const xml = await fetchSenateMemberVotes(congress, session, rollNumber);
 
-          // Extract bill reference from XML
-          const billTypeMatch = xml.match(/<document_type>(.*?)<\/document_type>/);
-          const billNumMatch = xml.match(/<document_number>(.*?)<\/document_number>/);
+          // The bill voted on — or, for an amendment vote, the bill amended.
+          const ref = senateVoteBillRef(xml);
+          if (!ref) continue;
+          const { billType, billNumber } = ref;
           const billCongressMatch = xml.match(/<congress>(.*?)<\/congress>/);
-          if (!billTypeMatch || !billNumMatch) continue;
-
-          // Normalize senate.gov document_type to match our DB billType values
-          // e.g. "S" → "S", "H.R." → "HR", "S.Res." → "SRES", "S.J.Res." → "SJRES"
-          const rawType = (billTypeMatch[1] || '').trim().toUpperCase()
-            .replace(/\./g, '')   // remove dots: "H.R." → "HR", "S.RES." → "SRES"
-            .replace(/\s+/g, ''); // remove spaces
-          // Map common variants
-          const billTypeMap: Record<string, string> = {
-            'HR': 'HR', 'HRES': 'HRES', 'HJRES': 'HJRES', 'HCONRES': 'HCONRES',
-            'S': 'S', 'SRES': 'SRES', 'SJRES': 'SJRES', 'SCONRES': 'SCONRES',
-          };
-          const billType = billTypeMap[rawType] ?? rawType;
-          const billNumber = (billNumMatch[1] || '').trim();
           const billCongress = (billCongressMatch?.[1] || String(congress)).trim();
-
-          if (!billType || !billNumber) continue;
 
           const bill = await prisma.bill.findFirst({
             where: { billType, billNumber, congress: billCongress },

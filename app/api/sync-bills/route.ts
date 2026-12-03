@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
-import { normalizeBillStatus, maxStatus } from '@/lib/bill-status'
+import { normalizeBillStatus, maxStatus, statusFromHistory, statusRank } from '@/lib/bill-status'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -29,6 +29,26 @@ async function fetchBillDetails(congress: number, billType: string, billNumber: 
     if (!res.ok) return null
     const data = await res.json()
     return data.bill ?? null
+  } catch {
+    return null
+  }
+}
+
+// A latest action like "Motion to reconsider laid on the table Agreed to
+// without objection." is the procedural tail after a floor vote: it names no
+// stage, so on its own it reads as "introduced". An existing row keeps its
+// stored status (maxStatus), but a bill first seen at that point — three House
+// resolutions after the Nov 2026 outage — was stored as Introduced although
+// the House had agreed to it. For those, read the full action history.
+const STAGELESS_TAIL = /motion to reconsider|laid on the table/i
+
+async function fetchActionTexts(congress: number, billType: string, billNumber: string): Promise<string[] | null> {
+  try {
+    const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}/actions?limit=250&api_key=${API_KEY}&format=json`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = await res.json()
+    return (data.actions ?? []).map((a: any) => a?.text).filter((t: unknown): t is string => typeof t === 'string')
   } catch {
     return null
   }
@@ -86,6 +106,12 @@ export async function POST(req: NextRequest) {
       if (!src) throw new Error('Bill detail fetch failed; skipped so stored data is kept')
       if (!src.introducedDate) throw new Error('Detail has no introducedDate; skipped')
       const introducedDate = new Date(src.introducedDate)
+      const origin = src.originChamber ?? bill.originChamber
+      let status = normalizeBillStatus(src.latestAction?.text, src.laws, origin)
+      if (STAGELESS_TAIL.test(src.latestAction?.text ?? '') && statusRank(status) < statusRank('passed_chamber')) {
+        const texts = await fetchActionTexts(Number(billCongress), billType, billNumber)
+        if (texts?.length) status = maxStatus(status, statusFromHistory(texts, src.laws, origin))
+      }
 
       const data = {
         congress: billCongress,
@@ -107,7 +133,7 @@ export async function POST(req: NextRequest) {
           ? new Date(src.latestAction.actionDate)
           : null,
         latestActionText: src.latestAction?.text ?? null,
-        status: normalizeBillStatus(src.latestAction?.text, src.laws, src.originChamber ?? bill.originChamber),
+        status,
         originChamber: src.originChamber ?? bill.originChamber ?? 'House',
         policyArea: src.policyArea?.name ?? bill.policyArea?.name ?? null,
         subjects: [],

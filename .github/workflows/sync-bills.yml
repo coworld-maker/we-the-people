@@ -21,13 +21,18 @@ on:
         required: false
         default: '3'
       house_rolls:
-        description: 'Backfill these current-session House roll calls, e.g. 315-322,324 (blank = normal sync)'
+        description: 'Backfill these House roll calls, e.g. 315-322,324 (max 60; blank = normal sync)'
         required: false
         default: ''
       senate_rolls:
-        description: 'Backfill these current-session Senate roll calls, e.g. 257,266-270 (blank = normal sync)'
+        description: 'Backfill these Senate roll calls, e.g. 257,266-270 (max 120; blank = normal sync)'
         required: false
         default: ''
+      rolls_session:
+        description: 'Session the backfill rolls belong to (2 = 2026, 1 = 2025)'
+        type: choice
+        options: ['2', '1']
+        default: '2'
 
 # Cancel any in-progress run when a new one is triggered. Prevents
 # back-to-back manual catch-up clicks from piling up identical work.
@@ -127,26 +132,23 @@ jobs:
 
   sync-house-votes-s2:
     name: Sync House roll-calls (current session)
-    if: ${{ !inputs.only_bills }}
+    # Runs on a normal sync, or whenever house_rolls targets this session — even with
+    # only_bills ticked, so a backfill can't be silently skipped.
+    if: ${{ !inputs.only_bills || (inputs.house_rolls != '' && (inputs.rolls_session || '2') == '2') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ROLLS_INPUT: ${{ inputs.house_rolls }}
+      # Backfill list only reaches the job for the chosen session.
+      ROLLS_INPUT: ${{ (inputs.rolls_session || '2') == '2' && inputs.house_rolls || '' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: POST /api/sync-congress-votes (house, session 2)
         run: |
           # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
-          # exactly those — the only way to reach rolls below the stored maximum,
-          # which a normal run skips (that stranded 315–328 after the Nov 2026 outage).
-          ROLLS=$(python3 -c "import json,os,re,sys
-          s=os.environ.get('ROLLS_INPUT','').replace(' ','')
-          if not s: print('[]'); sys.exit()
-          if not re.fullmatch(r'\d+(-\d+)?(,\d+(-\d+)?)*',s): sys.exit('house_rolls must look like 315-322,324')
-          out=[]
-          for p in s.split(','):
-            a,_,b=p.partition('-'); out+=range(int(a),int(b or a)+1)
-          if len(out)>60: sys.exit('at most 60 rolls per run')
-          print(json.dumps(out))")
+          # exactly those — the only way to reach rolls a normal run skips.
+          ROLLS=$(python3 .github/scripts/parse_rolls.py 60)
           MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 60)
           echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
@@ -163,18 +165,31 @@ jobs:
 
   sync-house-votes-s1:
     name: Sync House roll-calls (prior session)
-    if: ${{ !inputs.only_bills }}
+    # Runs on a normal sync, or whenever house_rolls targets this session — even with
+    # only_bills ticked, so a backfill can't be silently skipped.
+    if: ${{ !inputs.only_bills || (inputs.house_rolls != '' && (inputs.rolls_session || '2') == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Backfill list only reaches the job for the chosen session.
+      ROLLS_INPUT: ${{ (inputs.rolls_session || '2') == '1' && inputs.house_rolls || '' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: POST /api/sync-congress-votes (house, session 1)
         run: |
+          # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
+          # exactly those — the only way to reach rolls a normal run skips.
+          ROLLS=$(python3 .github/scripts/parse_rolls.py 60)
+          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 60)
+          echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
             --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d '{"congress": 119, "session": 1, "chamber": "house", "maxVotes": 10}' \
+            -d "{\"congress\": 119, \"session\": 1, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
@@ -183,24 +198,24 @@ jobs:
 
   sync-senate-votes-s2:
     name: Sync Senate roll-calls (current session)
-    if: ${{ !inputs.only_bills }}
+    # Runs on a normal sync, or whenever senate_rolls targets this session — even with
+    # only_bills ticked, so a backfill can't be silently skipped.
+    if: ${{ !inputs.only_bills || (inputs.senate_rolls != '' && (inputs.rolls_session || '2') == '2') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ROLLS_INPUT: ${{ inputs.senate_rolls }}
+      # Backfill list only reaches the job for the chosen session.
+      ROLLS_INPUT: ${{ (inputs.rolls_session || '2') == '2' && inputs.senate_rolls || '' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: POST /api/sync-congress-votes (senate, session 2)
         run: |
-          ROLLS=$(python3 -c "import json,os,re,sys
-          s=os.environ.get('ROLLS_INPUT','').replace(' ','')
-          if not s: print('[]'); sys.exit()
-          if not re.fullmatch(r'\d+(-\d+)?(,\d+(-\d+)?)*',s): sys.exit('senate_rolls must look like 257,266-270')
-          out=[]
-          for p in s.split(','):
-            a,_,b=p.partition('-'); out+=range(int(a),int(b or a)+1)
-          if len(out)>60: sys.exit('at most 60 rolls per run')
-          print(json.dumps(out))")
-          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 60)
+          # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
+          # exactly those — the only way to reach rolls a normal run skips.
+          ROLLS=$(python3 .github/scripts/parse_rolls.py 120)
+          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 120)
           echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
             --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
@@ -216,18 +231,31 @@ jobs:
 
   sync-senate-votes-s1:
     name: Sync Senate roll-calls (prior session)
-    if: ${{ !inputs.only_bills }}
+    # Runs on a normal sync, or whenever senate_rolls targets this session — even with
+    # only_bills ticked, so a backfill can't be silently skipped.
+    if: ${{ !inputs.only_bills || (inputs.senate_rolls != '' && (inputs.rolls_session || '2') == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Backfill list only reaches the job for the chosen session.
+      ROLLS_INPUT: ${{ (inputs.rolls_session || '2') == '1' && inputs.senate_rolls || '' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: POST /api/sync-congress-votes (senate, session 1)
         run: |
+          # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
+          # exactly those — the only way to reach rolls a normal run skips.
+          ROLLS=$(python3 .github/scripts/parse_rolls.py 120)
+          MAX=$([ "$ROLLS" = "[]" ] && echo 10 || echo 120)
+          echo "rolls: $ROLLS"
           response=$(curl -s -o /tmp/body -w "%{http_code}" \
             --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d '{"congress": 119, "session": 1, "chamber": "senate", "maxVotes": 10}' \
+            -d "{\"congress\": 119, \"session\": 1, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
