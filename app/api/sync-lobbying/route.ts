@@ -75,14 +75,16 @@ export async function POST(req: NextRequest) {
              OR coalesce("shortTitle", '') ~ '(^|[^A-Za-z0-9])[A-Z][A-Z0-9]{2,}([^A-Za-z0-9]|$)'`
         ).map(r => r.id)
       : null
-    const idFilter = {
-      ...(acronymIds ? { in: acronymIds } : {}),
-      ...(recheck && afterId ? { gt: afterId } : {}),
-    }
+    // With both recheck modes on, a bill qualifies by EITHER (union): an
+    // acronym-titled bill with 3 firms needs fixing as much as a big bill.
+    const recheckEither = [
+      ...(minCount > 0 ? [{ lobbyingFirmCount: { gte: minCount } }] : []),
+      ...(acronymIds ? [{ id: { in: acronymIds } }] : []),
+    ]
     const where = {
       billType: { notIn: CEREMONIAL },
-      ...(minCount > 0 ? { lobbyingFirmCount: { gte: minCount } } : recheck ? {} : { lobbyingFirmCount: null }),
-      ...(Object.keys(idFilter).length ? { id: idFilter } : {}),
+      ...(recheck ? { OR: recheckEither } : { lobbyingFirmCount: null }),
+      ...(recheck && afterId ? { id: { gt: afterId } } : {}),
     }
     const [bills, total] = await Promise.all([
       prisma.bill.findMany({
