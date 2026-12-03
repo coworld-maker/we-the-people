@@ -118,10 +118,36 @@ const normTitle = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').tri
 export function namesOtherBill(textAfterNumber: string, titles: Array<string | null | undefined>): boolean {
   const m = textAfterNumber.match(NAMED_ACT)
   if (!m) return false
-  const known = titles.filter((t): t is string => !!t).map(normTitle)
+  const raw = titles.filter((t): t is string => !!t)
+  const known = raw.map(normTitle)
   if (!known.length) return false
   const named = normTitle(m[1])
-  return !known.some(t => t.includes(named) || named.includes(t))
+  if (known.some(t => t.includes(named) || named.includes(t))) return false
+  // Congress.gov often titles a bill by its acronym alone ("BINSA Act") while
+  // filers write it out ("Biotech Investment National Security Act"). Without
+  // this, H.R. 9102 kept 2 of its 12 filers. Same bill if the named Act's
+  // initials spell one of the title's acronyms.
+  const acronyms = titleAcronyms(raw)
+  if (acronyms.size && actInitials(m[1]).some(i => acronyms.has(i))) return false
+  return true
+}
+
+const SMALL_WORDS = new Set(['of', 'the', 'and', 'for', 'to', 'in', 'on', 'a', 'an', 'by', 'with', 'at', 'from', 'or'])
+
+/** All-caps words of 3+ letters in the bill's titles: "BINSA Act" → BINSA. */
+function titleAcronyms(titles: string[]): Set<string> {
+  const out = new Set<string>()
+  for (const t of titles) for (const w of t.match(/\b[A-Z][A-Z0-9]{2,}\b/g) ?? []) out.add(w)
+  return out
+}
+
+/** Ways a name can be abbreviated: with/without small words and the final "Act". */
+function actInitials(name: string): string[] {
+  const words = name.replace(/\bof\s+\d{4}\b/i, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
+  const all = words.map(w => w[0].toUpperCase()).join('')
+  const big = words.filter(w => !SMALL_WORDS.has(w.toLowerCase())).map(w => w[0].toUpperCase()).join('')
+  const noAct = (s: string) => (s.endsWith('A') ? s.slice(0, -1) : s)
+  return [...new Set([all, big, noAct(all), noAct(big)])]
 }
 
 /** Index of the first mention of this bill that isn't another bill's, or -1. */

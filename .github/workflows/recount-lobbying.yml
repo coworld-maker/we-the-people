@@ -1,20 +1,28 @@
 name: Recount lobbying
 
-# Manual only. Re-counts bills whose stored lobbying count is at least
-# `min_count`, using the paginated LDA reader. Counts taken before pagination
-# stopped at 25 filings a year, so heavily lobbied bills were undercounted.
+# Manual only. Re-counts stored lobbying counts with the paginated LDA reader.
 # Uses the repo's CRON_SECRET, so nobody has to copy the secret by hand.
+#   min_count      > 0 : bills stored with at least this many (pre-pagination
+#                        counts stopped at 25 filings a year)
+#   acronym_titles true: bills titled by an acronym ("BINSA Act"), whose
+#                        spelled-out filings used to be thrown away
+#   neither            : only never-counted bills
 on:
   workflow_dispatch:
     inputs:
       min_count:
-        description: 'Recount bills stored with at least this many firms (0 = only never-counted bills)'
-        required: false
-        default: '10'
-      offset:
-        description: 'Resume from this offset'
+        description: 'Recount bills stored with at least this many firms (0 = off)'
         required: false
         default: '0'
+      acronym_titles:
+        description: 'Recount bills whose title is an acronym (e.g. "BINSA Act")'
+        type: boolean
+        required: false
+        default: true
+      after_id:
+        description: 'Resume after this bill id (from a previous run log)'
+        required: false
+        default: ''
 
 concurrency:
   group: recount-lobbying
@@ -23,27 +31,31 @@ concurrency:
 jobs:
   recount:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - name: Loop POST /api/sync-lobbying until done
         env:
-          MIN_COUNT: ${{ github.event.inputs.min_count || '10' }}
-          OFFSET: ${{ github.event.inputs.offset || '0' }}
+          MIN_COUNT: ${{ github.event.inputs.min_count || '0' }}
+          ACRONYMS: ${{ github.event.inputs.acronym_titles || 'false' }}
+          AFTER: ${{ github.event.inputs.after_id || '' }}
+          OFFSET: '0'
         run: |
-          offset="$OFFSET"
-          for i in $(seq 1 40); do
+          for i in $(seq 1 90); do
+            body=$(python3 -c "import json,os;e=os.environ;print(json.dumps({'limit':400,'minCount':int(e['MIN_COUNT'] or 0),'acronymTitles':e['ACRONYMS']=='true','afterId':e['AFTER'],'offset':int(e['OFFSET'])}))")
             response=$(curl -s -o /tmp/body -w "%{http_code}" \
               --max-time 320 --retry 2 --retry-delay 15 --retry-all-errors \
               -X POST \
               -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
               -H "Content-Type: application/json" \
-              -d "{\"offset\": $offset, \"limit\": 400, \"minCount\": $MIN_COUNT}" \
+              -d "$body" \
               "https://www.democracyunlocked.com/api/sync-lobbying")
-            echo "Batch $i (offset $offset) — HTTP $response"
+            echo "Batch $i (after '$AFTER', offset $OFFSET) — HTTP $response"
             cat /tmp/body 2>/dev/null; echo
-            [ "$response" = "200" ] || { echo "Non-200, stopping. Resume with offset $offset."; exit 1; }
-            next=$(python3 -c "import json;d=json.load(open('/tmp/body'));n=d.get('nextOffset');print('' if n is None else n)")
-            [ -z "$next" ] && { echo "Done."; exit 0; }
-            offset=$next
+            [ "$response" = "200" ] || { echo "Non-200, stopping. Resume with after_id '$AFTER'."; exit 1; }
+            nextAfter=$(python3 -c "import json;print(json.load(open('/tmp/body')).get('nextAfterId') or '')")
+            nextOffset=$(python3 -c "import json;n=json.load(open('/tmp/body')).get('nextOffset');print('' if n is None else n)")
+            if [ -n "$nextAfter" ]; then export AFTER="$nextAfter"
+            elif [ -n "$nextOffset" ]; then export OFFSET="$nextOffset"
+            else echo "Done."; exit 0; fi
           done
-          echo "Hit the batch cap. Resume with offset $offset."
+          echo "Hit the batch cap. Resume with after_id '$AFTER'."

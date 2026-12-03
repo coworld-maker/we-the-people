@@ -49,10 +49,17 @@ export async function POST(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const offset = Math.max(Number(body.offset ?? searchParams.get('offset')) || 0, 0)
   const limit = Math.min(Math.max(Number(body.limit ?? searchParams.get('limit')) || 50, 1), 400)
-  // Recheck mode: re-count bills already stored with at least this many. Used
-  // to repair counts taken before pagination, which stopped at 25 filings a
-  // year. A recount can only grow, so the set stays stable across ?offset= runs.
+  // Recheck modes re-count bills that already have a stored count:
+  //  - minCount: stored with at least this many (repairs counts taken before
+  //    pagination, which stopped at 25 filings a year);
+  //  - acronymTitles: bills titled by an acronym ("BINSA Act"), whose
+  //    spelled-out filings namesOtherBill used to throw away.
+  // Both page with an id cursor (afterId), not an offset: a recount can LOWER a
+  // count below minCount, which shrinks the set and made offsets skip bills.
   const minCount = Number(body.minCount ?? searchParams.get('minCount')) || 0
+  const acronymTitles = Boolean(body.acronymTitles ?? searchParams.get('acronymTitles'))
+  const afterId = String(body.afterId ?? searchParams.get('afterId') ?? '')
+  const recheck = minCount > 0 || acronymTitles
 
   try {
     // Default: only bills we've never successfully checked (count IS NULL).
@@ -61,16 +68,30 @@ export async function POST(req: NextRequest) {
     // re-skip them, and the backlog would never drain. Ceremonial resolutions
     // are excluded — they're essentially never lobbied and would starve the
     // bills users actually read.
+    const acronymIds = acronymTitles
+      ? (await prisma.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Bill"
+          WHERE title ~ '(^|[^A-Za-z0-9])[A-Z][A-Z0-9]{2,}([^A-Za-z0-9]|$)'
+             OR coalesce("shortTitle", '') ~ '(^|[^A-Za-z0-9])[A-Z][A-Z0-9]{2,}([^A-Za-z0-9]|$)'`
+        ).map(r => r.id)
+      : null
+    const idFilter = {
+      ...(acronymIds ? { in: acronymIds } : {}),
+      ...(recheck && afterId ? { gt: afterId } : {}),
+    }
     const where = {
       billType: { notIn: CEREMONIAL },
-      lobbyingFirmCount: minCount > 0 ? { gte: minCount } : null,
+      ...(minCount > 0 ? { lobbyingFirmCount: { gte: minCount } } : recheck ? {} : { lobbyingFirmCount: null }),
+      ...(Object.keys(idFilter).length ? { id: idFilter } : {}),
     }
     const [bills, total] = await Promise.all([
       prisma.bill.findMany({
         where,
         select: { id: true, billType: true, billNumber: true, congress: true, title: true, shortTitle: true },
-        orderBy: [{ latestActionDate: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
-        skip: offset,
+        orderBy: recheck
+          ? [{ id: 'asc' as const }]
+          : [{ latestActionDate: { sort: 'desc' as const, nulls: 'last' as const } }, { id: 'asc' as const }],
+        skip: recheck ? 0 : offset,
         take: limit,
       }),
       prisma.bill.count({ where }),
@@ -113,18 +134,25 @@ export async function POST(req: NextRequest) {
     }
 
     const nextOffset = offset + processed
+    // Recheck modes: `total` is what was left after afterId, so more remain
+    // when we processed fewer than that.
+    const lastId = processed > 0 ? bills[processed - 1].id : afterId
+    const nextAfterId = recheck && processed > 0 && processed < total ? lastId : null
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
-      offset,
+      offset: recheck ? undefined : offset,
+      afterId: recheck ? afterId || null : undefined,
       processed,
       updated,
       skipped,
       partial,
       errors,
       minCount: minCount || undefined,
+      acronymTitles: acronymTitles || undefined,
       total,
-      nextOffset: nextOffset < total ? nextOffset : null,
+      nextOffset: !recheck && nextOffset < total ? nextOffset : null,
+      nextAfterId,
       elapsedMs: Date.now() - started,
     })
   } catch (e) {

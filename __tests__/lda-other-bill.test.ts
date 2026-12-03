@@ -31,4 +31,16 @@ describe('namesOtherBill', () => {
     expect(namesOtherBill(', Lower Energy Costs Act', [])).toBe(false)
     expect(namesOtherBill(', Lower Energy Costs Act', [null, undefined])).toBe(false)
   })
+
+  // H.R. 9102 is titled "BINSA Act" on Congress.gov; filers spell it out.
+  it('keeps a spelled-out name whose initials match the acronym title', () => {
+    const BINSA = ['BINSA Act', null]
+    expect(namesOtherBill(': Biotech Investment National Security Act (BINSA)', BINSA)).toBe(false)
+    expect(namesOtherBill(', the Biotech Investment National Security Act of 2026.', BINSA)).toBe(false)
+    expect(namesOtherBill(' - Biotech Investment National Security Act', BINSA)).toBe(false)
+  })
+
+  it('still drops a differently named Act when the title is an acronym', () => {
+    expect(namesOtherBill(', Lower Energy Costs Act', ['BINSA Act'])).toBe(true)
+  })
 })
