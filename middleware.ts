@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { billSlug, parseBillSlug } from '@/lib/data/billSlug';
 
 const isPublicRoute = createRouteMatcher([
   '/',                          // landing page
@@ -39,7 +40,8 @@ const isPublicRoute = createRouteMatcher([
   '/api/bills/(.*)/state-impact',     // stored per-state impact analysis
   '/api/bills/(.*)/state-sentiment',  // per-state vote totals, no identities
   '/api/bills/(.*)/discussions',      // comments; authors as usernames, never real names
-  '/api/bills/(.*)/text',             // full bill text (public record, cached after first fetch)
+  '/api/bills/(.*)/text',
+  '/api/bills/(.*)/slug',             // id -> readable slug, for the old-link redirect below             // full bill text (public record, cached after first fetch)
   '/api/state-bills',                 // Open States feed behind the public /state-bills page
   '/api/compare',                     // rep records on /my-representatives; your-vote match only when signed in
   '/api/sync-bills',            // bill sync (protected by CRON_SECRET)
@@ -69,12 +71,37 @@ const isPublicRoute = createRouteMatcher([
   '/api/webhooks/(.*)',         // inbound mail forwarder (verified by Svix signature, not a session)
 ]);
 
+/** The readable slug for an old /bills/<cuid> link, or null (unknown id, lookup failed). */
+async function slugForBillId(id: string, base: string): Promise<string | null> {
+  try {
+    const res = await fetch(new URL(`/api/bills/${encodeURIComponent(id)}/slug`, base), {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const { slug } = (await res.json()) as { slug?: string | null };
+    return slug ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default clerkMiddleware(async (auth, req) => {
   // A bill page is served from the hourly cache to crawlers and signed-out
   // visitors; a signed-in reader is quietly switched to the per-request
   // version that shows their own vote. The address bar doesn't change.
   const billPage = req.nextUrl.pathname.match(/^\/bills\/([^/]+)$/);
   if (billPage) {
+    // Readable URLs (/bills/119-hr-5304). Anything else gets a real 308 to the
+    // canonical slug here, before the page streams — after that a redirect
+    // can only go out as a 200 + meta refresh. The page still redirects as a
+    // fallback if this lookup fails.
+    const seg = billPage[1];
+    const key = parseBillSlug(seg);
+    const canonical = key ? billSlug(key) : await slugForBillId(seg, req.url);
+    if (canonical && canonical !== seg) {
+      return NextResponse.redirect(new URL(`/bills/${canonical}${req.nextUrl.search}`, req.url), 308);
+    }
+
     const { userId } = await auth();
     if (userId) {
       return NextResponse.rewrite(new URL(`/bills/${billPage[1]}/signed-in${req.nextUrl.search}`, req.url));
