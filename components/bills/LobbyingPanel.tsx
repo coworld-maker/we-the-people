@@ -89,7 +89,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
   const fecResults = await Promise.all(
     entries.map(e =>
       e.fecIds.length > 0 || e.fecCommitteeIds.length > 0
-        ? getTopDonorsForCandidate(e.fecIds, e.fecCommitteeIds).catch(() => null)
+        ? getTopDonorsForCandidate(e.fecIds, e.fecCommitteeIds, e.chamber).catch(() => null)
         : Promise.resolve(null)
     )
   )

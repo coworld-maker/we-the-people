@@ -82,11 +82,16 @@ export async function getSenateRaces(
 }
 
 export async function getFECCommittees(fecCandidateId: string): Promise<FECCommittee[]> {
+  return (await fetchPrincipalCommittees(fecCandidateId)) ?? []
+}
+
+/** Like getFECCommittees, but null when the FEC lookup failed (vs. found none). */
+async function fetchPrincipalCommittees(fecCandidateId: string): Promise<FECCommittee[] | null> {
   const data = await fecFetch<{ results: Array<{ committee_id: string; name: string; cycles: number[] }> }>(
     `/candidate/${fecCandidateId}/committees/`,
     { per_page: '10', designation: 'P' } // principal committees
   )
-  if (!data?.results) return []
+  if (!data?.results) return null
 
   return data.results.map(r => ({
     committeeId: r.committee_id,
@@ -150,20 +155,60 @@ export async function getTopDonorsByEmployer(
   return { donors: [], cycle }
 }
 
+/**
+ * The candidate ids for the office a member holds now. FEC candidate ids start
+ * with the office: H (House), S (Senate), P (President). congress-legislators
+ * lists a member's ids oldest first, so a senator who served in the House has
+ * the H id first. Taking ids in that order made bill pages show donors to the
+ * old House committee (or, once it closed, no donors at all). Falls back to
+ * every id when none matches, e.g. an unknown chamber.
+ */
+export function currentOfficeFecIds(fecIds: string[], chamber: string | null | undefined): string[] {
+  const c = chamber?.trim().toLowerCase()
+  const prefix = c === 'senate' ? 'S' : c === 'house' ? 'H' : null
+  if (!prefix) return [...fecIds]
+  const matching = fecIds.filter(id => id.toUpperCase().startsWith(prefix))
+  return matching.length > 0 ? matching : [...fecIds]
+}
+
+/** Committee ids, most recent cycle first, without duplicates. */
+export function orderCommitteesNewestFirst(committees: FECCommittee[]): string[] {
+  const sorted = [...committees].sort((a, b) => b.cycle - a.cycle)
+  return [...new Set(sorted.map(c => c.committeeId))]
+}
+
+/**
+ * Principal committees for the office the member holds now, newest first.
+ * The first one is the committee whose donors the bill page shows.
+ * Returns null if any FEC lookup failed, so callers keep what they have
+ * instead of overwriting it with a partial list.
+ */
+export async function getCurrentPrincipalCommittees(
+  fecIds: string[],
+  chamber: string | null | undefined,
+): Promise<string[] | null> {
+  const committees: FECCommittee[] = []
+  for (const fecId of currentOfficeFecIds(fecIds, chamber).slice(0, 2)) {
+    const found = await fetchPrincipalCommittees(fecId)
+    if (found === null) return null
+    committees.push(...found)
+  }
+  return orderCommitteesNewestFirst(committees)
+}
+
 export async function getTopDonorsForCandidate(
   fecIds: string[],
-  committeeIds: string[]
+  committeeIds: string[],
+  chamber?: string | null,
 ): Promise<{ donors: FECDonor[]; cycle: string } | null> {
   if (!process.env.OPEN_FEC_API_KEY) return null
 
-  // Prefer pre-fetched committeeIds; else resolve from fecIds
+  // Prefer pre-fetched committeeIds (the sync stores the current office's
+  // newest committee first); else resolve them for the office held now.
   let resolvedCommitteeIds = [...committeeIds]
 
   if (resolvedCommitteeIds.length === 0 && fecIds.length > 0) {
-    for (const fecId of fecIds.slice(0, 2)) {
-      const committees = await getFECCommittees(fecId)
-      resolvedCommitteeIds.push(...committees.map(c => c.committeeId))
-    }
+    resolvedCommitteeIds = (await getCurrentPrincipalCommittees(fecIds, chamber)) ?? []
   }
 
   if (resolvedCommitteeIds.length === 0) return null

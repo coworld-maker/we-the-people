@@ -2,7 +2,7 @@
 // Triggered by cron or manually: POST /api/sync-fec-ids with Bearer CRON_SECRET.
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getFECCommittees } from '@/lib/api/fec'
+import { getCurrentPrincipalCommittees } from '@/lib/api/fec'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 
 // NOTE: the repo publishes JSON via GitHub Pages, not raw.githubusercontent
@@ -19,6 +19,8 @@ export const maxDuration = 300
 const TIME_BUDGET_MS = 250_000
 // Write fecIds with bounded concurrency rather than ~535 sequential round-trips.
 const DB_CONCURRENCY = 25
+// Every rep's committees are re-checked at least once per this many days.
+const ROTATION_DAYS = 30
 
 interface Legislator {
   id: { bioguide?: string; fec?: string[] }
@@ -53,7 +55,7 @@ export async function POST(req: NextRequest) {
     // Only update reps that have FEC IDs available
     const reps = await prisma.representative.findMany({
       where: { currentTerm: true },
-      select: { id: true, bioguideId: true, fecCommitteeIds: true },
+      select: { id: true, bioguideId: true, chamber: true, fecIds: true, fecCommitteeIds: true },
     })
 
     const targets = reps
@@ -79,29 +81,45 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 2. Committee pre-fetch (external FEC API — the slow part) ─────────────
-    // Only when a key is set, only for reps still missing committee IDs, and
-    // only within the time budget. Whatever isn't reached this run is picked up
-    // on the next run, so the job makes forward progress without ever timing out.
+    // The bill page shows donors to fecCommitteeIds[0], so it must be the
+    // principal committee of the office the member holds NOW, newest cycle
+    // first. Previously this took the first two candidate ids in
+    // congress-legislators order (oldest first) and only ever filled empty
+    // rows, so 50 members (mostly House→Senate movers) were stuck on a closed
+    // or old-office committee: empty panels or the wrong campaign's donors.
+    // Refetch when:
+    //   - no committees are stored yet;
+    //   - the candidate ids changed (e.g. a new Senate id after a House member
+    //     runs for Senate);
+    //   - it's the rep's turn in a 30-day rotation, which catches a new
+    //     principal committee registered under an unchanged candidate id.
+    // Bounded by the time budget; anything not reached is picked up next run.
     let committeesFetched = 0
     let committeeBudgetHit = false
     if (process.env.OPEN_FEC_API_KEY) {
-      const needCommittees = targets.filter(({ rep }) => !rep.fecCommitteeIds?.length)
+      const sameIds = (a: string[], b: string[]) =>
+        a.length === b.length && [...a].sort().join() === [...b].sort().join()
+      const rotationSlot = Math.floor(Date.now() / 86_400_000) % ROTATION_DAYS
+      const needCommittees = targets.filter(({ rep, fecIds }, i) =>
+        !rep.fecCommitteeIds?.length ||
+        !sameIds(rep.fecIds ?? [], fecIds) ||
+        i % ROTATION_DAYS === rotationSlot
+      )
       for (const { rep, fecIds } of needCommittees) {
         if (Date.now() - startedAt > TIME_BUDGET_MS) {
           committeeBudgetHit = true
           break
         }
-        const committeeIds: string[] = []
-        for (const fecId of fecIds.slice(0, 2)) {
-          try {
-            const committees = await getFECCommittees(fecId)
-            committeeIds.push(...committees.map(c => c.committeeId))
-            committeesFetched++
-          } catch {
-            // non-fatal — will be resolved at page-load
-          }
+        let committeeIds: string[] | null = null
+        try {
+          // null = a lookup failed; keep what's stored rather than writing a
+          // partial list.
+          committeeIds = await getCurrentPrincipalCommittees(fecIds, rep.chamber)
+          committeesFetched++
+        } catch {
+          // non-fatal — will be resolved at page-load or on the next run
         }
-        if (committeeIds.length > 0) {
+        if (committeeIds && committeeIds.length > 0) {
           await prisma.representative.update({
             where: { id: rep.id },
             data: { fecCommitteeIds: committeeIds },
