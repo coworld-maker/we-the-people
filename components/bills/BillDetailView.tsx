@@ -35,6 +35,7 @@ import RepVotesOnBill from '@/components/bills/RepVotesOnBill'
 import RelatedBills from '@/components/bills/RelatedBills'
 import BillNews from '@/components/bills/BillNews'
 import PageViewTracker from '@/components/ui/PageViewTracker'
+import { billSeoTitle, billSeoDescription, billJsonLd, jsonLdScript } from '@/lib/seo/billSeo'
 
 const SECTIONS = [
   { id: 'timeline',   label: 'Timeline' },
@@ -56,9 +57,10 @@ export interface BillViewer {
 export async function generateBillMetadata(id: string) {
   const bill = await getBill(id)
   if (!bill) return {}
-  const name = bill.shortTitle || bill.title
-  const rawSummary = bill.summary?.replace(/<[^>]+>/g, '').slice(0, 160) ?? ''
-  const description = rawSummary || `AI summary, community vote, and rep breakdown for ${bill.billType} ${bill.billNumber}.`
+  // "S. 5493: Name" — people search by bill number — and a description built
+  // from the bill's own facts (see lib/seo/billSeo.ts).
+  const name = billSeoTitle(bill)
+  const description = billSeoDescription(bill)
   return {
     // The root layout's template appends "| Democracy Unlocked" to the tab
     // title; the Twitter card doesn't use the template, so it carries the name.
@@ -100,6 +102,12 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
 
   return (
     <div>
+      {/* schema.org Legislation: lets search engines read the bill number,
+          sponsor and dates as data rather than guessing from the page text. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(billJsonLd(bill, congressGovBillUrl(bill))) }}
+      />
       <PageViewTracker page="bill_detail" />
       <Link href="/bills" className="inline-flex items-center gap-1 text-sm text-[--text-muted] hover:text-[--accent] font-medium mb-6 transition-colors">
         <ArrowLeft className="w-3.5 h-3.5" /> Bills

@@ -3,8 +3,8 @@
  *
  * The site had no sitemap, so the 5,600+ public bill pages and the per-state
  * ballot pages were invisible to search. Bill pages carry their own
- * lastModified from the nightly Congress.gov sync, which is what tells Google
- * a page is worth re-crawling.
+ * lastModified — the bill's latest action in Congress — which is what tells
+ * Google a page is worth re-crawling.
  *
  * Only public routes belong here: anything requiring a session redirects to
  * /sign-in and would just waste crawl budget. Rebuilt daily.
@@ -13,6 +13,7 @@
 import type { MetadataRoute } from 'next'
 import prisma from '@/lib/prisma'
 import { ABBR_TO_NAME } from '@/lib/utils/state-codes'
+import { billLastModified, billSitemapPriority } from '@/lib/seo/billSeo'
 
 const SITE = 'https://www.democracyunlocked.com'
 
@@ -44,17 +45,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // whole sitemap down — better a short sitemap than none.
   const bills = await prisma.bill
     .findMany({
-      select: { id: true, updatedAt: true },
+      select: { id: true, billType: true, latestActionDate: true, introducedDate: true },
       orderBy: { latestActionDate: 'desc' },
       take: 45_000, // sitemap limit is 50,000 URLs
     })
     .catch(() => [])
 
+  // lastModified is when the bill last moved in Congress, not our updatedAt:
+  // nightly syncs touch ~90% of rows, and a lastmod that always says "today"
+  // gets ignored. Ceremonial resolutions rank below bills that can become law.
   const billPages: MetadataRoute.Sitemap = bills.map(b => ({
     url: `${SITE}/bills/${b.id}`,
-    lastModified: b.updatedAt,
+    lastModified: billLastModified(b),
     changeFrequency: 'weekly' as const,
-    priority: 0.6,
+    priority: billSitemapPriority(b.billType),
   }))
 
   return [...staticPages, ...ballotPages, ...billPages]
