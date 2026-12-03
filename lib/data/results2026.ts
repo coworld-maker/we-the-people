@@ -150,3 +150,38 @@ export function senate2026OutcomeFor(
   if (nameKey(race.opponent) === key) return { outcome: 'lost', race }
   return null
 }
+
+// ── Delegations from Jan 3, 2027 (the 120th Congress) ───────────────────────
+
+export interface Delegation2027 {
+  /** House seats won Nov 3; `undecided` are runoffs and recounts still open. */
+  house: { D: number; R: number; undecided: number }
+  /** Today's senators with each 2026 seat swapped for its winner. */
+  senate: { D: number; R: number; I: number }
+}
+
+const d = (hD: number, hR: number, sD: number, sR: number, sI = 0, undecided = 0): Delegation2027 =>
+  ({ house: { D: hD, R: hR, undecided }, senate: { D: sD, R: sR, I: sI } })
+
+/**
+ * Per-state makeup of the incoming Congress. House rows: every state's seat
+ * breakdown on Fox News's state results pages (AP race calls) matched
+ * Wikipedia's per-state table, checked Dec 2, 2026. Senate rows are derived
+ * from the sitting senators plus SENATE_RESULTS_2026; the tests pin both
+ * chambers to the national totals above.
+ */
+export const DELEGATIONS_2027: Record<string, Delegation2027> = {
+  AL: d(2, 5, 0, 2),   AK: d(0, 1, 1, 1),   AZ: d(5, 4, 2, 0),   AR: d(0, 4, 0, 2),
+  CA: d(48, 4, 2, 0),  CO: d(7, 1, 2, 0),   CT: d(5, 0, 2, 0),   DE: d(1, 0, 2, 0),
+  FL: d(8, 20, 0, 2),  GA: d(5, 9, 2, 0),   HI: d(2, 0, 2, 0),   ID: d(0, 2, 0, 2),
+  IL: d(14, 3, 2, 0),  IN: d(3, 6, 0, 2),   IA: d(3, 1, 1, 1),   KS: d(1, 3, 1, 1),
+  KY: d(2, 4, 0, 2),   LA: d(1, 3, 0, 2, 0, 2), ME: d(1, 1, 1, 0, 1), MD: d(7, 1, 2, 0),
+  MA: d(9, 0, 2, 0),   MI: d(9, 4, 2, 0),   MN: d(4, 3, 2, 0, 0, 1), MS: d(1, 3, 1, 1),
+  MO: d(3, 5, 0, 2),   MT: d(1, 1, 0, 2),   NE: d(1, 2, 0, 2),   NV: d(4, 0, 2, 0),
+  NH: d(2, 0, 2, 0),   NJ: d(11, 1, 2, 0),  NM: d(3, 0, 2, 0),   NY: d(20, 6, 2, 0),
+  NC: d(11, 3, 1, 1),  ND: d(0, 1, 0, 2),   OH: d(8, 7, 1, 1),   OK: d(0, 5, 0, 2),
+  OR: d(5, 1, 2, 0),   PA: d(11, 6, 1, 1),  RI: d(2, 0, 2, 0),   SC: d(2, 5, 1, 1),
+  SD: d(0, 1, 0, 2),   TN: d(1, 8, 0, 2),   TX: d(14, 24, 1, 1), UT: d(1, 3, 0, 2),
+  VT: d(1, 0, 1, 0, 1), VA: d(8, 3, 2, 0),  WA: d(8, 2, 2, 0),   WV: d(0, 2, 0, 2),
+  WI: d(4, 4, 1, 1),   WY: d(0, 1, 0, 2),
+}

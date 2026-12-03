@@ -74,3 +74,35 @@ describe('senate2026OutcomeFor', () => {
     expect(senate2026OutcomeFor('Ohio', 'Jon Husted')?.race.special).toBe(true)
   })
 })
+
+import { DELEGATIONS_2027, HOUSE_RESULTS_2026, SENATE_AFTER_2026 } from '@/lib/data/results2026'
+
+describe('DELEGATIONS_2027', () => {
+  const rows = Object.values(DELEGATIONS_2027)
+  const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((a, r) => a + f(r), 0)
+
+  it('covers all 50 states', () => {
+    expect(Object.keys(DELEGATIONS_2027)).toHaveLength(50)
+  })
+
+  it('House rows add up to the called totals, the pending seats and 435', () => {
+    expect(sum(r => r.house.D)).toBe(HOUSE_RESULTS_2026.d)
+    expect(sum(r => r.house.R)).toBe(HOUSE_RESULTS_2026.r)
+    expect(sum(r => r.house.undecided)).toBe(3)
+    expect(sum(r => r.house.D + r.house.R + r.house.undecided)).toBe(435)
+  })
+
+  it('Senate rows add up to the incoming Senate, two seats per state', () => {
+    expect(sum(r => r.senate.D)).toBe(SENATE_AFTER_2026.d)
+    expect(sum(r => r.senate.I)).toBe(SENATE_AFTER_2026.i)
+    expect(sum(r => r.senate.R)).toBe(SENATE_AFTER_2026.r)
+    for (const r of rows) expect(r.senate.D + r.senate.R + r.senate.I).toBe(2)
+  })
+
+  it('every Senate winner fits their state row', () => {
+    for (const race of SENATE_RESULTS_2026) {
+      const s = DELEGATIONS_2027[race.state].senate
+      expect(s[race.party as 'D' | 'R' | 'I']).toBeGreaterThan(0)
+    }
+  })
+})
