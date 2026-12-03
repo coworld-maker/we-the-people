@@ -10,9 +10,42 @@
  *
  * satori rule: every element with more than one child needs display:flex.
  */
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { BillShareCard } from './billSeo'
 
 export const OG_SIZE = { width: 1200, height: 630 }
+
+// Inter, the site's UI font, as static WOFF files (satori can't read woff2 or
+// variable fonts). Without these, next/og falls back to a single regular
+// weight and every fontWeight is ignored. Read via process.cwd() so Vercel's
+// file tracing ships them with the function.
+const FONT_DIR = join(process.cwd(), 'assets/og-fonts')
+let fontsPromise: Promise<{ name: string; data: ArrayBuffer; weight: 400 | 700 | 800; style: 'normal' }[]> | null = null
+
+export function ogFonts() {
+  fontsPromise ??= Promise.all(
+    ([400, 700, 800] as const).map(async (weight) => {
+      const buf = await readFile(join(FONT_DIR, `inter-${weight}.woff`))
+      const data = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
+      return { name: 'Inter', data, weight, style: 'normal' as const }
+    }),
+  ).catch((err) => {
+    fontsPromise = null // retry on the next request rather than caching the failure
+    throw err
+  })
+  return fontsPromise
+}
+
+/** Image options with Inter loaded; falls back to the built-in font if the files can't be read. */
+export async function ogImageOptions() {
+  try {
+    return { ...OG_SIZE, fonts: await ogFonts() }
+  } catch (err) {
+    console.error('[og] font load failed, using default font', err)
+    return OG_SIZE
+  }
+}
 
 const NAVY = '#0A2463'
 const NAVY_DEEP = '#071A48'
@@ -33,7 +66,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       style={{
         width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
         background: `linear-gradient(135deg, ${NAVY} 0%, ${NAVY_DEEP} 100%)`,
-        color: 'white', padding: '56px 72px', fontFamily: 'sans-serif',
+        color: 'white', padding: '56px 72px', fontFamily: 'Inter',
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>{children}</div>

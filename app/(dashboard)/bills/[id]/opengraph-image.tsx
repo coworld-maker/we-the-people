@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
 import { billShareCard } from '@/lib/seo/billSeo'
-import { BillOgCard, SiteOgCard, OG_SIZE } from '@/lib/seo/ogCard'
+import { BillOgCard, SiteOgCard, OG_SIZE, ogImageOptions } from '@/lib/seo/ogCard'
 
 // The link-preview image for one bill (og:image / twitter:image). Built from
 // the bill's stored facts only — see lib/seo/ogCard.tsx. Refreshed hourly,
@@ -28,6 +28,6 @@ export default async function BillOgImage({ params }: { params: Promise<{ id: st
   // card, never a broken preview.
   return new ImageResponse(
     bill ? <BillOgCard card={billShareCard(bill)} /> : <SiteOgCard />,
-    OG_SIZE,
+    await ogImageOptions(),
   )
 }
