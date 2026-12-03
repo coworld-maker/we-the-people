@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
         const originChamber = bill.originChamber ?? (legType.startsWith('H') ? 'House' : 'Senate');
         // Must be normalized: writing the raw action text here polluted 76 rows
         // with values like "Became Public Law No: 119-50." that no filter could match.
-        const status = normalizeBillStatus(latestActionText);
+        const status = normalizeBillStatus(latestActionText, bill.laws, originChamber);
         const policyArea = bill.policyArea?.name ?? null;
         const subjects = bill.subjects?.legislativeSubjects?.map((s: any) => s.name) ?? [];
 

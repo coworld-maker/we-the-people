@@ -33,21 +33,44 @@ export function isCanonicalStatus(s: string | null | undefined): s is BillStatus
  * later stages are checked first, because a bill that became law also mentions
  * earlier steps in its history.
  */
+// Wording that means the SENATE passed/adopted the measure, and the same for
+// the House. "Agreed to" is how resolutions pass, but the bare phrase is not
+// used: procedural motions are "agreed to" as well ("Motion to proceed to
+// consideration of measure agreed to in Senate", "Motion to reconsider laid on
+// the table Agreed to"), and failures read "Failed of passage/not agreed to in
+// Senate". Each phrase below was checked against every 119th-Congress action.
+const SENATE_PASSED = [
+  'passed senate', 'passed/agreed to in senate', 'resolution agreed to in senate',
+  'submitted in the senate, considered, and agreed to', 'message on senate action sent to the house',
+]
+const HOUSE_PASSED = ['passed house', 'passed/agreed to in house', 'resolution agreed to in house']
+const FAILED = ['failed of passage', 'not agreed to']
+
 export function normalizeBillStatus(
   latestActionText?: string | null,
   laws?: unknown[] | null,
+  originChamber?: string | null,
 ): BillStatus {
   if (laws && laws.length > 0) return 'enacted'
 
   const t = (latestActionText || '').toLowerCase()
   if (!t) return 'introduced'
 
-  if (t.includes('became public law') || t.includes('signed by president')) return 'enacted'
-  if (t.includes('passed senate') && t.includes('passed house')) return 'passed_both'
-  if (t.includes('resolving differences') || t.includes('conference')) return 'resolving_differences'
   if (
-    t.includes('passed senate') || t.includes('passed house') ||
-    t.includes('passed/agreed to in house') || t.includes('passed/agreed to in senate') ||
+    t.includes('became public law') || t.includes('became private law') || t.includes('signed by president')
+  ) return 'enacted'
+  const failed = FAILED.some(p => t.includes(p))
+  const senate = !failed && SENATE_PASSED.some(p => t.includes(p))
+  const house = !failed && HOUSE_PASSED.some(p => t.includes(p))
+  if (senate && house) return 'passed_both'
+  if (t.includes('presented to president') || t.includes('cleared for white house')) return 'passed_both'
+  if (t.includes('resolving differences') || t.includes('conference')) return 'resolving_differences'
+  // A measure only reaches the second chamber's floor after passing its own,
+  // so the second chamber passing it means both have.
+  const origin = (originChamber || '').toLowerCase()
+  if ((origin === 'house' && senate) || (origin === 'senate' && house)) return 'passed_both'
+  if (
+    senate || house ||
     t.includes('held at the desk') || t.includes('received in the senate') ||
     t.includes('received in the house')
   ) return 'passed_chamber'
@@ -61,6 +84,32 @@ export function normalizeBillStatus(
   ) return 'in_committee'
 
   return 'introduced'
+}
+
+/** Position in the legislative process; higher is further along. */
+export function statusRank(s: string | null | undefined): number {
+  return isCanonicalStatus(s) ? BILL_STATUSES.indexOf(s) : -1
+}
+
+/**
+ * The further-along of two statuses. A bill never moves backwards, but its
+ * latest action can read like an earlier stage ("Motion to reconsider laid on
+ * the table" right after passage), so writers keep the stored status when the
+ * new action alone would demote it.
+ */
+export function maxStatus(stored: string | null | undefined, next: BillStatus): BillStatus {
+  return statusRank(stored) > statusRank(next) ? (stored as BillStatus) : next
+}
+
+/** The furthest stage any action in a bill's history reached. */
+export function statusFromHistory(
+  actionTexts: Array<string | null | undefined>,
+  laws?: unknown[] | null,
+  originChamber?: string | null,
+): BillStatus {
+  let best: BillStatus = normalizeBillStatus(null, laws, originChamber)
+  for (const text of actionTexts) best = maxStatus(best, normalizeBillStatus(text, laws, originChamber))
+  return best
 }
 
 /**

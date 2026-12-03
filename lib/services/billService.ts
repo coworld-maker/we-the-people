@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { CongressAPI } from '@/lib/api/congress'
-import { normalizeBillStatus, statusesForStage } from '@/lib/bill-status'
+import { normalizeBillStatus, maxStatus, statusesForStage } from '@/lib/bill-status'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 
 function parseSubjects(subjects: any): string[] {
@@ -68,6 +68,14 @@ export class BillService {
           if (!introducedDate) { skipped++; continue }
 
           const title = details.title || billData.title || `${billType} ${billNumber}`
+          const originChamber = normalizeOriginChamber(details, billType)
+          const status = normalizeBillStatus(details.latestAction?.text, details.laws, originChamber)
+          // Never demote a stored status: a procedural latest action can read
+          // like an earlier stage (see maxStatus).
+          const stored = await prisma.bill.findUnique({
+            where: { congress_billType_billNumber: { congress: congressStr, billType, billNumber } },
+            select: { status: true },
+          })
 
           await prisma.bill.upsert({
             where: { congress_billType_billNumber: { congress: congressStr, billType, billNumber } },
@@ -77,8 +85,8 @@ export class BillService {
               ...(details.summary?.text ? { summary: details.summary.text } : {}), // never erase a stored summary
               introducedDate, latestActionDate,
               latestActionText: details.latestAction?.text || null,
-              status: normalizeBillStatus(details.latestAction?.text, details.laws),
-              originChamber: normalizeOriginChamber(details, billType),
+              status,
+              originChamber,
               policyArea: details.policyArea?.name || null,
               subjects: parseSubjects(details.subjects),
               sponsors: parseSponsorList(details.sponsors),
@@ -88,7 +96,7 @@ export class BillService {
               title, // shortTitle untouched: it holds hand-set popular names (see sync-bills)
               ...(details.summary?.text ? { summary: details.summary.text } : {}), // never erase a stored summary
               latestActionDate, latestActionText: details.latestAction?.text || null,
-              status: normalizeBillStatus(details.latestAction?.text, details.laws), policyArea: details.policyArea?.name || null,
+              status: maxStatus(stored?.status, status), policyArea: details.policyArea?.name || null,
               subjects: parseSubjects(details.subjects),
               sponsors: parseSponsorList(details.sponsors),
               cosponsors: parseSponsorList(details.cosponsors),

@@ -5,7 +5,9 @@ import {
   BILL_STATUS_LABELS,
   STAGE_GROUPS,
   isCanonicalStatus,
+  maxStatus,
   normalizeBillStatus,
+  statusFromHistory,
   statusesForStage,
 } from '@/lib/bill-status'
 
@@ -70,6 +72,60 @@ describe('normalizeBillStatus', () => {
   it('is case-insensitive', () => {
     expect(normalizeBillStatus('BECAME PUBLIC LAW NO: 119-4.')).toBe('enacted')
     expect(normalizeBillStatus('referred to the committee on finance')).toBe('in_committee')
+  })
+})
+
+// Real 119th-Congress action wordings (GovInfo BILLSTATUS), checked 2026-12-03.
+describe('normalizeBillStatus: resolutions, failures and procedural motions', () => {
+  it('counts a resolution being agreed to as passing its chamber', () => {
+    for (const t of [
+      'Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent.',
+      'Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent. (consideration: CR S1789)',
+      'Passed/agreed to in House: On agreeing to the resolution Agreed to without objection.',
+      'Message on Senate action sent to the House.',
+    ]) expect(normalizeBillStatus(t), t).toBe('passed_chamber')
+  })
+
+  it('does not count procedural motions or failures as passage', () => {
+    for (const t of [
+      'Motion to proceed to consideration of measure agreed to in Senate by Yea-Nay Vote. 51 - 47. Record Vote Number: 12.',
+      'Failed of passage/not agreed to in Senate: Failed of passage in Senate by Yea-Nay Vote. 48 - 52. Record Vote Number: 3.',
+      'Failed of passage/not agreed to in House On agreeing to the resolution Failed by the Yeas and Nays: 200 - 215 (Roll no. 40).',
+      'Motion to reconsider laid on the table Agreed to without objection.',
+    ]) expect(normalizeBillStatus(t), t).not.toMatch(/passed|enacted/)
+  })
+
+  it('treats the second chamber passing a measure as both chambers', () => {
+    const t = 'Passed Senate with an amendment by Unanimous Consent.'
+    expect(normalizeBillStatus(t, null, 'House')).toBe('passed_both')
+    expect(normalizeBillStatus(t, null, 'Senate')).toBe('passed_chamber')
+    expect(normalizeBillStatus(t)).toBe('passed_chamber')
+  })
+
+  it('recognises private laws and bills sent to the President', () => {
+    expect(normalizeBillStatus('Became Private Law No: 119-2.')).toBe('enacted')
+    expect(normalizeBillStatus('Presented to President.')).toBe('passed_both')
+  })
+})
+
+describe('maxStatus / statusFromHistory', () => {
+  it('never moves a bill backwards', () => {
+    expect(maxStatus('passed_chamber', 'introduced')).toBe('passed_chamber')
+    expect(maxStatus('in_committee', 'reported')).toBe('reported')
+    expect(maxStatus(null, 'in_committee')).toBe('in_committee')
+    expect(maxStatus('garbage', 'introduced')).toBe('introduced')
+  })
+
+  it('takes the furthest stage any action reached', () => {
+    // A House bill whose latest action is procedural, right after passage.
+    expect(statusFromHistory([
+      'Introduced in House',
+      'Referred to the House Committee on Natural Resources.',
+      'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205 (Roll no. 90).',
+      'Motion to reconsider laid on the table Agreed to without objection.',
+    ], null, 'House')).toBe('passed_chamber')
+    expect(statusFromHistory([], [{ number: '119-1' }])).toBe('enacted')
+    expect(statusFromHistory([])).toBe('introduced')
   })
 })
 

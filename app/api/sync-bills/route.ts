@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
-import { normalizeBillStatus } from '@/lib/bill-status'
+import { normalizeBillStatus, maxStatus } from '@/lib/bill-status'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
           ? new Date(src.latestAction.actionDate)
           : null,
         latestActionText: src.latestAction?.text ?? null,
-        status: normalizeBillStatus(src.latestAction?.text, src.laws),
+        status: normalizeBillStatus(src.latestAction?.text, src.laws, src.originChamber ?? bill.originChamber),
         originChamber: src.originChamber ?? bill.originChamber ?? 'House',
         policyArea: src.policyArea?.name ?? bill.policyArea?.name ?? null,
         subjects: [],
@@ -121,11 +121,15 @@ export async function POST(req: NextRequest) {
             billNumber: data.billNumber,
           },
         },
-        select: { id: true },
+        select: { id: true, status: true },
       })
 
       if (existing) {
-        await prisma.bill.update({ where: { id: existing.id }, data })
+        // Never demote: a procedural latest action can read like an earlier stage.
+        await prisma.bill.update({
+          where: { id: existing.id },
+          data: { ...data, status: maxStatus(existing.status, data.status) },
+        })
         updated++
       } else {
         await prisma.bill.create({ data })
