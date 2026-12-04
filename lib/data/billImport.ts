@@ -14,7 +14,8 @@ const apiKey = () => process.env.CONGRESS_API_KEY
 export async function fetchBillDetails(congress: number, billType: string, billNumber: string) {
   try {
     const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}?api_key=${apiKey()}&format=json`
-    const res = await fetch(url)
+    // A hung upstream used to stall the whole request until Vercel killed it.
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
     if (!res.ok) return null
     const data = await res.json()
     return data.bill ?? null
@@ -34,7 +35,8 @@ const STAGELESS_TAIL = /motion to reconsider|laid on the table/i
 async function fetchActionTexts(congress: number, billType: string, billNumber: string): Promise<string[] | null> {
   try {
     const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}/actions?limit=250&api_key=${apiKey()}&format=json`
-    const res = await fetch(url)
+    // A hung upstream used to stall the whole request until Vercel killed it.
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
     if (!res.ok) return null
     const data = await res.json()
     return (data.actions ?? []).map((a: any) => a?.text).filter((t: unknown): t is string => typeof t === 'string')

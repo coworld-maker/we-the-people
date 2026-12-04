@@ -65,7 +65,7 @@ async function buildSenatorNameMap(): Promise<Map<string, string>> {
 // and never advanced past whatever we already had in the DB.
 async function fetchHouseVoteList(congress: number, session: number, offset = 0) {
   const url = `${BASE_URL}/house-vote/${congress}/${session}?limit=250&offset=${offset}&sort=startDate+desc&format=json&api_key=${CONGRESS_API_KEY}`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`House vote list ${congress}/${session} offset=${offset}: ${res.status}`);
   return res.json();
 }
@@ -73,7 +73,7 @@ async function fetchHouseVoteList(congress: number, session: number, offset = 0)
 // House: fetch individual member votes for a roll call
 async function fetchHouseMemberVotes(congress: number, session: number, rollNumber: number) {
   const url = `${BASE_URL}/house-vote/${congress}/${session}/${rollNumber}/members?format=json&api_key=${CONGRESS_API_KEY}`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`House member votes roll=${rollNumber}: ${res.status}`);
   return res.json();
 }
@@ -88,7 +88,7 @@ async function fetchHouseClerkInfo(congress: number, session: number, rollNumber
   const year = congressSessionYear(congress, session);
   const url = `https://clerk.house.gov/evs/${year}/roll${String(rollNumber).padStart(3, '0')}.xml`;
   try {
-    const res = await fetch(url, { next: { revalidate: 0 } });
+    const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return null;
     const xml = await res.text();
     return {
@@ -116,7 +116,7 @@ function congressSessionYear(congress: number, session: number): number {
 // Senate: fetch roll call vote list XML and parse it
 async function fetchSenateVoteList(congress: number, session: number): Promise<{ entries: any[]; sampleRawDates: string[] }> {
   const url = `https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_${congress}_${session}.xml`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) return { entries: [], sampleRawDates: [] };
   const xml = await res.text();
   const year = congressSessionYear(congress, session);
@@ -155,7 +155,7 @@ async function fetchSenateVoteList(congress: number, session: number): Promise<{
 async function fetchSenateMemberVotes(congress: number, session: number, rollNumber: number) {
   const paddedRoll = String(rollNumber).padStart(5, '0');
   const url = `https://www.senate.gov/legislative/LIS/roll_call_votes/vote${congress}${session}/vote_${congress}_${session}_${paddedRoll}.xml`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Senate vote XML roll=${rollNumber}: ${res.status}`);
   return res.text();
 }
