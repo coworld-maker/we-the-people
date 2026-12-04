@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { parseCensusDistrict } from './parse'
+import { congressForDate } from '@/lib/bill-status'
 
 /**
  * POST { street, zip } → { state, district } via the US Census Bureau geocoder.
@@ -16,6 +17,14 @@ const UPSTREAM_DOWN = "The Census address lookup isn't responding right now. Pic
 
 export const dynamic = 'force-dynamic'
 
+// Geocoder vintage whose district layer is the sitting Congress's map.
+// "Current_Current" moved to the 120th maps before the 120th sat; ACS2024
+// still carries the 119th (checked 2026-12-04). From Jan 3, 2027 "Current" is
+// right again. parseCensusDistrict refuses any other map either way.
+function vintageFor(congress: number): string {
+  return congress <= 119 ? 'ACS2024_Current' : 'Current_Current'
+}
+
 export async function POST(req: Request) {
   let body: any
   try { body = await req.json() } catch { body = null }
@@ -28,10 +37,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'A five-digit ZIP code is required.' }, { status: 400 })
   }
 
+  const congress = congressForDate()
   const params = new URLSearchParams({
     street, zip,
     benchmark: 'Public_AR_Current',
-    vintage: 'Current_Current',
+    vintage: vintageFor(congress),
     layers: 'all',
     format: 'json',
   })
@@ -49,7 +59,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: UPSTREAM_DOWN }, { status: 502 })
   }
 
-  const match = parseCensusDistrict(json)
+  const match = parseCensusDistrict(json, congress)
   if (!match) return NextResponse.json({ error: NO_MATCH }, { status: 404 })
   return NextResponse.json(match, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -100,3 +100,17 @@ describe('parseCensusDistrict', () => {
     expect(parseCensusDistrict({ result: {} })).toBeNull()
   })
 })
+
+describe('refuses a district from another Congress map', () => {
+  const resp = (layer: string, field: string, sess: string, code: string) => ({
+    result: { addressMatches: [{ addressComponents: { state: 'TX' }, geographies: {
+      States: [{ STUSAB: 'TX' }], [layer]: [{ [field]: code, CDSESSN: sess }],
+    } }] },
+  })
+  it('120th answer while the 119th sits → no match (visitor picks)', () =>
+    expect(parseCensusDistrict(resp('120th Congressional Districts', 'CD120', '120', '10'), 119)).toBeNull())
+  it('119th answer while the 119th sits → accepted', () =>
+    expect(parseCensusDistrict(resp('119th Congressional Districts', 'CD119', '119', '37'), 119)).toEqual({ state: 'TX', district: '37' }))
+  it('after Jan 3, 2027 the 120th answer is accepted', () =>
+    expect(parseCensusDistrict(resp('120th Congressional Districts', 'CD120', '120', '10'), 120)).toEqual({ state: 'TX', district: '10' }))
+})
