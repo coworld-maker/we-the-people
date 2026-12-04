@@ -135,7 +135,9 @@ export default async function NewsPage() {
               <s.icon className="w-4 h-4 text-[--text-muted]" />
               <span className="text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
-            <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>
+            {s.value === 0
+              ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
+              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>

@@ -94,8 +94,8 @@ export default async function PolicyAreasPage() {
         {[
           // "Total bills" was the categorized subset (7,927 vs 8,145 elsewhere),
           // and "Total votes" means citizen votes on this site, not Congress's.
-          { icon: FileText, label: 'Categorized bills', value: totalBills.toLocaleString(), accent: 'text-[--accent]' },
-          { icon: Vote, label: 'Citizen votes', value: totalVotes.toLocaleString(), accent: 'text-purple-600' },
+          { icon: FileText, label: 'Categorized bills', value: totalBills, accent: 'text-[--accent]' },
+          { icon: Vote, label: 'Citizen votes', value: totalVotes, accent: 'text-purple-600' },
           { icon: TrendingUp, label: 'Policy areas', value: areas.length, accent: 'text-emerald-600' },
         ].map(s => (
           <div key={s.label} className="card p-5">
@@ -103,7 +103,9 @@ export default async function PolicyAreasPage() {
               <s.icon className="w-4 h-4 text-[--text-muted]" />
               <span className="text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
-            <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value}</p>
+            {s.value === 0
+              ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
+              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>

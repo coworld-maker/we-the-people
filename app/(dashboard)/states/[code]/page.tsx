@@ -12,6 +12,8 @@ import DelegationCard from '@/components/states/DelegationCard'
 import StateDistrictFinder from '@/components/states/StateDistrictFinder'
 import { billPath } from '@/lib/data/billSlug'
 
+const MIN_CITIZENS_FOR_STATS = 10
+
 const STATE_NAMES: Record<string, string> = {
   AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',
   CO:'Colorado',CT:'Connecticut',DC:'Washington D.C.',DE:'Delaware',
@@ -100,7 +102,17 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
         </p>
       </div>
 
-      {/* Quick stats */}
+      {/* Quick stats — only once there is a real local base. Below that,
+          "1 citizen / 0 votes" reads as an abandoned page; invite instead. */}
+      {stats.citizenCount < MIN_CITIZENS_FOR_STATS ? (
+        <div className="card p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm text-[--text-secondary]">
+            Democracy Unlocked is just getting started in {stateName}. Vote on a bill to help
+            show what people here think.
+          </p>
+          <Link href="/bills" className="btn-primary text-sm shrink-0 text-center">Browse bills</Link>
+        </div>
+      ) : (
       <div className="grid grid-cols-3 gap-4 mb-8">
         {[
           { icon: Users, label: 'Citizens', value: stats.citizenCount, accent: 'text-[--accent]' },
@@ -112,10 +124,13 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
               <s.icon className="w-3.5 h-3.5 text-[--text-muted]" />
               <span className="text-[10px] sm:text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
-            <p className={`font-display text-xl sm:text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>
+            {s.value === 0
+              ? <p className="font-display text-sm sm:text-base font-semibold text-[--text-muted] pt-1">None yet</p>
+              : <p className={`font-display text-xl sm:text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>
+      )}
 
       {/* AI-generated digest + policy-area pie chart — shown only when there's
           enough activity to summarize */}

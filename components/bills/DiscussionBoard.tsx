@@ -257,7 +257,9 @@ export default function DiscussionBoard({ billId }: { billId: string }) {
             </span>
           )}
         </div>
-        <span className="text-xs text-[--text-muted]">{discussions.length} comment{discussions.length !== 1 ? 's' : ''}</span>
+        {discussions.length > 0 && (
+          <span className="text-xs text-[--text-muted]">{discussions.length} comment{discussions.length !== 1 ? 's' : ''}</span>
+        )}
       </div>
       <div className="p-6">
         {signedOut ? (

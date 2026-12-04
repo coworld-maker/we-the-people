@@ -109,7 +109,9 @@ export default function YourImpact({ stats }: { stats: ImpactStats }) {
           ].map(stat => (
             <div key={stat.label} className="flex items-center justify-between py-3.5">
               <span className="text-sm text-[--text-secondary]">{stat.label}</span>
-              <span className="font-display text-lg font-extrabold text-[--text]">{stat.value}</span>
+              {stat.value === 0
+                ? <span className="text-sm text-[--text-muted]">None yet</span>
+                : <span className="font-display text-lg font-extrabold text-[--text]">{stat.value}</span>}
             </div>
           ))}
         </div>

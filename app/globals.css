@@ -737,8 +737,9 @@ code, pre {
 
   /* ── Hero gradient ──────────────────────────────────────── */
   .hero-gradient {
-    /* Patriotic — navy primary with a whisper of crimson, never garish */
-    background: linear-gradient(135deg, #0A2463 0%, #1A3A8F 35%, #4A1424 75%, #7C0F1E 100%);
+    /* Solid navy, as on About. The old blue-to-red sweep read as partisan
+       (blue vs red) and as a generic template banner. */
+    background: #0A2463;
   }
 
   /* ── Lift — hover float effect ──────────────────────────── */

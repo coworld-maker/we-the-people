@@ -71,17 +71,19 @@ export default async function TransparencyPage() {
       {/* Core metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { icon: Users, label: 'Registered citizens', value: totalUsers.toLocaleString(), accent: 'text-[--accent]' },
-          { icon: Vote, label: 'Votes cast', value: totalVotes.toLocaleString(), accent: 'text-emerald-600' },
-          { icon: MessageSquare, label: 'Discussion comments', value: totalDiscussions.toLocaleString(), accent: 'text-purple-600' },
-          { icon: FileText, label: 'Bills tracked', value: totalBills.toLocaleString(), accent: 'text-amber-600' },
+          { icon: Users, label: 'Registered citizens', value: totalUsers, accent: 'text-[--accent]' },
+          { icon: Vote, label: 'Votes cast', value: totalVotes, accent: 'text-emerald-600' },
+          { icon: MessageSquare, label: 'Discussion comments', value: totalDiscussions, accent: 'text-purple-600' },
+          { icon: FileText, label: 'Bills tracked', value: totalBills, accent: 'text-amber-600' },
         ].map(s => (
           <div key={s.label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
               <s.icon className="w-4 h-4 text-[--text-muted]" />
               <span className="text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
-            <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value}</p>
+            {s.value === 0
+              ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
+              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>
