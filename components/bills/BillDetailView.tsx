@@ -29,7 +29,7 @@ import BillStateSentiment from '@/components/bills/BillStateSentiment'
 import BillImpactMap from '@/components/bills/BillImpactMap'
 import BillTimeline from '@/components/bills/BillTimeline'
 import { congressGovBillUrl } from '@/lib/congress-url'
-import { billStatusLabel } from '@/lib/bill-status'
+import { displayStatusLabel } from '@/lib/bill-status'
 import CitizenImpact from '@/components/bills/CitizenImpact'
 import TrustBar from '@/components/bills/TrustBar'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
@@ -116,7 +116,8 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
 
   // The shared labels: this page's own copy had no `resolving_differences`,
   // so a bill in conference (H.R. 2347, Dec 2026) was badged "Introduced".
-  const st = billStatusLabel(bill.status)
+  // "Expired" once the bill's Congress has ended without it becoming law.
+  const st = displayStatusLabel(bill.status, bill.congress)
   const congressGovUrl = congressGovBillUrl(bill) ?? 'https://www.congress.gov'
 
   return (
@@ -194,6 +195,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
           <div id="timeline" className="scroll-mt-20">
             <BillTimeline
               status={bill.status}
+              expiredCongress={st.expired ? bill.congress : null}
               actions={(bill as any).actions ?? []}
               sponsors={(bill.sponsors as any) ?? []}
               cosponsors={(bill.cosponsors as any) ?? []}

@@ -11,6 +11,7 @@ import PolicyAreaPieChart from '@/components/states/PolicyAreaPieChart'
 import DelegationCard from '@/components/states/DelegationCard'
 import StateDistrictFinder from '@/components/states/StateDistrictFinder'
 import { billPath } from '@/lib/data/billSlug'
+import { isExpired, EXPIRED_CLS } from '@/lib/bill-status'
 
 const MIN_CITIZENS_FOR_STATS = 10
 
@@ -168,7 +169,8 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
               </div>
               <div className="divide-y divide-[--border]">
                 {topBills.map((bill: any) => {
-                  const cls = STATUS_CLS[bill.status] || STATUS_CLS.introduced
+                  const exp = isExpired(bill.congress, bill.status)
+                  const cls = exp ? EXPIRED_CLS : (STATUS_CLS[bill.status] || STATUS_CLS.introduced)
                   const b = bill.breakdown
                   const yesPct = b && b.total > 0 ? Math.round((b.yes / b.total) * 100) : 0
                   const noPct = b && b.total > 0 ? Math.round((b.no / b.total) * 100) : 0
@@ -179,7 +181,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                           <span className="badge bg-[--dark] text-white text-[10px]">{bill.billType} {bill.billNumber}</span>
-                          <span className={`badge border text-[10px] ${cls}`}>{bill.status.replace(/_/g, ' ')}</span>
+                          <span className={`badge border text-[10px] ${cls}`}>{exp ? 'Expired' : bill.status.replace(/_/g, ' ')}</span>
                           {bill.policyArea && (
                             <span className="text-[10px] text-[--text-muted]">{bill.policyArea}</span>
                           )}

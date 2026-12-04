@@ -22,6 +22,8 @@ interface Props {
   cosponsors?: Sponsor[] | null
   introducedDate: Date | string
   originChamber: string
+  /** Set when the bill's Congress ended without it becoming law (e.g. "119"). */
+  expiredCongress?: string | null
 }
 
 function fmtDate(d: Date | string | null): string {
@@ -43,7 +45,7 @@ function partyAccent(party?: string): string {
 }
 
 export default function BillTimeline({
-  status, actions, sponsors, cosponsors, introducedDate, originChamber,
+  status, actions, sponsors, cosponsors, introducedDate, originChamber, expiredCongress = null,
 }: Props) {
   // No conference stage on the path: both chambers have passed their versions
   // by then, so show it there (it used to fall back to step 1, "Introduced").
@@ -185,6 +187,18 @@ export default function BillTimeline({
         <h2 className="font-display text-sm font-bold text-[--text]">Path to becoming law</h2>
       </div>
 
+      {/* Ended with its Congress. The stepper below still shows how far it got. */}
+      {expiredCongress && !failed && (
+        <div className="px-5 py-3 border-b border-[--border] bg-[--surface-secondary] flex items-start gap-2.5">
+          <XCircle className="w-4 h-4 text-[--text-muted] mt-0.5 shrink-0" />
+          <p className="text-xs text-[--text-secondary] leading-relaxed">
+            <span className="font-semibold text-[--text]">Expired.</span> The {expiredCongress}th Congress ended
+            before this became law, so it can&apos;t move any further. To be taken up again it has to be
+            reintroduced in a new Congress, with a new number. The steps below show how far it got.
+          </p>
+        </div>
+      )}
+
       {failed && (
         <div className="px-5 py-3 border-b border-[--border] bg-red-50 flex items-start gap-2.5">
           <XCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
@@ -273,7 +287,7 @@ export default function BillTimeline({
       </div>
 
       {/* ── Next action banner (only when bill isn't already enacted) ──── */}
-      {next && !failed && (
+      {next && !failed && !expiredCongress && (
         <div className="px-5 py-3 border-t border-[--border] bg-[--accent-light]/30 flex items-start gap-2.5">
           <ArrowRight className="w-3.5 h-3.5 text-[--accent] mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">

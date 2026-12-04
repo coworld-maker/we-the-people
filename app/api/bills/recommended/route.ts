@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
+import { congressForDate } from '@/lib/bill-status'
 
 export async function GET(req: NextRequest) {
   const { userId } = await auth()
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   if (areas.length === 0) return NextResponse.json({ bills: [] })
 
   const bills = await prisma.bill.findMany({
-    where: { policyArea: { in: areas } },
+    // Recommendations are for bills that can still move: the sitting Congress only.
+    where: { policyArea: { in: areas }, congress: { gte: String(congressForDate()) } },
     orderBy: [{ latestActionDate: 'desc' }],
     take: limit,
     select: {

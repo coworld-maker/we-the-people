@@ -9,7 +9,7 @@ import {
 import { CongressAPI } from '@/lib/api/congress'
 import { getRecentNews } from '@/lib/api/news'
 import PressFeed from '@/components/news/PressFeed'
-import { billStatusLabel } from '@/lib/bill-status'
+import { displayStatusLabel } from '@/lib/bill-status'
 import { toPublicAuthor } from '@/lib/data/discussionAuthor'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billPath } from '@/lib/data/billSlug'
@@ -156,7 +156,7 @@ export default async function NewsPage() {
               </div>
               <div className="divide-y divide-[--border]">
                 {stateImpactBills.map(bill => {
-                  const st = billStatusLabel(bill.status)
+                  const st = displayStatusLabel(bill.status, bill.congress)
                   return (
                     <Link key={bill.id} href={billPath(bill)}
                       className="group flex items-center gap-4 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
@@ -192,7 +192,7 @@ export default async function NewsPage() {
             </div>
             <div className="divide-y divide-[--border]">
               {latestActions.map(bill => {
-                const st = billStatusLabel(bill.status)
+                const st = displayStatusLabel(bill.status, bill.congress)
                 return (
                   <Link key={bill.id} href={billPath(bill)}
                     className="group flex items-start gap-4 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
@@ -276,7 +276,7 @@ export default async function NewsPage() {
               </div>
               <div className="divide-y divide-[--border]">
                 {mostViewedBills.map((bill, i) => {
-                  const st = billStatusLabel(bill.status)
+                  const st = displayStatusLabel(bill.status, bill.congress)
                   return (
                     <Link key={bill.id} href={billPath(bill)}
                       className="group flex items-start gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"

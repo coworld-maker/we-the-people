@@ -13,6 +13,7 @@ import {
 import StateAlignmentCard from './StateAlignmentCard'
 import RepAvatar from '@/components/ui/RepAvatar'
 import { billPath } from '@/lib/data/billSlug'
+import { isExpired, EXPIRED_CLS } from '@/lib/bill-status'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -591,7 +592,8 @@ export default function ScorecardDetailPage() {
               ) : (
                 <div className="divide-y divide-[--border]">
                   {data.sponsoredBills.map((bill: any, i: number) => {
-                    const stCls = STATUS_STYLES[bill.status] ?? STATUS_STYLES.introduced
+                    const exp = isExpired(bill.congress, bill.status)
+                    const stCls = exp ? EXPIRED_CLS : (STATUS_STYLES[bill.status] ?? STATUS_STYLES.introduced)
                     return (
                       <Link key={i} href={billPath(bill)}
                         className="group flex items-start gap-3 px-5 sm:px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
@@ -605,7 +607,7 @@ export default function ScorecardDetailPage() {
                               {bill.billType} {bill.billNumber}
                             </span>
                             <span className={`badge border text-[10px] ${stCls}`}>
-                              {statusLabel(bill.status)}
+                              {exp ? 'Expired' : statusLabel(bill.status)}
                             </span>
                           </div>
                           <p className="text-sm font-medium text-[--text] group-hover:text-[--accent] transition-colors leading-snug">

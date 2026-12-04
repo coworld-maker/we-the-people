@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { CongressAPI } from '@/lib/api/congress'
-import { normalizeBillStatus, maxStatus, statusesForStage } from '@/lib/bill-status'
+import { normalizeBillStatus, maxStatus, statusesForStage, congressForDate, LIVE_STAGES } from '@/lib/bill-status'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billWhere } from '@/lib/data/billSlug'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
@@ -159,6 +159,15 @@ export class BillService {
     // it wins if both are present.
     const stageStatuses = statusesForStage(filters?.stage)
     if (stageStatuses && !filters?.status) where.status = { in: stageStatuses }
+    // "Not yet passed" / "Passed a chamber" mean still alive: bills from an
+    // ended Congress are dead whatever stage they reached, so they go to their
+    // own "Expired" tab. (Congress is stored as a 3-digit string.)
+    const sitting = String(congressForDate())
+    if (filters?.stage && LIVE_STAGES.has(filters.stage)) where.congress = { gte: sitting }
+    if (filters?.stage === 'expired' && !filters?.status) {
+      where.congress = { lt: sitting }
+      where.status = { notIn: ['enacted', 'failed'] }
+    }
 
     // Year filter
     if (filters?.year) {

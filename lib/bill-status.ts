@@ -213,3 +213,44 @@ export function statusesForStage(stage: string | null | undefined): BillStatus[]
   if (!stage) return null
   return STAGE_GROUPS[stage as StageKey] ?? null
 }
+
+// ── End of a Congress ────────────────────────────────────────────────────────
+// A bill that hasn't become law when its Congress ends is dead: it has to be
+// reintroduced, with a new number, in the next Congress. The stored status
+// keeps the stage it reached ("passed the House" stays true); expiry is worked
+// out from the date, so nothing has to be rewritten on Jan 3.
+
+/**
+ * The Congress sitting on a date. Since the 20th Amendment each Congress
+ * starts Jan 3 of an odd year (the 119th on Jan 3, 2025; the 120th on
+ * Jan 3, 2027), so before Jan 3 of an odd year the previous one still sits.
+ */
+export function congressForDate(d: Date = new Date()): number {
+  const y = d.getUTCFullYear()
+  const odd = y % 2 === 1
+  const startedThisYear = odd && (d.getUTCMonth() > 0 || d.getUTCDate() >= 3)
+  const startYear = odd ? (startedThisYear ? y : y - 2) : y - 1
+  return (startYear - 1789) / 2 + 1
+}
+
+/** Not law, not voted down, and its Congress has ended. */
+export function isExpired(congress: string | number | null | undefined, status: string | null | undefined, now: Date = new Date()): boolean {
+  const c = Number(congress)
+  if (!Number.isInteger(c) || c <= 0) return false
+  if (status === 'enacted' || status === 'failed') return false
+  return c < congressForDate(now)
+}
+
+export const EXPIRED_CLS = 'bg-gray-100 text-gray-600 border-gray-300'
+const EXPIRED_LABEL = { label: 'Expired', cls: EXPIRED_CLS }
+
+/** billStatusLabel, aware that a bill from an ended Congress is dead. */
+export function displayStatusLabel(
+  status: string | null | undefined, congress: string | number | null | undefined, now: Date = new Date(),
+): { label: string; cls: string; expired: boolean } {
+  if (isExpired(congress, status, now)) return { ...EXPIRED_LABEL, expired: true }
+  return { ...billStatusLabel(status), expired: false }
+}
+
+/** Stage tabs on /bills: live stages only count bills from the sitting Congress. */
+export const LIVE_STAGES: ReadonlySet<string> = new Set(['pending', 'passed'])

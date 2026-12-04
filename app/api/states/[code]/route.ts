@@ -42,7 +42,7 @@ export async function GET(
         where: { id: { in: topBillIds } },
         select: {
           id: true, title: true, shortTitle: true, billType: true,
-          billNumber: true, status: true, policyArea: true,
+          billNumber: true, status: true, policyArea: true, congress: true,
         },
       })
     : []

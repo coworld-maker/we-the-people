@@ -6,7 +6,7 @@ import { ChevronRight, FileText, Calendar, Vote as VoteIcon, MapPin, Users } fro
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
-import { billStatusLabel } from '@/lib/bill-status'
+import { displayStatusLabel, congressForDate } from '@/lib/bill-status'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 import { billPath } from '@/lib/data/billSlug'
 
@@ -54,7 +54,8 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
   userState: string | null
   showPolicyBadge?: boolean
 }) {
-  const st = billStatusLabel(bill.status)
+  // An unpassed bill from an ended Congress shows "Expired", not its last stage.
+  const st = displayStatusLabel(bill.status, bill.congress)
   const stateImpact = getStateImpact(bill.stateImpacts, userState)
 
   return (
@@ -155,16 +156,10 @@ export default async function BillsPage({
   const fetchLimit  = groupByPolicy ? 500 : limit
   const fetchOffset = groupByPolicy ? 0    : offset
 
-  // Don't hardcode the Congress number — it was stuck at "118th" while 4,513 of
-  // 4,576 bills are from the 119th. Derive it from the most common value so it
-  // stays correct across the session boundary.
-  const congressRows = await prisma.bill.groupBy({
-    by: ['congress'],
-    _count: { congress: true },
-    orderBy: { _count: { congress: 'desc' } },
-    take: 1,
-  }).catch(() => [])
-  const currentCongress = congressRows[0]?.congress ?? '119'
+  // The Congress in session, from the date. It used to be the most common
+  // value in the table, which would keep saying "119th" for months after the
+  // 120th is sworn in (Jan 3, 2027).
+  const currentCongress = String(congressForDate())
 
   const includeCeremonial = params.ceremonial === '1'
   const [{ bills, total, ceremonialHidden }, policyAreas] = await Promise.all([
@@ -253,7 +248,7 @@ export default async function BillsPage({
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[--text]">Bills</h1>
           <p className="text-sm text-[--text-secondary] mt-1">
-            {total} bill{total !== 1 ? 's' : ''} from the {currentCongress}th Congress
+            {total.toLocaleString()} bill{total !== 1 ? 's' : ''} · the {currentCongress}th Congress is in session
             {groupByPolicy && grouped && <> · {grouped.length} polic{grouped.length === 1 ? 'y area' : 'y areas'}</>}
           </p>
           {ceremonialHidden > 0 ? (
@@ -299,6 +294,7 @@ export default async function BillsPage({
           { id: 'passed',  label: 'Passed a chamber' },
           { id: 'law',     label: 'Signed into law' },
           { id: 'failed',  label: 'Failed' },
+          { id: 'expired', label: 'Expired' },
         ]).map(t => {
           const q = new URLSearchParams()
           ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent','ceremonial'].forEach(k => {

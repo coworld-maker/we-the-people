@@ -60,9 +60,9 @@ export async function GET(
     prisma.$queryRaw<Array<{
       id: string; title: string; shortTitle: string | null;
       billType: string; billNumber: string; status: string;
-      policyArea: string | null; introducedDate: Date;
+      policyArea: string | null; introducedDate: Date; congress: string;
     }>>`
-      SELECT id, title, "shortTitle", "billType", "billNumber",
+      SELECT id, title, "shortTitle", "billType", "billNumber", congress,
              status, "policyArea", "introducedDate"
       FROM   "Bill"
       WHERE  sponsors::text LIKE ${`%${bioguideId}%`}
