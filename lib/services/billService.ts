@@ -48,7 +48,7 @@ function delay(ms: number): Promise<void> {
 export class BillService {
   static async syncBills() {
     try {
-      const bills = await CongressAPI.getRecentBills(118, 50)
+      const bills = await CongressAPI.getRecentBills(congressForDate(), 50)
       if (!bills || !Array.isArray(bills) || bills.length === 0) {
         console.warn('No bills returned from Congress API')
         return { success: true, count: 0 }

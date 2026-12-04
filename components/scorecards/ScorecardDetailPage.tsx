@@ -390,7 +390,7 @@ export default function ScorecardDetailPage() {
               </div>
               {data.votingRecords.length === 0 ? (
                 <EmptyState icon={BarChart3} title="No voting records yet"
-                  desc="Sync more 119th Congress bills to see this member's voting record." />
+                  desc="No recorded votes on bills in this Congress yet." />
               ) : (
                 <div className="divide-y divide-[--border]">
                   {(showAllVotes ? data.votingRecords : data.votingRecords.slice(0, 10)).map((v, i) => (

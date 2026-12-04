@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 import { maxStatus } from '@/lib/bill-status'
 import { fetchBillDetails, buildBillData } from '@/lib/data/billImport'
+import { congressForDate } from '@/lib/bill-status'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}))
-  const congress = body.congress ?? 119
+  const congress = body.congress ?? congressForDate()
   const limit = Math.min(body.limit ?? 50, 250)
   const offset = body.offset ?? 0
   const policyArea = body.policyArea

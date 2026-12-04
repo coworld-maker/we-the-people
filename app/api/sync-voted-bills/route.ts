@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
 import { normalizeBillStatus } from '@/lib/bill-status'
+import { congressForDate, sessionForDate } from '@/lib/bill-status';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -31,8 +32,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const congress = Number(body.congress ?? 119);
-  const session = Number(body.session ?? 1);
+  const congress = Number(body.congress ?? congressForDate());
+  const session = Number(body.session ?? sessionForDate());
   const maxBills = Number(body.maxBills ?? 30);
   const offset = Number(body.offset ?? 0);
 

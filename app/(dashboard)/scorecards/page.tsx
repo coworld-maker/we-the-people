@@ -7,6 +7,8 @@ import ScorecardSearch from '@/components/scorecards/ScorecardSearch'
 import { SENATE_AFTER_2026, HOUSE_RESULTS_2026 } from '@/lib/data/results2026'
 import SectionNav from '@/components/ui/SectionNav'
 import USPartyMap from '@/components/representatives/USPartyMap'
+import { congressForDate, congressEndYear } from '@/lib/bill-status'
+import { ordinal } from '@/lib/digest/plainLanguage'
 
 export const metadata = {
   title: 'Scorecards',
@@ -31,7 +33,7 @@ const FEATURES = [
   {
     icon: BarChart3,
     title: 'Voting Records',
-    desc: 'Every recorded roll call vote for the 119th Congress, searchable and filterable.',
+    desc: 'Every recorded roll call vote in the current Congress, searchable and filterable.',
     live: true,
   },
   {
@@ -60,7 +62,12 @@ const FEATURES = [
   },
 ]
 
+// The badge names the sitting Congress; re-render daily so it turns over on
+// Jan 3 without a deploy.
+export const revalidate = 86400
+
 export default async function ScorecardsPage() {
+  const congress = congressForDate()
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -68,7 +75,7 @@ export default async function ScorecardsPage() {
       <div className="hero-gradient rounded-2xl px-8 py-10 mb-8">
         <div className="max-w-2xl">
           <div className="badge bg-white/10 text-white/80 border border-white/10 mb-4">
-            119th Congress · serving until Jan 3, 2027
+            {ordinal(congress)} Congress · serving until Jan 3, {congressEndYear(congress)}
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">
             Elected Official Scorecards

@@ -1,8 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { congressForDate } from '@/lib/bill-status'
+import { ordinal } from '@/lib/digest/plainLanguage'
 
 export default function SyncAdminPage() {
+  const congress = congressForDate()
   const [secret, setSecret] = useState('')
   const [result, setResult] = useState<any>(null)
   const [loading, setLoading] = useState(false)
@@ -65,31 +68,31 @@ export default function SyncAdminPage() {
 
       {/* Bill Sync */}
       <div className="card p-5 space-y-3">
-        <h2 className="font-medium text-[--text]">📋 Bill Sync (119th Congress)</h2>
+        <h2 className="font-medium text-[--text]">📋 Bill Sync ({ordinal(congress)} Congress)</h2>
         <p className="text-xs text-[--text-muted]">Fetches bills from Congress.gov and saves to your DB. Start here.</p>
         <div className="flex flex-wrap gap-2">
           {btn('Sync 50 Recent Bills', () =>
-            call('/api/sync-bills', { congress: 119, limit: 50 }, 'Sync 50 Recent Bills')
+            call('/api/sync-bills', { congress, limit: 50 }, 'Sync 50 Recent Bills')
           )}
           {btn('Sync 250 Bills', () =>
-            call('/api/sync-bills', { congress: 119, limit: 250 }, 'Sync 250 Bills')
+            call('/api/sync-bills', { congress, limit: 250 }, 'Sync 250 Bills')
           )}
           {btn('Sync Health Bills', () =>
-            call('/api/sync-bills', { congress: 119, limit: 50, policyArea: 'Health' }, 'Sync Health Bills')
+            call('/api/sync-bills', { congress, limit: 50, policyArea: 'Health' }, 'Sync Health Bills')
           )}
           {btn('Sync Tax/Finance Bills', () =>
-            call('/api/sync-bills', { congress: 119, limit: 50, policyArea: 'Economics and Public Finance' }, 'Sync Tax/Finance Bills')
+            call('/api/sync-bills', { congress, limit: 50, policyArea: 'Economics and Public Finance' }, 'Sync Tax/Finance Bills')
           )}
         </div>
       </div>
 
       {/* Congress Vote Sync */}
       <div className="card p-5 space-y-3">
-        <h2 className="font-medium text-[--text]">🗳️ Congress Vote Sync (119th Congress)</h2>
+        <h2 className="font-medium text-[--text]">🗳️ Congress Vote Sync ({ordinal(congress)} Congress)</h2>
         <p className="text-xs text-[--text-muted]">Syncs how members of Congress voted on bills. Run after syncing bills.</p>
         <div className="flex flex-wrap gap-2">
-          {btn('Sync Member Votes (119th)', () =>
-            call('/api/sync-congress-votes', { congress: '119' }, 'Sync Member Votes (119th)')
+          {btn(`Sync Member Votes (${ordinal(congress)})`, () =>
+            call('/api/sync-congress-votes', { congress: String(congress) }, `Sync Member Votes (${ordinal(congress)})`)
           )}
         </div>
       </div>

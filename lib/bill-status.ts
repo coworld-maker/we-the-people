@@ -233,6 +233,15 @@ export function congressForDate(d: Date = new Date()): number {
   return (startYear - 1789) / 2 + 1
 }
 
+/** Session of the sitting Congress: 1 in its odd (first) year, 2 in its even year. */
+export function sessionForDate(d: Date = new Date()): 1 | 2 {
+  const y = d.getUTCFullYear()
+  return y % 2 === 1 && (d.getUTCMonth() > 0 || d.getUTCDate() >= 3) ? 1 : 2
+}
+
+/** Year a Congress ends (on Jan 3): 2027 for the 119th. */
+export const congressEndYear = (congress: number) => 1789 + 2 * congress
+
 /** Not law, not voted down, and its Congress has ended. */
 export function isExpired(congress: string | number | null | undefined, status: string | null | undefined, now: Date = new Date()): boolean {
   const c = Number(congress)

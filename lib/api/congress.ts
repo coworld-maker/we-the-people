@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { congressForDate } from '@/lib/bill-status'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -42,7 +43,7 @@ export class CongressAPI {
     }
   }
 
-  static async getRecentBills(congress: number = 119, limit: number = 20) {
+  static async getRecentBills(congress: number = congressForDate(), limit: number = 20) {
     const data = await this.makeRequest(
       `/bill/${congress}?limit=${limit}&sort=updateDate+desc`
     )
@@ -206,7 +207,7 @@ export class CongressAPI {
   }
 
   static async getCurrentMembers(chamber: 'house' | 'senate') {
-    const congress = 119
+    const congress = congressForDate()
     const data = await this.makeRequest(
       `/member/${congress}/${chamber}`
     )

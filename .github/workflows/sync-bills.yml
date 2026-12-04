@@ -48,12 +48,13 @@ jobs:
   # Splitting them gives each its own budget AND lets all four run
   # at once. Each curl --max-time 480 covers Vercel's max+buffer.
   #
-  # Note on `session`: the 119th Congress has two sessions:
-  #   Session 1: Jan 3, 2025 → Jan 3, 2026
-  #   Session 2: Jan 3, 2026 → Jan 3, 2027 (current)
-  # We sync both each run so the workflow stays correct across the
-  # session boundary without code changes. Session-2 fires first
-  # because it's where the freshest votes live.
+  # Congress and session come from the date (.github/scripts/congress_now.py,
+  # same rule as congressForDate in lib/bill-status.ts) — they used to be
+  # hard-coded to the 119th, which would have stopped syncing new bills and
+  # votes on Jan 3, 2027. Each Congress has two sessions (odd year = 1, even
+  # year = 2); the vote jobs read the latest session 1 and latest session 2
+  # that have started, so they stay correct across both kinds of boundary.
+  # In Jan 2027: "session 1" = 120th/1, "session 2" = 119th/2.
   # ─────────────────────────────────────────────────────────────
 
   sync-bills:
@@ -66,6 +67,11 @@ jobs:
       # Via env, never interpolated into the script: workflow inputs are text.
       DAYS_INPUT: ${{ inputs.days }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Work out the sitting Congress
+        run: python3 .github/scripts/congress_now.py | tee -a "$GITHUB_ENV"
       - name: POST /api/sync-bills (every bill changed in the window)
         run: |
           # Page through everything Congress.gov changed in the window, not just
@@ -82,16 +88,19 @@ jobs:
           LIMIT=50
           # ~640 bills changed in a normal 3-day window (≈4 pages/day); allow 5/day.
           MAX_PAGES=$(( DAYS * 5 > 60 ? DAYS * 5 : 60 ))
+          bad=0
+          # The sitting Congress, plus the previous one for its first 95 days
+          # (late signatures and vetoes land after Jan 3).
+          for CONG in $CONGRESS $PREV_CONGRESS; do
           offset=0
           pages=0
-          bad=0
           while [ "$pages" -lt "$MAX_PAGES" ]; do
             response=$(curl -s -o /tmp/body -w "%{http_code}" \
               --max-time 480 --retry 2 --retry-delay 10 --retry-all-errors \
               -X POST \
               -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
               -H "Content-Type: application/json" \
-              -d "{\"congress\": 119, \"limit\": $LIMIT, \"offset\": $offset, \"fromDateTime\": \"$FROM\"}" \
+              -d "{\"congress\": $CONG, \"limit\": $LIMIT, \"offset\": $offset, \"fromDateTime\": \"$FROM\"}" \
               "https://www.democracyunlocked.com/api/sync-bills")
             echo "offset $offset -> HTTP $response $(head -c 300 /tmp/body 2>/dev/null)"
             if [ "$response" != "200" ]; then
@@ -106,8 +115,9 @@ jobs:
             [ "$fetched" -lt "$LIMIT" ] && break
             offset=$((offset + LIMIT))
           done
-          echo "Synced $pages page(s) of bills changed since $FROM"
-          [ "$pages" -ge "$MAX_PAGES" ] && echo "::warning::Hit MAX_PAGES ($MAX_PAGES); some bills may be left for the next run"
+          echo "Congress $CONG: synced $pages page(s) of bills changed since $FROM"
+          [ "$pages" -ge "$MAX_PAGES" ] && echo "::warning::Congress $CONG hit MAX_PAGES ($MAX_PAGES); some bills may be left for the next run"
+          done
           [ "$bad" -eq 0 ] || exit 1
 
   sync-representatives:
@@ -144,6 +154,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
+      - name: Work out the sitting Congress
+        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
       - name: POST /api/sync-congress-votes (house, session 2)
         run: |
           # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
@@ -156,7 +168,7 @@ jobs:
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d "{\"congress\": 119, \"session\": 2, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
+            -d "{\"congress\": $S2_CONGRESS, \"session\": 2, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
@@ -177,6 +189,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
+      - name: Work out the sitting Congress
+        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
       - name: POST /api/sync-congress-votes (house, session 1)
         run: |
           # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
@@ -189,7 +203,7 @@ jobs:
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d "{\"congress\": 119, \"session\": 1, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
+            -d "{\"congress\": $S1_CONGRESS, \"session\": 1, \"chamber\": \"house\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
@@ -210,6 +224,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
+      - name: Work out the sitting Congress
+        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
       - name: POST /api/sync-congress-votes (senate, session 2)
         run: |
           # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
@@ -222,7 +238,7 @@ jobs:
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d "{\"congress\": 119, \"session\": 2, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
+            -d "{\"congress\": $S2_CONGRESS, \"session\": 2, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null
@@ -243,6 +259,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
+      - name: Work out the sitting Congress
+        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
       - name: POST /api/sync-congress-votes (senate, session 1)
         run: |
           # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
@@ -255,7 +273,7 @@ jobs:
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d "{\"congress\": 119, \"session\": 1, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
+            -d "{\"congress\": $S1_CONGRESS, \"session\": 1, \"chamber\": \"senate\", \"maxVotes\": $MAX, \"rolls\": $ROLLS}" \
             "https://www.democracyunlocked.com/api/sync-congress-votes")
           echo "Response code: $response"
           cat /tmp/body 2>/dev/null

@@ -9,6 +9,7 @@ import { checkSyncAuth } from '@/lib/auth/syncAuth';
 import { classifyVote, isBillType, parseLegisNum } from '@/lib/data/voteKinds';
 import { senateVoteBillRef } from '@/lib/data/senateVoteRef';
 import { importMissingBill } from '@/lib/data/billImport';
+import { congressForDate, sessionForDate } from '@/lib/bill-status';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -228,8 +229,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const congress = Number(body.congress ?? 119);
-  const session = Number(body.session ?? 1);
+  const congress = Number(body.congress ?? congressForDate());
+  const session = Number(body.session ?? sessionForDate());
   // maxVotes caps how many roll calls we process per invocation to stay within Vercel's 60s limit
   const maxVotes = Number(body.maxVotes ?? 50);
   const chamber = (body.chamber as string | undefined) ?? 'house'; // 'house' | 'senate' | 'both'
