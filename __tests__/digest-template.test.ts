@@ -1,39 +1,45 @@
 import { describe, it, expect } from 'vitest'
-import { buildWeeklyDigestHtml, digestSubject, digestPreheader, plainSummary, clip, isFillerAction, MIN_PUBLIC_TALLY, type WeeklyDigest, type DigestMember } from '@/lib/digest/template'
+import { buildWeeklyDigestHtml, buildWeeklyDigestText, digestSubject, digestPreheader, plainSummary, clip, isFillerAction, MIN_PUBLIC_TALLY, type WeeklyDigest, type DigestMember } from '@/lib/digest/template'
 
 const member = (name: string, n: number): DigestMember => ({
-  name, role: 'Senator · D', photo: 'https://x/p.jpg', initials: 'AB', moreVotes: 0, recordUrl: 'https://x/s',
-  votes: Array.from({ length: n }, () => ({ choice: 'Yes', what: 'to pass', code: 'H.R. 1', title: 'Some Act', url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r' })),
+  name, role: 'U.S. Senate · Democrat', photo: 'https://x/p.jpg', moreVotes: 0, recordUrl: 'https://x/s',
+  votes: Array.from({ length: n }, () => ({ choice: 'Yes', action: 'to pass it', title: 'Some Act', explain: 'This bill does a thing.', code: 'H.R. 1', url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r' })),
 })
 const base: WeeklyDigest = {
-  weekOf: 'Dec 7, 2026', greeting: null, placeLabel: 'GA-3',
+  weekOf: 'Dec 7, 2026', greeting: null, placeLabel: 'GA-3', placeName: "Georgia's 3rd District",
   members: [member('Jon Ossoff', 2), member('Raphael G. Warnock', 0)],
   numbers: { billsMoved: 149, rollCalls: 10, enacted: 5 },
-  closest: [{ code: 'H.J.Res. 210', title: 't', url: 'https://x', chamber: 'Senate', what: 'to adopt', date: 'Dec 3', yea: 51, nay: 46, coverage: null }],
-  followed: [], question: null, links: [], unsubUrl: 'https://x/u', unsubLabel: 'Unsubscribe',
+  closest: [{ code: 'H.J.Res. 210', title: 'Cancel an EPA rule: Ships at berth', phrase: 'cancelling an EPA rule on ships at berth', explain: null, url: 'https://x', chamber: 'Senate', action: 'to pass it', date: 'Dec 3', yes: 51, no: 46, coverage: null }],
+  followed: [], question: null, links: [], signupUrl: 'https://x/digest', unsubUrl: 'https://x/u', unsubLabel: 'Unsubscribe',
 }
 
 describe('weekly digest template', () => {
-  it('leads with data: delegation vote count, closest margin, laws', () => {
+  it('leads with data, then a plain-English headline', () => {
     const html = buildWeeklyDigestHtml(base)
-    const hero = html.indexOf('votes by your delegation')
+    const hero = html.indexOf('votes by your members of Congress')
     expect(hero).toBeGreaterThan(0)
-    expect(hero).toBeLessThan(html.indexOf('Your delegation · GA-3'))
-    expect(html).toContain('51–46')
+    expect(hero).toBeLessThan(html.indexOf("Your members of Congress · Georgia&#39;s 3rd District"))
     expect(html).toContain('Closest vote of the week: the Senate split 51–46 on <a')
-    expect(html).toContain('H.J.Res.&nbsp;210</a>.')
+    expect(html).toContain('cancelling an EPA rule on ships at berth</a>.')
   })
-  it('counts and links votes beyond the cap instead of hiding them', () => {
+  it('no legal jargon in the reader-facing labels', () => {
+    const html = buildWeeklyDigestHtml(base)
+    for (const j of ['Yea', 'Nay', 'roll-call', 'Roll call']) expect(html).not.toContain(j)
+    expect(html).toContain('51 Yes · 46 No')
+  })
+  it('bill numbers are small and never wrap', () => expect(buildWeeklyDigestHtml(base)).toContain('H.J.Res.&nbsp;210'))
+  it('shows the official summary sentence under a vote', () => expect(buildWeeklyDigestHtml(base)).toContain('This bill does a thing.'))
+  it('counts and links votes beyond the cap', () => {
     const d = { ...base, members: [{ ...member('Brian Jack', 5), moreVotes: 2 }] }
-    expect(buildWeeklyDigestHtml(d)).toContain('+2 more votes this week on the full record')
+    expect(buildWeeklyDigestHtml(d)).toContain('See 2 more votes by Brian this week')
     expect(digestSubject(d)).toContain('cast 7 votes')
   })
   it('says so when a member cast no votes', () =>
     expect(buildWeeklyDigestHtml(base)).toContain('No recorded votes on bills this week.'))
-  it('escapes record text', () => {
-    const html = buildWeeklyDigestHtml({ ...base, members: [{ ...member('<b>x</b>', 0) }] })
-    expect(html).not.toContain('<b>x</b>')
-  })
+  it('asks readers to forward, naming their district', () =>
+    expect(buildWeeklyDigestHtml(base)).toContain('Know someone else in Georgia&#39;s 3rd District?'))
+  it('escapes record text', () =>
+    expect(buildWeeklyDigestHtml({ ...base, members: [member('<b>x</b>', 0)] })).not.toContain('<b>x</b>'))
   it('never claims fact-checking; labels news as outside coverage', () => {
     const html = buildWeeklyDigestHtml(base).toLowerCase()
     expect(html).not.toContain('fact-check')
@@ -42,11 +48,17 @@ describe('weekly digest template', () => {
   it('stays small at maximum size (Gmail clips at 102KB)', () => {
     const html = buildWeeklyDigestHtml({
       ...base, members: [member('A', 5), member('B', 5), member('C', 5)],
-      closest: Array(3).fill({ ...base.closest[0], title: 'q'.repeat(140) }),
-      followed: Array(5).fill({ code: 'H.R. 1', title: 'y'.repeat(140), stage: 'Enacted', action: 'z'.repeat(300), date: 'Dec 2', url: 'https://x', coverage: null }),
-      question: { code: 'H.R. 2', title: 't', summary: 's'.repeat(360), url: 'https://x#vote', tally: null },
+      closest: Array(3).fill({ ...base.closest[0], title: 'q'.repeat(140), explain: 'e'.repeat(220) }),
+      followed: Array(5).fill({ code: 'H.R. 1', title: 'y'.repeat(140), stage: 'Became law', action: 'z'.repeat(300), date: 'Dec 2', url: 'https://x' }),
+      question: { code: 'H.R. 2', phrase: 'the X Act', summary: 's'.repeat(360), url: 'https://x#vote', tally: null },
     })
-    expect(Buffer.byteLength(html)).toBeLessThan(40_000)
+    expect(Buffer.byteLength(html)).toBeLessThan(45_000)
+  })
+  it('plain-text version carries the same facts', () => {
+    const t = buildWeeklyDigestText(base)
+    expect(t).toContain('Closest vote of the week: the Senate split 51–46 on cancelling an EPA rule on ships at berth.')
+    expect(t).toContain('YES: Some Act (H.R. 1, vote to pass it)')
+    expect(t).toContain('Unsubscribe: https://x/u')
   })
   it('hides filler latest actions', () => {
     expect(isFillerAction('Motion to reconsider laid on the table Agreed to without objection.')).toBe(true)
@@ -56,7 +68,7 @@ describe('weekly digest template', () => {
 })
 
 describe('subject and preheader lead with numbers', () => {
-  it('subject', () => expect(digestSubject(base)).toBe('Your delegation cast 2 votes this week · closest was 51–46'))
+  it('subject', () => expect(digestSubject(base)).toBe('Your members of Congress cast 2 votes this week · closest was 51–46'))
   it('no delegation → week in numbers', () =>
     expect(digestSubject({ ...base, placeLabel: null, members: [], closest: [] })).toBe('149 bills moved in Congress this week'))
   it('preheader', () => expect(digestPreheader(base)).toBe('Ossoff, Warnock: 2 votes on bills · Closest: 51–46 in the Senate · 5 new laws'))
@@ -70,4 +82,16 @@ describe('plainSummary / clip', () => {
     expect(plainSummary('<p>It limits review. It also limits the scope, including by</p><ul><li>exempting projects, and</li></ul>')).toBe('It limits review.'))
   it('cuts at a sentence boundary', () => expect(plainSummary(crs, 60)).toBe('This bill modifies federal permitting processes.'))
   it('clips at a word', () => expect(clip('Providing for congressional disapproval of the rule', 30)).toBe('Providing for congressional…'))
+})
+
+describe('plainSummary with abbreviations', () => {
+  it('never starts on a fragment after e.g.', () => {
+    const s = plainSummary('<p>This bill says franchisors are joint employers only if they control the terms of employment (e.g., directly hiring or firing employees on a regular basis). (The NLRA provides bargaining rights.)</p><p>Specifically, the bill provides</p>', 360)
+    expect(s.startsWith('This bill says')).toBe(true)
+    expect(s).not.toMatch(/^,/)
+  })
+  it('headline has no double stop after a clipped phrase', () => {
+    const html = buildWeeklyDigestHtml({ ...base, closest: [{ ...base.closest[0], phrase: 'w '.repeat(80) }] })
+    expect(html).not.toContain('…</a>.')
+  })
 })

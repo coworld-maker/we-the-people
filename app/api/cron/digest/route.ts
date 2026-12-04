@@ -1,5 +1,6 @@
 /**
- * Weekly digest cron — Mondays 8 AM UTC (vercel.json). One template
+ * Weekly digest cron — Mondays 12:00 UTC = 7 AM Eastern (vercel.json); it used
+ * to run at 08:00 UTC, i.e. 3 AM Eastern, and sank under the morning's mail. One template
  * (lib/digest/template.ts) for both audiences:
  *   - account holders with emailNotifications: their state's senators' votes,
  *     bills they follow that moved, plus the shared sections;
@@ -17,7 +18,8 @@ import { sendEmail } from '@/lib/email'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 import { rostersFor, delegationFrom, type DelegationMember } from '@/lib/data/delegation'
 import { abbrToName } from '@/lib/utils/state-codes'
-import { buildWeeklyDigestHtml, digestSubject, type WeeklyDigest } from '@/lib/digest/template'
+import { buildWeeklyDigestHtml, buildWeeklyDigestText, digestSubject, type WeeklyDigest } from '@/lib/digest/template'
+import { ordinal } from '@/lib/digest/plainLanguage'
 import { loadWeekContext, followedMovedBills, toMoved, BASE_URL, type WeekContext } from '@/lib/digest/weeklyData'
 
 export const maxDuration = 300
@@ -31,6 +33,12 @@ function placeLabel(state: string, district: string | null): string {
   return district === '0' ? `${state} at-large` : `${state}-${district}`
 }
 
+/** "Georgia's 3rd District" / "Georgia" (senators only) / "Wyoming" (at-large). */
+function placeName(state: string, district: string | null): string {
+  const name = abbrToName(state) ?? state
+  return district == null || district === '0' ? name : `${name}'s ${ordinal(Number(district))} District`
+}
+
 function compose(ctx: WeekContext, p: {
   greeting: string | null; state: string | null; district: string | null; members: DelegationMember[];
   followed: WeeklyDigest['followed']; unsubUrl: string; unsubLabel: string; links: WeeklyDigest['links']
@@ -40,12 +48,14 @@ function compose(ctx: WeekContext, p: {
     weekOf: ctx.weekOf,
     greeting: p.greeting,
     placeLabel: place,
-    members: place && p.state ? ctx.membersFor(p.members, p.district, p.state) : [],
+    placeName: p.state && place ? placeName(p.state, p.district) : null,
+    members: place && p.state ? ctx.membersFor(p.members, p.state, p.district) : [],
     numbers: ctx.numbers,
     closest: ctx.closest,
     followed: p.followed,
     question: ctx.question,
     links: p.links,
+    signupUrl: `${BASE_URL}/digest`,
     unsubUrl: p.unsubUrl,
     unsubLabel: p.unsubLabel,
   }
@@ -119,7 +129,7 @@ export async function GET(req: NextRequest) {
       unsubUrl: `${BASE_URL}/account/privacy`, unsubLabel: 'Turn off digest emails',
       links: [{ label: 'Your dashboard', url: `${BASE_URL}/dashboard` }, ...generalLinks],
     })
-    const ok = await sendEmail({ to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d) })
+    const ok = await sendEmail({ to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d), text: buildWeeklyDigestText(d) })
     if (ok) usersSent++; else usersSkipped++
   }
 
@@ -135,7 +145,7 @@ export async function GET(req: NextRequest) {
       unsubUrl, unsubLabel: 'Unsubscribe', links: generalLinks,
     })
     const ok = await sendEmail({
-      to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d),
+      to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d), text: buildWeeklyDigestText(d),
       headers: { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
     })
     if (ok) {

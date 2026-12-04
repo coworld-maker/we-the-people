@@ -1,19 +1,22 @@
 /**
  * Data for the weekly digest (lib/digest/template.ts). The shared part is
- * loaded once per send; the personal part (delegation votes, followed bills)
- * per recipient from data loaded in bulk.
+ * loaded once per send; the personal part (each member's votes) is cut from
+ * data loaded in bulk. All wording goes through lib/digest/plainLanguage.ts.
  */
 import prisma from '@/lib/prisma'
 import { ON_THE_BILL } from '@/lib/data/voteKinds'
-import { pickLatestVotes, formatBillCode, passageAction, type VoteRow } from '@/lib/data/repVotes'
+import { pickLatestVotes, formatBillCode, type VoteRow } from '@/lib/data/repVotes'
 import { billPath } from '@/lib/data/billSlug'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
-import { congressForDate, statusRank, billStatusLabel } from '@/lib/bill-status'
+import { congressForDate, statusRank } from '@/lib/bill-status'
+import { abbrToName } from '@/lib/utils/state-codes'
 import type { DelegationMember } from '@/lib/data/delegation'
 import { MIN_PUBLIC_TALLY, plainSummary, clip, type DigestMovedBill, type DigestQuestion, type DigestMember, type DigestCloseVote } from '@/lib/digest/template'
+import { plainTitle, plainReference, plainAction, plainRole, plainStage, firstSentence } from '@/lib/digest/plainLanguage'
 
 export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.democracyunlocked.com'
 const DAY = 24 * 3600_000
+const VOTES_SHOWN = 5
 
 export const fmtDay = (d: Date | null) => d
   ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : null
@@ -24,15 +27,18 @@ const billSelect = {
 } as const
 type BillLite = { id: string; congress: string; billType: string; billNumber: string; title: string; shortTitle: string | null; status: string; latestActionText: string | null; latestActionDate: Date | null }
 
-export function toMoved(b: BillLite, coverage: DigestMovedBill['coverage'] = null): DigestMovedBill {
+/** First sentence of the official CRS summary, or null. */
+const explainFrom = (summary: string | null | undefined) =>
+  summary && summary.trim().length > 40 ? firstSentence(plainSummary(summary, 600)) : null
+
+export function toMoved(b: BillLite): DigestMovedBill {
   return {
     code: formatBillCode(b.billType, b.billNumber),
-    title: clip(b.shortTitle || b.title),
-    stage: billStatusLabel(b.status).label,
+    title: plainTitle(b.title, b.shortTitle),
+    stage: plainStage(b.status),
     action: b.latestActionText,
     date: fmtDay(b.latestActionDate),
     url: `${BASE_URL}${billPath(b)}`,
-    coverage,
   }
 }
 
@@ -45,7 +51,7 @@ export interface WeekContext {
   numbers: { billsMoved: number; rollCalls: number; enacted: number }
   closest: DigestCloseVote[]
   question: DigestQuestion | null
-  membersFor: (members: DelegationMember[], district: string | null, state: string) => DigestMember[]
+  membersFor: (members: DelegationMember[], state: string, district: string | null) => DigestMember[]
 }
 
 /** Everything that is the same for every recipient this week, plus a bulk vote lookup. */
@@ -78,122 +84,119 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
     }),
   ])
 
-  // Whole-chamber Yea/Nay per roll call.
-  const tallies = new Map<string, { yea: number; nay: number }>()
+  // Whole-chamber Yes/No per roll call, and which bill/question it was.
+  const tallies = new Map<string, { yes: number; no: number }>()
   const rollInfo = new Map<string, { billId: string; question: string | null; chamber: string | null }>()
   for (const g of rollGroups) {
     const k = rollKey(g)
     rollInfo.set(k, { billId: g.billId, question: g.question, chamber: g.chamber })
-    const t = tallies.get(k) ?? { yea: 0, nay: 0 }
+    const t = tallies.get(k) ?? { yes: 0, no: 0 }
     const p = String(g.position).toLowerCase()
-    if (p === 'yea' || p === 'yes' || p === 'aye') t.yea += g._count._all
-    else if (p === 'nay' || p === 'no') t.nay += g._count._all
+    if (p === 'yea' || p === 'yes' || p === 'aye') t.yes += g._count._all
+    else if (p === 'nay' || p === 'no') t.no += g._count._all
     tallies.set(k, t)
   }
 
-  // Furthest along first, then most recent (the question is picked from these).
-  const ranked = [...candidates].sort((a, b) =>
-    statusRank(b.status) - statusRank(a.status) ||
-    (b.latestActionDate?.getTime() ?? 0) - (a.latestActionDate?.getTime() ?? 0))
-
-  // Closest passage votes: smallest Yea–Nay margin, one per bill, top 4.
-  // Ignore near-empty tallies (voice-vote artefacts, partial imports).
-  const close = Array.from(tallies.entries())
-    .filter(([, t]) => t.yea + t.nay >= 50)
-    .map(([k, t]) => ({ k, ...t, ...rollInfo.get(k)! }))
-    .sort((a, b) => Math.abs(a.yea - a.nay) - Math.abs(b.yea - b.nay))
+  // Closest passage votes: smallest Yes–No margin, one per bill, top 3.
+  // Ignore near-empty tallies (partial imports).
   const seen = new Set<string>()
-  const closeTop = close.filter(c => !seen.has(c.billId) && seen.add(c.billId)).slice(0, 3)
-  const closeBills = closeTop.length === 0 ? [] : await prisma.bill.findMany({ where: { id: { in: closeTop.map(c => c.billId) } }, select: billSelect })
-  const closeDates = new Map<string, Date | null>()
-  if (closeTop.length) {
-    const firsts = await prisma.congressVote.findMany({
+  const closeTop = Array.from(tallies.entries())
+    .filter(([, t]) => t.yes + t.no >= 50)
+    .map(([k, t]) => ({ k, ...t, ...rollInfo.get(k)! }))
+    .sort((a, b) => Math.abs(a.yes - a.no) - Math.abs(b.yes - b.no))
+    .filter(c => !seen.has(c.billId) && seen.add(c.billId))
+    .slice(0, 3)
+
+  // Bill details (title, type, CRS summary) for every bill the email mentions.
+  const rows = voteRows as (VoteRow & { bill: (VoteRow['bill'] & { congress: string }) | null })[]
+  const byMember = pickLatestVotes(memberIds, rows, 50)
+  const mentioned = new Set<string>([...closeTop.map(c => c.billId), ...Object.values(byMember).flat().map(v => v.billId)])
+  const details = mentioned.size === 0 ? [] : await prisma.bill.findMany({
+    where: { id: { in: Array.from(mentioned) } },
+    select: { ...billSelect, summary: true },
+  })
+  const bill = new Map(details.map(b => [b.id, b]))
+
+  const [news, closeDatesRows] = await Promise.all([
+    closeTop.length === 0 ? Promise.resolve([]) : prisma.billNewsArticle.findMany({
+      where: { billId: { in: closeTop.map(c => c.billId) }, publishedAt: { gte: new Date(now.getTime() - 14 * DAY) } },
+      orderBy: { publishedAt: 'desc' },
+      select: { billId: true, title: true, source: true, url: true },
+    }),
+    closeTop.length === 0 ? Promise.resolve([]) : prisma.congressVote.findMany({
       where: { OR: closeTop.map(c => { const [chamber, congress, session, rollNumber] = c.k.split('|'); return { chamber, congress, session: Number(session), rollNumber: Number(rollNumber) } }) },
       distinct: ['chamber', 'congress', 'session', 'rollNumber'],
       select: { chamber: true, congress: true, session: true, rollNumber: true, votedAt: true },
-    })
-    for (const f of firsts) closeDates.set(rollKey(f), f.votedAt)
-  }
-  const news = closeTop.length === 0 ? [] : await prisma.billNewsArticle.findMany({
-    where: { billId: { in: closeTop.map(c => c.billId) }, publishedAt: { gte: new Date(now.getTime() - 14 * DAY) } },
-    orderBy: { publishedAt: 'desc' },
-    select: { billId: true, title: true, source: true, url: true },
-  })
-  const coverageFor = (id: string) => {
-    const n = news.find(a => a.billId === id)
-    return n ? { title: clip(n.title, 120), source: n.source, url: n.url } : null
-  }
+    }),
+  ])
+  const closeDates = new Map(closeDatesRows.map(f => [rollKey(f), f.votedAt]))
+
   const closest: DigestCloseVote[] = closeTop.flatMap(c => {
-    const b = closeBills.find(x => x.id === c.billId)
+    const b = bill.get(c.billId)
     if (!b) return []
+    const n = news.find(a => a.billId === b.id)
     return [{
       code: formatBillCode(b.billType, b.billNumber),
-      title: clip(b.shortTitle || b.title),
+      title: plainTitle(b.title, b.shortTitle),
+      phrase: plainReference(b.title, b.shortTitle, b.billType),
+      explain: explainFrom(b.summary),
       url: `${BASE_URL}${billPath(b)}`,
       chamber: c.chamber ?? '',
-      what: passageAction(c.question),
+      action: plainAction(c.question),
       date: fmtDay(closeDates.get(c.k) ?? null),
-      yea: c.yea, nay: c.nay,
-      coverage: coverageFor(b.id),
+      yes: c.yes, no: c.no,
+      coverage: n ? { title: clip(n.title, 120), source: n.source, url: n.url } : null,
     }]
   })
 
   // The question: the furthest-along bill this week with an official CRS summary.
+  const ranked = [...candidates].sort((a, b) =>
+    statusRank(b.status) - statusRank(a.status) ||
+    (b.latestActionDate?.getTime() ?? 0) - (a.latestActionDate?.getTime() ?? 0))
   const q = ranked.find(b => b.summary && b.summary.trim().length > 40)
   let question: DigestQuestion | null = null
   if (q) {
     const agg = await prisma.billVoteAggregate.findUnique({ where: { billId: q.id }, select: { yesCount: true, noCount: true, totalVotes: true } })
     question = {
       code: formatBillCode(q.billType, q.billNumber),
-      title: clip(q.shortTitle || q.title),
+      phrase: plainReference(q.title, q.shortTitle, q.billType),
       summary: plainSummary(q.summary!),
       url: `${BASE_URL}${billPath(q)}#vote`,
       tally: agg && agg.totalVotes >= MIN_PUBLIC_TALLY ? { yes: agg.yesCount, no: agg.noCount } : null,
     }
   }
 
-  const rows = voteRows as (VoteRow & { bill: (VoteRow['bill'] & { congress: string }) | null })[]
-  const byMember = pickLatestVotes(memberIds, rows, 50)
-  const billKey = new Map(rows.filter(r => r.bill).map(r => [r.billId, r.bill!]))
-
   const CHOICE: Record<string, string> = { yea: 'Yes', nay: 'No', present: 'Present', not_voting: "Didn't vote" }
-  const initials = (n: string) => n.split(/\s+/).filter(Boolean).map(w => w[0]).filter(c => /[A-Z]/.test(c)).slice(0, 2).join('')
 
-  function membersFor(members: DelegationMember[], district: string | null, state: string): DigestMember[] {
-    return members.map(m => ({
-      name: m.fullName,
-      role: m.chamber === 'Senate'
-        ? `Senator · ${m.party}`
-        : `Representative · ${district === '0' || district == null ? `${state} at-large` : `${state}-${district}`} · ${m.party}`,
-      photo: `https://unitedstates.github.io/images/congress/225x275/${m.bioguideId}.jpg`,
-      initials: initials(m.fullName),
-      // Newest first, at most 5 per member so the email stays about one scroll.
-      moreVotes: Math.max(0, (byMember[m.bioguideId] ?? []).length - 5),
-      recordUrl: `${BASE_URL}/scorecards/${m.bioguideId}`,
-      votes: (byMember[m.bioguideId] ?? []).slice(0, 5).map(v => {
-        const key = billKey.get(v.billId)
-        return {
-          choice: (v.position && CHOICE[v.position]) || 'Not recorded',
-          what: passageAction(v.question),
-          code: v.code,
-          title: v.title,
-          url: key ? `${BASE_URL}${billPath(key)}` : `${BASE_URL}/bills/${v.billId}`,
-          date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,
-          sourceUrl: v.sourceUrl,
-        }
-      }),
-    }))
+  function membersFor(members: DelegationMember[], state: string, district: string | null): DigestMember[] {
+    const stateName = abbrToName(state) ?? state
+    return members.map(m => {
+      const all = byMember[m.bioguideId] ?? []
+      return {
+        name: m.fullName,
+        role: plainRole(m.chamber, m.party, stateName, m.chamber === 'House' ? district : null),
+        photo: `${BASE_URL}/api/rep-photo/${m.bioguideId}`,
+        moreVotes: Math.max(0, all.length - VOTES_SHOWN),
+        recordUrl: `${BASE_URL}/scorecards/${m.bioguideId}`,
+        votes: all.slice(0, VOTES_SHOWN).map(v => {
+          const b = bill.get(v.billId)
+          return {
+            choice: (v.position && CHOICE[v.position]) || 'Not recorded',
+            action: plainAction(v.question),
+            title: b ? plainTitle(b.title, b.shortTitle) : v.title,
+            explain: b ? explainFrom(b.summary) : null,
+            code: v.code,
+            url: b ? `${BASE_URL}${billPath(b)}` : `${BASE_URL}/bills/${v.billId}`,
+            date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,
+            sourceUrl: v.sourceUrl,
+          }
+        }),
+      }
+    })
   }
 
-  // The Monday the email goes out (or today if already Monday).
   const weekOf = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-
-  return {
-    since, weekOf,
-    numbers: { billsMoved, rollCalls: tallies.size, enacted },
-    closest, question,
-    membersFor,
-  }
+  return { since, weekOf, numbers: { billsMoved, rollCalls: tallies.size, enacted }, closest, question, membersFor }
 }
 
 export async function followedMovedBills(billIds: string[]): Promise<Map<string, BillLite>> {

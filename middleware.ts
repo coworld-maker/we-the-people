@@ -58,6 +58,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/cron/new-delegation',   // one-off new-Congress email (CRON_SECRET; dry run unless ?send=1)
   '/api/landing/reps-by-zip',   // public zip->reps lookup for the landing hero
   '/api/landing/district-by-address', // public street address->district (Census geocoder) for ambiguous ZIPs; address never stored/logged
+  '/api/rep-photo/(.*)',        // member portraits for emails (public-domain images; initials fallback)
   '/api/digest/(.*)',           // digest subscribe (rate-limited, double opt-in), confirm, unsubscribe (token)
   '/api/landing/rep-votes',     // public: each shown rep's latest passage votes (public roll-call facts)
   '/api/alignment',            // alignment API

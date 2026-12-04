@@ -22,6 +22,8 @@ export interface EmailPayload {
   to: string | string[]
   subject: string
   html: string
+  /** Plain-text alternative, sent alongside the HTML. */
+  text?: string
   replyTo?: string
   /** Extra headers, e.g. List-Unsubscribe for one-click unsubscribe in Gmail/Apple Mail. */
   headers?: Record<string, string>
@@ -46,6 +48,7 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
         to: Array.isArray(payload.to) ? payload.to : [payload.to],
         subject: payload.subject,
         html: payload.html,
+        ...(payload.text ? { text: payload.text } : {}),
         reply_to: payload.replyTo,
         ...(payload.headers ? { headers: payload.headers } : {}),
       }),
