@@ -103,16 +103,9 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
       </div>
 
       {/* Quick stats — only once there is a real local base. Below that,
-          "1 citizen / 0 votes" reads as an abandoned page; invite instead. */}
-      {stats.citizenCount < MIN_CITIZENS_FOR_STATS ? (
-        <div className="card p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-[--text-secondary]">
-            Democracy Unlocked is just getting started in {stateName}. Vote on a bill to help
-            show what people here think.
-          </p>
-          <Link href="/bills" className="btn-primary text-sm shrink-0 text-center">Browse bills</Link>
-        </div>
-      ) : (
+          "1 citizen / 0 votes" reads as an abandoned page. The empty-activity card below
+          already invites people in. */}
+      {stats.citizenCount >= MIN_CITIZENS_FOR_STATS && (
       <div className="grid grid-cols-3 gap-4 mb-8">
         {[
           { icon: Users, label: 'Citizens', value: stats.citizenCount, accent: 'text-[--accent]' },
