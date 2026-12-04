@@ -49,7 +49,7 @@ export default async function NewsTeaser() {
               <ExternalLink className="w-3 h-3 mt-1 shrink-0 opacity-50" />
             </a>
             {a.bill && (
-              <Link href={`/bills/${a.bill.id}`}
+              <Link href={a.bill.href}
                 className="mt-1 inline-block text-[11px] font-semibold text-[--text-muted] hover:text-[--accent] transition-colors">
                 {a.bill.code} →
               </Link>

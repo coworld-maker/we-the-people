@@ -29,6 +29,18 @@ export function billPath(bill: BillKey): string {
   return `/bills/${billSlug(bill)}`
 }
 
+/**
+ * Link for a bill row that may or may not carry its key fields: the readable
+ * slug when it does, else the id (which the bill page redirects to the slug).
+ */
+// The key fields are required (nullable) so a query that forgot to select them
+// fails to compile instead of quietly producing the redirecting id link.
+export function billHref(b: { id: string; congress: string | null; billType: string | null; billNumber: string | null }): string {
+  return b.congress && b.billType && b.billNumber
+    ? billPath({ congress: b.congress, billType: b.billType, billNumber: b.billNumber })
+    : `/bills/${b.id}`
+}
+
 /** The bill a slug names, or null when the text isn't a bill slug (e.g. an old cuid). */
 export function parseBillSlug(text: string): BillKey | null {
   const m = SLUG_RE.exec(text)

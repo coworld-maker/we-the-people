@@ -108,7 +108,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
     .slice(0, 3)
 
   // Bill details (title, type, CRS summary) for every bill the email mentions.
-  const rows = voteRows as (VoteRow & { bill: (VoteRow['bill'] & { congress: string }) | null })[]
+  const rows: VoteRow[] = voteRows
   const byMember = pickLatestVotes(memberIds, rows, 50)
   const mentioned = new Set<string>([...closeTop.map(c => c.billId), ...Object.values(byMember).flat().map(v => v.billId)])
   const details = mentioned.size === 0 ? [] : await prisma.bill.findMany({
@@ -186,7 +186,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
             title: b ? plainTitle(b.title, b.shortTitle) : v.title,
             explain: b ? explainFrom(b.summary) : null,
             code: v.code,
-            url: b ? `${BASE_URL}${billPath(b)}` : `${BASE_URL}/bills/${v.billId}`,
+            url: `${BASE_URL}${v.href}`,
             date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,
             sourceUrl: v.sourceUrl,
           }

@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react'
 
 export interface MoneyStripData {
   billId: string
+  /** Readable bill page path. */
+  href: string
   code: string        // "H.R. 6644"
   title: string
   firmCount: number
@@ -61,7 +63,7 @@ export default function MoneyStrip({ data }: { data: MoneyStripData | null }) {
           </div>
 
           <Link
-            href={`/bills/${data.billId}`}
+            href={data.href}
             className="inline-flex items-center gap-2 shrink-0 px-5 py-3 rounded-[--radius] bg-[--accent] text-white font-semibold hover:bg-[--accent-hover] transition-colors"
           >
             View lobbying filings <ArrowRight className="w-4 h-4" />

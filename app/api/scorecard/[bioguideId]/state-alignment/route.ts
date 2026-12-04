@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { ON_THE_BILL, latestPerMemberBill } from '@/lib/data/voteKinds'
+import { billHref } from '@/lib/data/billSlug'
 
 interface BillAlignment {
   billId: string
+  href: string
   billType: string
   billNumber: string
   billTitle: string
@@ -79,7 +81,7 @@ export async function GET(
   // Bill metadata for the details list
   const bills = await prisma.bill.findMany({
     where: { id: { in: billIds } },
-    select: { id: true, billType: true, billNumber: true, title: true, shortTitle: true },
+    select: { id: true, congress: true, billType: true, billNumber: true, title: true, shortTitle: true },
   })
   const billMap = new Map(bills.map(b => [b.id, b]))
 
@@ -110,6 +112,7 @@ export async function GET(
 
     details.push({
       billId: bill.id,
+      href: billHref(bill),
       billType: bill.billType,
       billNumber: bill.billNumber,
       billTitle: bill.shortTitle || bill.title,

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Bell, X } from 'lucide-react'
 import Link from 'next/link'
+import { billHref } from '@/lib/data/billSlug'
 
 interface Notification {
   id: string
@@ -11,7 +12,7 @@ interface Notification {
   message: string
   read: boolean
   createdAt: string
-  bill?: { id: string; shortTitle: string | null; title: string } | null
+  bill?: { id: string; congress: string; billType: string; billNumber: string; shortTitle: string | null; title: string } | null
 }
 
 function timeAgo(d: string) {
@@ -103,7 +104,7 @@ export default function NotificationBell() {
                   <div key={n.id} className={`px-4 py-3 ${!n.read ? 'bg-[--accent]/5' : ''}`}>
                     {n.bill ? (
                       <Link
-                        href={`/bills/${n.bill.id}`}
+                        href={billHref(n.bill)}
                         onClick={() => setOpen(false)}
                         className="block hover:bg-[--surface-secondary] -mx-4 px-4 py-1 transition-colors"
                       >

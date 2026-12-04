@@ -2,6 +2,7 @@
  * Pure helpers for the landing hero's "latest votes on bills" list
  * (GET /api/landing/rep-votes). No DB access here — unit-tested directly.
  */
+import { billHref } from '@/lib/data/billSlug'
 import { latestPerMemberBill, normalizeMemberPosition, type MemberPosition } from '@/lib/data/voteKinds'
 
 export const BIOGUIDE_ID = /^[A-Z]\d{6}$/
@@ -63,11 +64,13 @@ export interface VoteRow {
   congress: string | null
   session: number | null
   question: string | null
-  bill: { billType: string; billNumber: string; title: string | null; shortTitle: string | null } | null
+  bill: { congress: string; billType: string; billNumber: string; title: string | null; shortTitle: string | null } | null
 }
 
 export interface RepVote {
   billId: string
+  /** Readable bill page path, e.g. /bills/119-hr-5304. */
+  href: string
   code: string
   title: string
   position: MemberPosition | null
@@ -90,6 +93,7 @@ export function pickLatestVotes(ids: string[], rows: VoteRow[], limit = VOTES_PE
     if (list.length >= limit) continue
     list.push({
       billId: r.billId,
+      href: r.bill ? billHref({ id: r.billId, ...r.bill }) : `/bills/${r.billId}`,
       code: r.bill ? formatBillCode(r.bill.billType, r.bill.billNumber) : '',
       title: r.bill?.shortTitle || r.bill?.title || '',
       position: normalizeMemberPosition(r.position),

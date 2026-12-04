@@ -1,8 +1,12 @@
 import Link from 'next/link'
 import { TrendingUp, ArrowRight, Zap } from 'lucide-react'
+import { billHref } from '@/lib/data/billSlug'
 
 interface ActiveBill {
   id: string
+  congress: string
+  billType: string
+  billNumber: string
   title: string
   shortTitle: string | null
   status: string
@@ -60,7 +64,7 @@ export default function MovingThisWeek({ bills }: Props) {
           return (
             <Link
               key={bill.id}
-              href={`/bills/${bill.id}`}
+              href={billHref(bill)}
               className="flex items-start gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors group"
             >
               <Zap className="w-3.5 h-3.5 text-amber-500 mt-0.5 shrink-0" />

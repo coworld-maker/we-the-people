@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Sparkles, ChevronRight, ArrowRight, RefreshCw, Plus, X, MapPin } from 'lucide-react'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
+import { billHref } from '@/lib/data/billSlug'
 
 // ── Interest config ──────────────────────────────────────────────────────────
 
@@ -34,6 +35,7 @@ const STORAGE_KEY = 'user_interests'
 
 interface Bill {
   id: string
+  congress: string
   title: string
   shortTitle: string | null
   billType: string
@@ -288,7 +290,7 @@ function BillsList({
             const cls = STATUS_CLS[bill.status] || STATUS_CLS.introduced
             const stateImpact = getStateImpact(bill.stateImpacts, userState)
             return (
-              <Link key={bill.id} href={`/bills/${bill.id}`}
+              <Link key={bill.id} href={billHref(bill)}
                 className="group flex items-center gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors"
               >
                 <div className="flex-1 min-w-0">

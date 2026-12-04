@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma'
 import { ON_THE_BILL, agrees, normalizeMemberPosition } from '@/lib/data/voteKinds'
 import { communityVotesItem, communityCommentsItem } from '@/lib/data/activityFeed'
 import { formatBillCode } from '@/lib/data/repVotes'
+import { billHref } from '@/lib/data/billSlug'
 
 // ── LEVELS ──
 const LEVELS = [
@@ -230,7 +231,7 @@ export class GamificationService {
   ) {
     const me = opts?.userId
     const othersOnly = me ? { userId: { not: me } } : {}
-    const billCode = { select: { billType: true, billNumber: true } }
+    const billCode = { select: { congress: true, billType: true, billNumber: true } }
 
     const [myVotes, myComments, voteTotals, commentTotals] = await Promise.all([
       me
@@ -251,7 +252,7 @@ export class GamificationService {
 
     const totalBillIds = [...new Set([...voteTotals, ...commentTotals].map(g => g.billId))]
     const totalBills = totalBillIds.length
-      ? await prisma.bill.findMany({ where: { id: { in: totalBillIds } }, select: { id: true, billType: true, billNumber: true } })
+      ? await prisma.bill.findMany({ where: { id: { in: totalBillIds } }, select: { id: true, congress: true, billType: true, billNumber: true } })
       : []
     const codeFor = (id: string) => {
       const b = totalBills.find(x => x.id === id)
@@ -260,8 +261,9 @@ export class GamificationService {
 
     const feed: Array<{
       id: string; type: string; emoji: string; text: string
-      billId: string; date: string; user: string
+      billId: string; href: string; date: string; user: string
     }> = []
+    const hrefFor = (id: string) => { const b = totalBills.find(x => x.id === id); return b ? billHref(b) : `/bills/${id}` }
 
     for (const v of myVotes) {
       feed.push({
@@ -270,6 +272,7 @@ export class GamificationService {
         emoji: v.position === 'yes' ? '✅' : v.position === 'no' ? '❌' : '⏭️',
         text: `voted ${v.position} on ${formatBillCode(v.bill?.billType, v.bill?.billNumber)}`,
         billId: v.billId,
+        href: billHref({ id: v.billId, ...v.bill }),
         date: v.createdAt.toISOString(),
         user: 'You',
       })
@@ -282,6 +285,7 @@ export class GamificationService {
         emoji: '💬',
         text: `commented on ${formatBillCode(c.bill?.billType, c.bill?.billNumber)}`,
         billId: c.billId,
+        href: billHref({ id: c.billId, ...c.bill }),
         date: c.createdAt.toISOString(),
         user: 'You',
       })
@@ -295,6 +299,7 @@ export class GamificationService {
         emoji: '🗳️',
         ...communityVotesItem(g._count._all, codeFor(g.billId)),
         billId: g.billId,
+        href: hrefFor(g.billId),
         date: g._max.createdAt.toISOString(),
       })
     }
@@ -307,6 +312,7 @@ export class GamificationService {
         emoji: '💬',
         ...communityCommentsItem(g._count._all, codeFor(g.billId)),
         billId: g.billId,
+        href: hrefFor(g.billId),
         date: g._max.createdAt.toISOString(),
       })
     }
@@ -322,6 +328,7 @@ export class GamificationService {
           // Stored lowercase: 'yea' === 'Yea' was false, so every item said "voted NO".
           text: `${m.repName} voted ${normalizeMemberPosition(m.position) === 'yea' ? 'YES' : 'NO'} on ${formatBillCode(m.billType, m.billNumber)} — opposite of you`,
           billId: m.billId,
+          href: m.href,
           date: m.createdAt.toISOString(),
           user: 'Your rep',
         })
@@ -359,7 +366,7 @@ export class GamificationService {
     opts: { since?: Date; take?: number } = {}
   ): Promise<Array<{
     id: string; billId: string; position: string; createdAt: Date
-    billType?: string; billNumber?: string; repName: string
+    billType?: string; billNumber?: string; href: string; repName: string
   }>> {
     const [userVotes, stateReps] = await Promise.all([
       prisma.vote.findMany({
@@ -383,7 +390,7 @@ export class GamificationService {
         ...ON_THE_BILL, // a cloture or recommit vote isn't a stance on the bill
         ...(opts.since ? { createdAt: { gte: opts.since } } : {}),
       },
-      include: { bill: { select: { id: true, billType: true, billNumber: true } } },
+      include: { bill: { select: { id: true, congress: true, billType: true, billNumber: true } } },
       orderBy: { createdAt: 'desc' },
       ...(opts.take ? { take: opts.take } : {}),
     })
@@ -393,7 +400,7 @@ export class GamificationService {
 
     const results: Array<{
       id: string; billId: string; position: string; createdAt: Date
-      billType?: string; billNumber?: string; repName: string
+      billType?: string; billNumber?: string; href: string; repName: string
     }> = []
     const seenBills = new Set<string>()
 
@@ -414,6 +421,7 @@ export class GamificationService {
         createdAt: cv.createdAt,
         billType: cv.bill?.billType,
         billNumber: cv.bill?.billNumber,
+        href: billHref(cv.bill ?? { id: cv.billId }),
         repName,
       })
     }

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import StateAlignmentCard from './StateAlignmentCard'
 import RepAvatar from '@/components/ui/RepAvatar'
-import { billPath } from '@/lib/data/billSlug'
+import { billPath, billHref } from '@/lib/data/billSlug'
 import { isExpired, EXPIRED_CLS } from '@/lib/bill-status'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -394,7 +394,7 @@ export default function ScorecardDetailPage() {
               ) : (
                 <div className="divide-y divide-[--border]">
                   {(showAllVotes ? data.votingRecords : data.votingRecords.slice(0, 10)).map((v, i) => (
-                    <Link key={i} href={`/bills/${v.bill?.id}`}
+                    <Link key={i} href={v.bill ? billHref(v.bill) : '/bills'}
                       className="group flex items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                     >
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${

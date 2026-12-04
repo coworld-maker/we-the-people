@@ -3,7 +3,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { ON_THE_BILL } from '@/lib/data/voteKinds'
-import { parseIds, pickLatestVotes, type VoteRow } from '@/lib/data/repVotes'
+import { parseIds, pickLatestVotes } from '@/lib/data/repVotes'
 
 // Enough history per member to still have 3 distinct bills after dropping
 // repeat passage roll calls on the same bill.
@@ -24,10 +24,10 @@ export async function GET(req: Request) {
         select: {
           bioguideId: true, billId: true, position: true, votedAt: true, chamber: true,
           rollNumber: true, congress: true, session: true, question: true,
-          bill: { select: { billType: true, billNumber: true, title: true, shortTitle: true } },
+          bill: { select: { congress: true, billType: true, billNumber: true, title: true, shortTitle: true } },
         },
       })))
-    const votes = pickLatestVotes(ids, perMember.flat() as VoteRow[])
+    const votes = pickLatestVotes(ids, perMember.flat())
     return NextResponse.json({ votes }, {
       headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' },
     })

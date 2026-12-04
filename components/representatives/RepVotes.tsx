@@ -34,12 +34,14 @@ export function useRepVotes(bioguideIds: string[]): VotesState | null {
   return state
 }
 
-/** The bill of the most recent vote across the delegation, for a "vote on these yourself" link. */
-export function mostRecentBillId(state: VotesState | null): string | null {
+/** Page of the bill of the most recent vote across the delegation, for a "vote on these yourself" link. */
+export function mostRecentBillHref(state: VotesState | null): string | null {
   if (state?.status !== 'done') return null
   const all = Object.values(state.votes).flat()
   const dated = all.filter(v => v.votedAt).sort((a, b) => b.votedAt!.localeCompare(a.votedAt!))
-  return dated[0]?.billId ?? all[0]?.billId ?? null
+  // `?? billId`: a response cached before `href` existed has none.
+  const pick = dated[0] ?? all[0]
+  return pick ? (pick.href ?? `/bills/${pick.billId}`) : null
 }
 
 const fmtDate = (iso: string | null) => iso
@@ -72,7 +74,7 @@ export function RepVoteList({ state, bioguideId, fullName, tone }: {
         return (
           <li key={v.billId} className="py-2 text-sm">
             <p className={`text-xs font-semibold ${t.strong}`}>{voteSentence(v.position, v.question)}</p>
-            <Link href={`/bills/${v.billId}`} className={`block min-h-[44px] py-1 ${t.muted} ${t.hover}`}>
+            <Link href={v.href ?? `/bills/${v.billId}`} className={`block min-h-[44px] py-1 ${t.muted} ${t.hover}`}>
               <span className={`font-mono text-xs ${t.strong}`}>{v.code}</span>
               {v.title && <span className="block line-clamp-2">{v.title}</span>}
             </Link>

@@ -49,7 +49,7 @@ export async function GET(
       ? prisma.bill.findMany({
           where: { id: { in: billIds } },
           select: {
-            id: true, title: true, shortTitle: true, billType: true,
+            id: true, congress: true, title: true, shortTitle: true, billType: true,
             billNumber: true, policyArea: true, status: true,
             introducedDate: true, latestActionText: true,
           },

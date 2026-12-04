@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 interface BillAlignment {
   billId: string
+  href: string
   billType: string
   billNumber: string
   billTitle: string
@@ -113,7 +114,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
                 : 'text-[--text-muted] bg-[--surface-secondary]'
 
               return (
-                <Link key={d.billId} href={`/bills/${d.billId}`}
+                <Link key={d.billId} href={d.href}
                   className="group flex items-center gap-3 px-5 py-3 hover:bg-[--surface-secondary] transition-colors"
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${iconColor}`}>

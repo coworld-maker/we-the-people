@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     orderBy: [{ latestActionDate: 'desc' }],
     take: limit,
     select: {
-      id: true, title: true, shortTitle: true,
+      id: true, congress: true, title: true, shortTitle: true,
       billType: true, billNumber: true, status: true, policyArea: true,
       introducedDate: true, stateImpacts: true,
       _count: { select: { votes: true, discussions: true } },

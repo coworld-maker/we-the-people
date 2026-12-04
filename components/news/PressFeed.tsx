@@ -14,7 +14,7 @@ type Lean = 'left' | 'center' | 'right'
 interface Article {
   title: string; url: string; source: string; lean: Lean | 'unknown'
   publishedAt: string
-  bill: { id: string; code: string; title: string } | null
+  bill: { id: string; href: string; code: string; title: string } | null
 }
 
 const LEAN_BADGE: Record<string, { label: string; cls: string }> = {
@@ -102,7 +102,7 @@ export default function PressFeed({ articles }: { articles: Article[] }) {
                   <ExternalLink className="w-3 h-3 mt-1 shrink-0 opacity-50" />
                 </a>
                 {a.bill && (
-                  <Link href={`/bills/${a.bill.id}`}
+                  <Link href={a.bill.href}
                     className="mt-1.5 inline-flex items-center gap-1 text-xs text-[--text-muted] hover:text-[--accent] transition-colors">
                     <FileText className="w-3 h-3" />
                     <span className="font-semibold">{a.bill.code}</span>

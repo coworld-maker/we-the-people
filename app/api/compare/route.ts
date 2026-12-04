@@ -5,6 +5,7 @@ import { UserService } from '@/lib/services/userService'
 import { ON_THE_BILL, latestPerMemberBill } from '@/lib/data/voteKinds'
 
 import { ABBR_TO_NAME as ABBR_TO_STATE } from '@/lib/utils/state-codes'
+import { billHref } from '@/lib/data/billSlug'
 
 function normalizeRepPosition(pos: string): 'yea' | 'nay' | 'present' | 'not_voting' {
   const p = pos.toLowerCase()
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
     orderBy: { votedAt: 'desc' },
     take: repBioguideIds.length * 12,
     include: {
-      bill: { select: { id: true, title: true, shortTitle: true, billType: true, billNumber: true } },
+      bill: { select: { id: true, congress: true, title: true, shortTitle: true, billType: true, billNumber: true } },
     },
   })
   const recentByRep = new Map<string, typeof recentVotes>()
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest) {
       comparisons: comparisons.sort((a, b) => (b.votedAt ?? '').localeCompare(a.votedAt ?? '')),
       recentVotes: (recentByRep.get(rep.bioguideId) ?? []).map(rv => ({
         billId: rv.billId,
+        href: billHref(rv.bill),
         billType: rv.bill.billType,
         billNumber: rv.bill.billNumber,
         billTitle: rv.bill.shortTitle || rv.bill.title,

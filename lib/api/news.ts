@@ -322,6 +322,7 @@ export async function fetchBillNewsFromProviders(
 
 // ── DB reads (what page renders use) ─────────────────────────────────────────
 import prisma from '@/lib/prisma'
+import { billHref } from '@/lib/data/billSlug'
 
 interface StoredArticle {
   title: string; url: string; source: string; lean: Lean
@@ -347,7 +348,7 @@ export async function getStoredNewsForBill(billId: string, limit = 6): Promise<S
 }
 
 export interface FeedArticle extends StoredArticle {
-  bill: { id: string; code: string; title: string } | null
+  bill: { id: string; href: string; code: string; title: string } | null
 }
 
 /** Most recent coverage across all bills (used by the dedicated News page),
@@ -360,14 +361,14 @@ export async function getRecentNews(limit = 40): Promise<FeedArticle[]> {
   const billIds = Array.from(new Set(rows.map((r: any) => r.billId).filter(Boolean)))
   const bills = await prisma.bill.findMany({
     where: { id: { in: billIds as string[] } },
-    select: { id: true, billType: true, billNumber: true, shortTitle: true, title: true },
+    select: { id: true, congress: true, billType: true, billNumber: true, shortTitle: true, title: true },
   })
   const byId = new Map(bills.map(b => [b.id, b]))
   return rows.map((r: any): FeedArticle => {
     const b = byId.get(r.billId)
     return {
       ...rowToArticle(r),
-      bill: b ? { id: b.id, code: `${b.billType} ${b.billNumber}`, title: b.shortTitle || b.title } : null,
+      bill: b ? { id: b.id, href: billHref(b), code: `${b.billType} ${b.billNumber}`, title: b.shortTitle || b.title } : null,
     }
   })
 }

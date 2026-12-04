@@ -6,7 +6,7 @@ import DigestSignup from '@/components/digest/DigestSignup'
 import RepAvatar from '@/components/ui/RepAvatar'
 import KeyLock, { LockGlyph } from '@/components/landing/KeyLock'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { useRepVotes, mostRecentBillId as latestBillId, RepVoteList } from '@/components/representatives/RepVotes'
+import { useRepVotes, mostRecentBillHref, RepVoteList } from '@/components/representatives/RepVotes'
 
 interface RepLite { fullName: string; party: string; bioguideId: string; district?: string }
 interface ZipOption { state: string; district: string; senators: RepLite[]; house: RepLite | null }
@@ -216,8 +216,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
   // so re-renders don't refetch; a changed delegation aborts the old request.
   // Deliberately not announced: the delegation announcement already fires.
   const votesState = useRepVotes(reps.map(r => r.bioguideId))
-  const mostRecentBillId = latestBillId(votesState)
-  const billCtaHref = (billId: string) => `/bills/${billId}`
+  const latestBillHref = mostRecentBillHref(votesState)
 
   // Identify the results block on screen, so its announcement can wait for it.
   const resultZip = result?.zip ?? zip
@@ -445,8 +444,8 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                 )
               })}
               </div>
-              {mostRecentBillId && (
-                <Link href={billCtaHref(mostRecentBillId)}
+              {latestBillHref && (
+                <Link href={latestBillHref}
                   className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[#E8B33C] hover:underline">
                   Vote on these bills yourself <ArrowRight className="w-4 h-4" />
                 </Link>

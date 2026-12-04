@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Vote, MessageSquare, Zap } from 'lucide-react'
 
-interface FeedItem { id: string; type: string; emoji: string; text: string; billId: string; date: string; user: string }
+interface FeedItem { id: string; type: string; emoji: string; text: string; billId: string; href: string; date: string; user: string }
 
 function timeAgo(d: string) {
   const s = Math.floor((Date.now() - new Date(d).getTime()) / 1000)
@@ -47,7 +47,7 @@ export default function ActivityFeed({ items }: { items: FeedItem[] }) {
             <div className="border-b border-[--border]">
               <p className="px-6 pt-3 pb-1 text-[10px] font-bold text-amber-600 uppercase tracking-wider">Your rep voted differently</p>
               {mismatchItems.map(item => (
-                <Link key={item.id} href={`/bills/${item.billId}`}
+                <Link key={item.id} href={item.href}
                   className="flex items-center gap-3 px-6 py-3 hover:bg-amber-50/50 transition-colors border-b border-[--border] last:border-0"
                 >
                   <ItemIcon type={item.type} />
@@ -59,7 +59,7 @@ export default function ActivityFeed({ items }: { items: FeedItem[] }) {
           )}
           <div className="divide-y divide-[--border]">
             {communityItems.map(item => (
-              <Link key={item.id} href={`/bills/${item.billId}`}
+              <Link key={item.id} href={item.href}
                 className="flex items-center gap-3 px-6 py-3 hover:bg-[--surface-secondary] transition-colors"
               >
                 <ItemIcon type={item.type} />

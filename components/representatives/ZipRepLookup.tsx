@@ -6,7 +6,7 @@ import { MapPin, Search, ArrowRight, Users, Loader2, AlertCircle } from 'lucide-
 import { abbrToName } from '@/lib/utils/state-codes'
 import RepAvatar from '@/components/ui/RepAvatar'
 import DigestSignup from '@/components/digest/DigestSignup'
-import { useRepVotes, mostRecentBillId, RepVoteList, type VotesState } from '@/components/representatives/RepVotes'
+import { useRepVotes, mostRecentBillHref, RepVoteList, type VotesState } from '@/components/representatives/RepVotes'
 
 interface RepResult {
   fullName: string
@@ -110,7 +110,7 @@ export default function ZipRepLookup() {
   const house = display?.house ?? null
   const hasReps = senators.length > 0 || house
   const votes = useRepVotes(hasReps ? [...senators, ...(house ? [house] : [])].map(r => r.bioguideId) : [])
-  const voteBillId = mostRecentBillId(votes)
+  const voteBillHref = mostRecentBillHref(votes)
 
   return (
     <div className="space-y-6">
@@ -206,8 +206,8 @@ export default function ZipRepLookup() {
             )}
           </div>
           <p className="text-[11px] text-[--text-muted]">Latest votes on bills · House Clerk / senate.gov</p>
-          {voteBillId && (
-            <Link href={`/bills/${voteBillId}`} className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[--accent] hover:underline">
+          {voteBillHref && (
+            <Link href={voteBillHref} className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[--accent] hover:underline">
               Vote on these bills yourself <ArrowRight className="w-4 h-4" />
             </Link>
           )}

@@ -8,6 +8,7 @@ import prisma from '@/lib/prisma'
 import Logo from '@/components/ui/Logo'
 import CookieConsent from '@/components/legal/CookieConsent'
 import PageViewTracker from '@/components/ui/PageViewTracker'
+import { billHref } from '@/lib/data/billSlug'
 
 // ── STATIC DATA ──────────────────────────────────────────────────────────────
 // One section, three steps, in the order the product is actually used — and
@@ -83,6 +84,7 @@ async function getMoneyStrip(): Promise<MoneyStripData | null> {
 
     return {
       billId: bill.id,
+      href: billHref(bill),
       code: `${BILL_TYPE_LABEL[bill.billType] ?? bill.billType} ${bill.billNumber}`,
       title: bill.shortTitle || bill.title,
       firmCount: bill.lobbyingFirmCount,

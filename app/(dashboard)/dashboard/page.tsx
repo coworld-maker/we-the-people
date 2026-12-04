@@ -24,6 +24,7 @@ import GuideBanner from '@/components/ui/GuideBanner'
 import NewsTeaser from '@/components/dashboard/NewsTeaser'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
 import { statusRank } from '@/lib/bill-status'
+import { billHref } from '@/lib/data/billSlug'
 
 // The root layout's template appends "| Democracy Unlocked".
 export const metadata = { title: 'Dashboard' }
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
       orderBy: { latestActionDate: 'desc' },
       take: 40,
       select: {
-        id: true, title: true, shortTitle: true, status: true,
+        id: true, congress: true, billType: true, billNumber: true, title: true, shortTitle: true, status: true,
         latestActionDate: true, latestActionText: true, policyArea: true,
       },
     }).then(rows => rows
@@ -68,7 +69,7 @@ export default async function DashboardPage() {
     prisma.billVoteAggregate.findFirst({
       orderBy: { totalVotes: 'desc' },
       where: { totalVotes: { gt: 0 } },
-      select: { billId: true },
+      select: { billId: true, bill: { select: { congress: true, billType: true, billNumber: true } } },
     }),
     user.state
       ? GamificationService.getRepMismatchCount(user.id, user.state)
@@ -76,9 +77,9 @@ export default async function DashboardPage() {
   ])
 
   const firstVoteHref = popularAggregate
-    ? `/bills/${popularAggregate.billId}#vote`
+    ? `${billHref({ id: popularAggregate.billId, ...popularAggregate.bill })}#vote`
     : movingBills[0]
-      ? `/bills/${movingBills[0].id}#vote`
+      ? `${billHref(movingBills[0])}#vote`
       : '/bills'
 
   const earnedBadges = profile.badges.filter(b => b.earned).length
@@ -88,7 +89,7 @@ export default async function DashboardPage() {
   const userVotes = await prisma.vote.findMany({
     where: { userId: user.id },
     include: {
-      bill: { select: { id: true, title: true, shortTitle: true, status: true, policyArea: true } },
+      bill: { select: { id: true, congress: true, billType: true, billNumber: true, title: true, shortTitle: true, status: true, policyArea: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: 10,
@@ -98,6 +99,7 @@ export default async function DashboardPage() {
     .filter(v => v.bill)
     .map(v => ({
       id: v.bill!.id,
+      href: billHref(v.bill!),
       title: v.bill!.title,
       shortTitle: v.bill!.shortTitle,
       status: v.bill!.status,

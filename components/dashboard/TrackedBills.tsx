@@ -7,6 +7,7 @@ import { BILL_STATUS_LABELS } from '@/lib/bill-status'
 
 interface TrackedBill {
   id: string
+  href: string
   title: string
   shortTitle?: string | null
   status: string
@@ -72,7 +73,7 @@ export default function TrackedBills({ bills }: { bills: TrackedBill[] }) {
               const vote = VOTE_DISPLAY[bill.position] || VOTE_DISPLAY.abstain
 
               return (
-                <Link key={bill.id} href={`/bills/${bill.id}`}
+                <Link key={bill.id} href={bill.href}
                   className="flex items-stretch hover:bg-[--surface-secondary] transition-colors group"
                 >
                   <div className={`w-1 ${borderColor} shrink-0`} />

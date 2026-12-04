@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { formatBillCode } from '@/lib/data/repVotes'
+import { billHref } from '@/lib/data/billSlug'
 
 interface Bill {
-  id: string; title: string; shortTitle?: string | null; billType: string; billNumber: string
+  id: string; congress: string; title: string; shortTitle?: string | null; billType: string; billNumber: string
   policyArea: string | null; status: string; _count?: { votes: number }
 }
 
@@ -31,7 +32,7 @@ export default function BillsForYou({ bills }: { bills: Bill[] }) {
         <>
           <div className="divide-y divide-[--border]">
             {bills.map(bill => (
-              <Link key={bill.id} href={`/bills/${bill.id}`}
+              <Link key={bill.id} href={billHref(bill)}
                 className="group flex items-center gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
               >
                 <div className="flex-1 min-w-0">

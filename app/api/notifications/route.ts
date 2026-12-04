@@ -16,7 +16,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
       take: 20,
       include: {
-        bill: { select: { id: true, shortTitle: true, title: true } },
+        bill: { select: { id: true, congress: true, billType: true, billNumber: true, shortTitle: true, title: true } },
       },
     }),
     prisma.notification.count({ where: { userId: user.id, read: false } }),

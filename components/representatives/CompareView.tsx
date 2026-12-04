@@ -21,6 +21,7 @@ interface Comparison {
 
 interface RecentVote {
   billId: string
+  href: string
   billType: string
   billNumber: string
   billTitle: string
@@ -168,7 +169,7 @@ function RepCard({ rep }: { rep: Rep }) {
                 return (
                   <Link
                     key={v.billId}
-                    href={`/bills/${v.billId}`}
+                    href={v.href}
                     className="flex items-start gap-2.5 group/vote"
                   >
                     <span className={`mt-0.5 shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${
