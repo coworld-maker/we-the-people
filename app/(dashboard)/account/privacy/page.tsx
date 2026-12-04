@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Shield, Download, Trash2, Cookie, Mail, MapPin, ChevronRight } from 'lucide-react'
 import PrivacyControlsClient from '@/components/legal/PrivacyControlsClient'
+import EmailPreferenceToggle from '@/components/legal/EmailPreferenceToggle'
 
 export const metadata = {
   title: 'Privacy Controls',
@@ -54,13 +55,8 @@ export default async function PrivacyControlsPage() {
             <h2 className="font-display text-sm font-bold text-[--text]">Email preferences</h2>
           </div>
           <div className="p-5">
-            <p className="text-xs text-[--text-secondary] mb-3">
-              To stop the weekly digest or other emails, write to us and we&apos;ll
-              turn them off for your account.
-            </p>
-            <a href="mailto:privacy@democracyunlocked.com?subject=Turn%20off%20my%20emails" className="text-xs font-semibold text-[--accent] hover:text-[--accent-hover] inline-flex items-center gap-1">
-              Turn off emails <ChevronRight className="w-3 h-3" />
-            </a>
+            {/* Self-serve: the digest's Unsubscribe link lands here. */}
+            <EmailPreferenceToggle />
           </div>
         </div>
 
