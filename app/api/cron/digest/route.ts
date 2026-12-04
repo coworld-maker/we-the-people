@@ -17,6 +17,7 @@ import { EncryptionService } from '@/lib/security/encryption'
 import { sendEmail } from '@/lib/email'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 import { rostersFor, delegationFrom, type DelegationMember } from '@/lib/data/delegation'
+import { currentDistrict } from '@/lib/data/digestSignup'
 import { abbrToName } from '@/lib/utils/state-codes'
 import { buildWeeklyDigestHtml, buildWeeklyDigestText, digestSubject, type WeeklyDigest } from '@/lib/digest/template'
 import { ordinal } from '@/lib/digest/plainLanguage'
@@ -86,8 +87,8 @@ export async function GET(req: NextRequest) {
     }),
     prisma.digestSubscriber.findMany({
       where: { confirmedAt: { not: null }, OR: [{ lastSentAt: null }, { lastSentAt: { lt: sixDaysAgo } }] },
-      select: { id: true, emailEncrypted: true, emailIv: true, emailTag: true, state: true, district: true, unsubToken: true },
-    }),
+      select: { id: true, emailEncrypted: true, emailIv: true, emailTag: true, state: true, district: true, unsubToken: true, zip: true },
+    }).then(rows => rows.map(s => ({ ...s, district: currentDistrict(s.zip, s.state, s.district) }))),
   ])
 
   const pState = (params.get('state') ?? 'GA').toUpperCase()

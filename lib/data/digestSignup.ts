@@ -45,3 +45,18 @@ export function resolveSignupPlace(zipRaw: unknown, stateRaw: unknown, districtR
   if (!want) return { error: 'That ZIP crosses a state line. Pick your district first.' }
   return { zip, state: want, district: null }
 }
+
+/**
+ * A subscriber's district under the map in force now. The stored district was
+ * picked under the map at signup; after a redistricting it can name a seat the
+ * ZIP no longer touches. Unambiguous ZIP → its one district. Ambiguous → keep
+ * the stored pick only if the ZIP still spans it, else senators only (null);
+ * we never guess a House member.
+ */
+export function currentDistrict(zip: string, state: string, stored: string | null, congress?: number): string | null {
+  const found = lookupZip(zip, congress)
+  if (!found) return stored
+  const inState = found.matches.filter(m => m.state === state)
+  if (inState.length === 1) return inState[0].district
+  return stored != null && inState.some(m => m.district === stored) ? stored : null
+}

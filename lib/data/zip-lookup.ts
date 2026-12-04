@@ -1,4 +1,6 @@
 import zipDistricts from './zip-districts.json'
+import zipDistricts120 from './zip-districts-120.json'
+import { congressForDate } from '@/lib/bill-status'
 
 /**
  * ZIP → congressional district resolution.
@@ -28,6 +30,18 @@ import zipDistricts from './zip-districts.json'
  * one" default: silently choosing is what made this a bug rather than a gap.
  */
 
+/*
+ * ── 120th Congress (from Jan 3, 2027) ───────────────────────────────────────
+ * Nine states redrew for 2026 (AL, CA, FL, LA, NC, OH, TN, TX, UT; Missouri's
+ * new map was blocked). zip-districts-120.json was built 2026-12-04 from the
+ * Census 120th Congress Block Equivalency Files (cd120.zip, Oct 7, 2026) joined
+ * to the 2020 ZCTA↔block relationship file, counting a district when the ZCTA
+ * has land in it. The same method on the 119th reproduces the Census's own
+ * 119th CD↔ZCTA relationship file exactly (24,733 of 24,733 ZIPs in unchanged
+ * states). lookupZip picks the map of the Congress sitting on the date, so the
+ * switch happens on Jan 3 with the roster, not at deploy time.
+ */
+
 export interface ZipMatch {
   /** Two-letter state abbreviation, e.g. "GA". */
   state: string
@@ -45,16 +59,25 @@ export interface ZipLookup {
   crossState: boolean
 }
 
-const RAW = zipDistricts as Record<string, string[]>
+const BY_CONGRESS: Record<number, Record<string, string[]>> = {
+  119: zipDistricts as Record<string, string[]>,
+  120: zipDistricts120 as Record<string, string[]>,
+}
+
+/** The newest map not later than `congress` (the 121st reuses the 120th's until a new file is added). */
+function mapFor(congress: number): Record<string, string[]> {
+  const known = Object.keys(BY_CONGRESS).map(Number).sort((a, b) => b - a)
+  return BY_CONGRESS[known.find(c => c <= congress) ?? known[known.length - 1]]
+}
 
 /**
  * Resolve a 5-digit ZIP. Returns null when the ZIP is not a ZCTA at all
  * (PO-box-only ZIPs are the usual cause) — callers should suggest a nearby ZIP
  * rather than guessing.
  */
-export function lookupZip(zip: string): ZipLookup | null {
+export function lookupZip(zip: string, congress: number = congressForDate()): ZipLookup | null {
   if (!/^\d{5}$/.test(zip)) return null
-  const entries = RAW[zip]
+  const entries = mapFor(congress)[zip]
   if (!entries || entries.length === 0) return null
 
   const matches: ZipMatch[] = entries.map(e => {

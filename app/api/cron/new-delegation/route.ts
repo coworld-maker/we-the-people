@@ -18,6 +18,7 @@ import { sendEmail, buildNewDelegationHtml } from '@/lib/email'
 import { congressForDate } from '@/lib/bill-status'
 import { meetDelegation, congressStartYear, fmtUsd, type MeetMember } from '@/lib/data/newDelegation'
 import { abbrToName } from '@/lib/utils/state-codes'
+import { currentDistrict } from '@/lib/data/digestSignup'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.democracyunlocked.com'
 export const maxDuration = 300
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   const subs = await prisma.digestSubscriber.findMany({
     where: { confirmedAt: { not: null }, OR: [{ welcomedCongress: null }, { welcomedCongress: { lt: congress } }] },
     select: { id: true, emailEncrypted: true, emailIv: true, emailTag: true, state: true, district: true, unsubToken: true, zip: true },
-  })
+  }).then(rows => rows.map(s => ({ ...s, district: currentDistrict(s.zip, s.state, s.district, congress) })))
 
   const summary = { congress, rosterSize, newMembers, rosterReady, pending: subs.length, sent: 0, failed: 0, dryRun: !send }
   if (!send) return NextResponse.json(summary)

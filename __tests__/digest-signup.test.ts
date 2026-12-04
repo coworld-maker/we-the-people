@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { normalizeEmail, resolveSignupPlace } from '@/lib/data/digestSignup'
 import { delegationFrom, houseFor } from '@/lib/data/delegation'
+
+// Fixtures are 119th-map districts; pin the date so they don't flip on Jan 3, 2027.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-04T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 describe('normalizeEmail', () => {
   it('trims and lowercases', () => expect(normalizeEmail('  Jane.Doe@Example.COM ')).toBe('jane.doe@example.com'))
@@ -36,4 +40,16 @@ describe('delegationFrom', () => {
   it('no district → senators only', () =>
     expect(delegationFrom(roster, null).map(m => m.chamber)).toEqual(['Senate', 'Senate']))
   it('houseFor tolerates leading zeros', () => expect(houseFor(roster, '06')?.bioguideId).toBe('H000006'))
+})
+
+describe('currentDistrict after a redistricting', async () => {
+  const { currentDistrict } = await import('@/lib/data/digestSignup')
+  it('unambiguous ZIP takes its district under the new map', () =>
+    expect(currentDistrict('30303', 'GA', '5', 120)).toBe('5'))
+  it('a stored pick the ZIP no longer spans falls back to senators only', () => {
+    const r = currentDistrict('78701', 'TX', '99', 120)
+    expect(r).toBeNull()
+  })
+  it('a stored pick still inside the ZIP is kept', () =>
+    expect(currentDistrict('78701', 'TX', '37', 120)).toBe('37'))
 })
