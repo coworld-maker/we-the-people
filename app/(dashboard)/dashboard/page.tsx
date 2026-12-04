@@ -22,6 +22,8 @@ import FadeIn from '@/components/ui/FadeIn'
 import MovingThisWeek from '@/components/dashboard/MovingThisWeek'
 import GuideBanner from '@/components/ui/GuideBanner'
 import NewsTeaser from '@/components/dashboard/NewsTeaser'
+import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
+import { statusRank } from '@/lib/bill-status'
 
 // The root layout's template appends "| Democracy Unlocked".
 export const metadata = { title: 'Dashboard' }
@@ -39,15 +41,22 @@ export default async function DashboardPage() {
     GamificationService.getCivicProfile(user.id),
     GamificationService.getBillsForYou(user.id, 5),
     GamificationService.getActivityFeed(15, { userId: user.id, userState: user.state ?? undefined }),
+    // "Moving this week": newest action first used to surface whatever was
+    // filed last (Fiona the hippo). Leave out ceremonial resolutions, then rank
+    // the week's movers by how far they've got before recency.
     prisma.bill.findMany({
-      where: { latestActionDate: { gte: sevenDaysAgo } },
+      where: { latestActionDate: { gte: sevenDaysAgo }, NOT: CEREMONIAL_WHERE },
       orderBy: { latestActionDate: 'desc' },
-      take: 6,
+      take: 40,
       select: {
         id: true, title: true, shortTitle: true, status: true,
         latestActionDate: true, latestActionText: true, policyArea: true,
       },
-    }),
+    }).then(rows => rows
+      .map((b, i) => ({ b, i }))
+      .sort((x, y) => statusRank(y.b.status) - statusRank(x.b.status) || x.i - y.i)
+      .slice(0, 6)
+      .map(x => x.b)),
     prisma.billFollow.count({
       where: {
         userId: user.id,

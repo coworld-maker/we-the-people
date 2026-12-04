@@ -3,6 +3,7 @@ import { CongressAPI } from '@/lib/api/congress'
 import { normalizeBillStatus, maxStatus, statusesForStage } from '@/lib/bill-status'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billWhere } from '@/lib/data/billSlug'
+import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
 
 function parseSubjects(subjects: any): string[] {
   if (!subjects) return []
@@ -147,6 +148,7 @@ export class BillService {
     notVotedByUserId?: string   // internal User.id — only bills this user has NOT voted on
     sort?: 'most_voted' | 'recent_action' | 'most_lobbied'
     recentAction?: boolean      // only bills with latestActionDate in the last 7 days
+    includeCeremonial?: boolean // keep commemorative resolutions in a non-search list
   }) {
     const where: any = {}
 
@@ -206,12 +208,19 @@ export class BillService {
       where.lobbyingFirmCount = { gt: 0 }
     }
 
+    // Ceremonial resolutions (awareness months, honors) left the top of the
+    // list unreadable. Out of browse views by default; a search always finds
+    // them, and the page links to a view that includes them.
+    const hideCeremonial = !filters?.search && !filters?.includeCeremonial
+    const baseWhere = { ...where }
+    if (hideCeremonial) where.NOT = CEREMONIAL_WHERE
+
     let orderBy: any = { introducedDate: 'desc' }
     if (filters?.sort === 'most_voted') orderBy = { votes: { _count: 'desc' } }
     else if (filters?.sort === 'recent_action') orderBy = { latestActionDate: 'desc' }
     else if (filters?.sort === 'most_lobbied') orderBy = { lobbyingFirmCount: 'desc' }
 
-    const [bills, total] = await Promise.all([
+    const [bills, total, ceremonialHidden] = await Promise.all([
       prisma.bill.findMany({
         where,
         take: filters?.limit || 20,
@@ -219,9 +228,12 @@ export class BillService {
         orderBy,
         include: { _count: { select: { votes: true } } }
       }),
-      prisma.bill.count({ where })
+      prisma.bill.count({ where }),
+      hideCeremonial
+        ? prisma.bill.count({ where: { AND: [baseWhere, CEREMONIAL_WHERE] } })
+        : Promise.resolve(0),
     ])
-    return { bills, total }
+    return { bills, total, ceremonialHidden }
   }
 
   /**

@@ -1,43 +1,24 @@
-'use client'
-
-import { motion } from 'framer-motion'
+// A short CSS entrance fade. This used to be a framer-motion `whileInView`
+// wrapper: the server sent every section at opacity 0, and nothing appeared
+// until JavaScript loaded and the observer fired — the dashboard and Act pages
+// sat blank for a moment on every visit. A CSS animation starts at first paint,
+// needs no JS, and is cut to ~0 by the global prefers-reduced-motion rule.
 
 interface Props {
   children: React.ReactNode
   className?: string
-  delay?: number          // seconds (e.g. 0.1)
-  direction?: 'up' | 'down' | 'left' | 'right' | 'none'
-  duration?: number       // seconds (default 0.45)
-  once?: boolean          // only animate once (default true)
+  delay?: number          // seconds (e.g. 0.1); capped so nothing waits long
 }
 
-const OFFSET = 18
+const MAX_DELAY = 0.12
 
-const directionMap = {
-  up:    { y: OFFSET },
-  down:  { y: -OFFSET },
-  left:  { x: OFFSET },
-  right: { x: -OFFSET },
-  none:  {},
-}
-
-export default function FadeIn({
-  children,
-  className,
-  delay = 0,
-  direction = 'up',
-  duration = 0.45,
-  once = true,
-}: Props) {
+export default function FadeIn({ children, className, delay = 0 }: Props) {
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, ...directionMap[direction] }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once, margin: '-40px' }}
-      transition={{ duration, delay, ease: [0.25, 0.1, 0.25, 1] }}
+    <div
+      className={['animate-fade-in', className].filter(Boolean).join(' ')}
+      style={delay ? { animationDelay: `${Math.min(delay, MAX_DELAY)}s` } : undefined}
     >
       {children}
-    </motion.div>
+    </div>
   )
 }

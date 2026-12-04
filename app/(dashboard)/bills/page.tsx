@@ -121,7 +121,7 @@ export default async function BillsPage({
   searchParams: Promise<{
     page?: string; search?: string; status?: string; stage?: string; year?: string;
     policyArea?: string; affectsState?: string; votedInState?: string; voted?: string;
-    groupBy?: string; sort?: string; recent?: string;
+    groupBy?: string; sort?: string; recent?: string; ceremonial?: string;
   }>
 }) {
   // Public (search engines, links from the landing page and search). Signed in
@@ -163,12 +163,13 @@ export default async function BillsPage({
   }).catch(() => [])
   const currentCongress = congressRows[0]?.congress ?? '119'
 
-  const [{ bills, total }, policyAreas] = await Promise.all([
+  const includeCeremonial = params.ceremonial === '1'
+  const [{ bills, total, ceremonialHidden }, policyAreas] = await Promise.all([
     BillService.getBills({
       search: params.search, status: params.status, stage: params.stage, year: params.year,
       policyArea: params.policyArea,
       affectsState, votedInState, votedByUserId, notVotedByUserId,
-      sort: sortParam, recentAction,
+      sort: sortParam, recentAction, includeCeremonial,
       limit: fetchLimit, offset: fetchOffset,
     }),
     BillService.getPolicyAreas(),
@@ -190,6 +191,15 @@ export default async function BillsPage({
     if (params.groupBy)      q.set('groupBy', params.groupBy)
     if (params.sort)         q.set('sort', params.sort)
     if (params.recent)       q.set('recent', params.recent)
+    if (includeCeremonial)   q.set('ceremonial', '1')
+    return q.toString()
+  }
+
+  // Same filters, ceremonial on or off, back to page 1.
+  function ceremonialToggleQuery(on: boolean): string {
+    const q = new URLSearchParams(buildQuery(1))
+    q.delete('page')
+    if (on) q.set('ceremonial', '1'); else q.delete('ceremonial')
     return q.toString()
   }
 
@@ -243,6 +253,18 @@ export default async function BillsPage({
             {total} bill{total !== 1 ? 's' : ''} from the {currentCongress}th Congress
             {groupByPolicy && grouped && <> · {grouped.length} polic{grouped.length === 1 ? 'y area' : 'y areas'}</>}
           </p>
+          {ceremonialHidden > 0 ? (
+            <p className="text-xs text-[--text-muted] mt-1">
+              {ceremonialHidden.toLocaleString()} ceremonial resolution{ceremonialHidden !== 1 ? 's' : ''} (awareness
+              months, honors, anniversaries) not shown.{' '}
+              <Link href={`/bills?${ceremonialToggleQuery(true)}`} className="underline hover:text-[--text]">Show them</Link>
+            </p>
+          ) : includeCeremonial && !params.search ? (
+            <p className="text-xs text-[--text-muted] mt-1">
+              Including ceremonial resolutions.{' '}
+              <Link href={`/bills?${ceremonialToggleQuery(false)}`} className="underline hover:text-[--text]">Hide them</Link>
+            </p>
+          ) : null}
         </div>
 
         {/* View-mode segmented control */}
@@ -276,7 +298,7 @@ export default async function BillsPage({
           { id: 'failed',  label: 'Failed' },
         ]).map(t => {
           const q = new URLSearchParams()
-          ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent'].forEach(k => {
+          ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent','ceremonial'].forEach(k => {
             if ((params as any)[k]) q.set(k, (params as any)[k])
           })
           if (t.id) q.set('stage', t.id)

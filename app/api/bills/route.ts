@@ -11,6 +11,8 @@ export async function GET(request: NextRequest) {
       search: searchParams.get('search') || undefined,
       limit: parseInt(searchParams.get('limit') || '20'),
       offset: parseInt(searchParams.get('offset') || '0'),
+      // The API returns every measure; only the browse page trims ceremonial ones.
+      includeCeremonial: true,
     }
 
     const result = await BillService.getBills(filters)
