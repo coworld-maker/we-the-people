@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatBillCode, rollCallUrl, sessionYear, parseIds, pickLatestVotes, type VoteRow } from '@/lib/data/repVotes'
+import { formatBillCode, rollCallUrl, sessionYear, parseIds, pickLatestVotes, voteSentence, type VoteRow } from '@/lib/data/repVotes'
 
 const bill = (billType: string, billNumber: string, shortTitle: string | null = null) =>
   ({ billType, billNumber, title: `Full title of ${billType} ${billNumber}`, shortTitle })
@@ -83,5 +83,20 @@ describe('pickLatestVotes', () => {
     ])
     expect(out['A000001'][0].position).toBe('yea')
     expect(out['B000002'][0].position).toBe('nay')
+  })
+})
+
+describe('voteSentence', () => {
+  it('says what the vote was for', () => {
+    expect(voteSentence('yea', 'On Passage')).toBe('Voted Yes to pass')
+    expect(voteSentence('nay', 'On Motion to Suspend the Rules and Pass, as Amended')).toBe('Voted No to pass')
+    expect(voteSentence('yea', 'On Agreeing to the Resolution')).toBe('Voted Yes to adopt')
+    expect(voteSentence('nay', 'On the Joint Resolution')).toBe('Voted No to adopt')
+    expect(voteSentence('yea', 'On Motion to Concur in the Senate Amendment')).toBe("Voted Yes to accept the Senate's changes")
+  })
+  it('never invents a direction for non-votes', () => {
+    expect(voteSentence('not_voting', 'On Passage')).toBe("Didn't vote")
+    expect(voteSentence('present', 'On Passage')).toBe('Voted Present')
+    expect(voteSentence(null, 'On Passage')).toBe('Position not recorded')
   })
 })

@@ -4,6 +4,8 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { MapPin, Search, ArrowRight, Users, Loader2, AlertCircle } from 'lucide-react'
 import { abbrToName } from '@/lib/utils/state-codes'
+import RepAvatar from '@/components/ui/RepAvatar'
+import { useRepVotes, mostRecentBillId, RepVoteList, type VotesState } from '@/components/representatives/RepVotes'
 
 interface RepResult {
   fullName: string
@@ -35,23 +37,31 @@ const PARTY_LABEL: Record<string, string> = {
   I: 'Independent',
 }
 
-function RepCard({ rep, role }: { rep: RepResult; role: string }) {
+// Same content as the homepage lookup: photo, role, latest votes on bills,
+// and a link to the public scorecard. (This used to link to
+// /my-representatives/<id>, a route that doesn't exist.)
+function RepCard({ rep, role, votes }: { rep: RepResult; role: string; votes: VotesState | null }) {
   return (
-    <Link
-      href={`/my-representatives/${rep.bioguideId}`}
-      className="flex items-center gap-3 p-3 rounded-xl border border-[--border] bg-[--surface] hover:border-[--accent]/40 hover:bg-[--accent]/5 transition-all group"
-    >
-      <div className="w-9 h-9 rounded-full bg-[--surface-secondary] flex items-center justify-center shrink-0 font-display text-sm font-bold text-[--text-muted] border border-[--border]">
-        {rep.fullName.split(' ').map(n => n[0]).slice(-2).join('')}
+    <div className="rounded-xl border border-[--border] bg-[--surface]">
+      <Link
+        href={`/scorecards/${rep.bioguideId}`}
+        className="flex items-center gap-3 p-3 rounded-xl hover:bg-[--accent]/5 transition-colors group"
+      >
+        <RepAvatar bioguideId={rep.bioguideId} fullName={rep.fullName} party={rep.party} size="md" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-[--text] truncate">{rep.fullName}</p>
+          <p className="text-xs text-[--text-muted]">
+            {role} · <span className={PARTY_COLOR[rep.party] ?? 'text-[--text-muted]'}>{PARTY_LABEL[rep.party] ?? rep.party}</span>
+          </p>
+        </div>
+        <span className="text-xs font-semibold text-[--accent] flex items-center gap-1 shrink-0">
+          Scorecard <ArrowRight className="w-3 h-3" />
+        </span>
+      </Link>
+      <div className="px-3 pb-1 border-t border-[--border]">
+        <RepVoteList state={votes} bioguideId={rep.bioguideId} fullName={rep.fullName} tone="light" />
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-[--text] truncate">{rep.fullName}</p>
-        <p className="text-xs text-[--text-muted]">
-          {role} · <span className={PARTY_COLOR[rep.party] ?? 'text-[--text-muted]'}>{PARTY_LABEL[rep.party] ?? rep.party}</span>
-        </p>
-      </div>
-      <ArrowRight className="w-3.5 h-3.5 text-[--text-muted] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-    </Link>
+    </div>
   )
 }
 
@@ -97,6 +107,8 @@ export default function ZipRepLookup() {
   const senators = display?.senators ?? []
   const house = display?.house ?? null
   const hasReps = senators.length > 0 || house
+  const votes = useRepVotes(hasReps ? [...senators, ...(house ? [house] : [])].map(r => r.bioguideId) : [])
+  const voteBillId = mostRecentBillId(votes)
 
   return (
     <div className="space-y-6">
@@ -107,8 +119,11 @@ export default function ZipRepLookup() {
           <h2 className="font-display text-sm font-bold text-[--text]">Find your representatives</h2>
         </div>
         <div className="flex gap-2">
+          <label htmlFor="reps-zip" className="sr-only">ZIP code</label>
           <input
+            id="reps-zip"
             ref={inputRef}
+            autoComplete="postal-code"
             type="text"
             inputMode="numeric"
             pattern="\d{5}"
@@ -143,7 +158,12 @@ export default function ZipRepLookup() {
       {result?.ambiguous && result.options && (
         <div className="card p-5">
           <p className="text-sm font-semibold text-[--text] mb-1">That ZIP spans multiple districts</p>
-          <p className="text-xs text-[--text-muted] mb-4">Pick yours:</p>
+          <p className="text-xs text-[--text-muted] mb-4">
+            Pick the one on your voter card; we won&apos;t guess. Not sure?{' '}
+            <a href="https://www.house.gov/representatives/find-your-representative" target="_blank" rel="noopener noreferrer" className="underline hover:text-[--text]">
+              Look it up on house.gov<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {result.options.map((opt, i) => (
               <button
@@ -177,12 +197,18 @@ export default function ZipRepLookup() {
 
           <div className="space-y-2">
             {senators.map(s => (
-              <RepCard key={s.bioguideId} rep={s} role="U.S. Senator" />
+              <RepCard key={s.bioguideId} rep={s} role="U.S. Senator" votes={votes} />
             ))}
             {house && (
-              <RepCard rep={house} role={`U.S. Rep${display?.district && display.district !== '0' ? ` · District ${display.district}` : ''}`} />
+              <RepCard rep={house} votes={votes} role={`U.S. Rep${display?.district && display.district !== '0' ? ` · District ${display.district}` : ''}`} />
             )}
           </div>
+          <p className="text-[11px] text-[--text-muted]">Latest votes on bills · House Clerk / senate.gov</p>
+          {voteBillId && (
+            <Link href={`/bills/${voteBillId}`} className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[--accent] hover:underline">
+              Vote on these bills yourself <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
 
           {/* Sign-up CTA */}
           <div className="card p-5 border-[--accent]/20 bg-[--accent]/5 mt-4">

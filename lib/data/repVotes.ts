@@ -100,3 +100,24 @@ export function pickLatestVotes(ids: string[], rows: VoteRow[], limit = VOTES_PE
   }
   return out
 }
+
+/**
+ * What a member's passage vote was FOR, in plain words. Every row in the
+ * hero list is a vote on the measure itself (see voteKinds PASSAGE_QUESTIONS);
+ * a bare "Yes" next to a title left visitors guessing what "yes" meant.
+ */
+export function passageAction(question: string | null | undefined): string {
+  const q = (question ?? '').toLowerCase()
+  if (q.includes('concur')) return "to accept the Senate's changes"
+  if (q.includes('resolution') || q.includes('agree')) return 'to adopt'
+  return 'to pass'
+}
+
+/** "Voted Yes to pass", "Voted No to adopt", "Didn't vote", "Voted Present". */
+export function voteSentence(position: MemberPosition | null, question: string | null | undefined): string {
+  if (position === 'yea') return `Voted Yes ${passageAction(question)}`
+  if (position === 'nay') return `Voted No ${passageAction(question)}`
+  if (position === 'present') return 'Voted Present'
+  if (position === 'not_voting') return "Didn't vote"
+  return 'Position not recorded'
+}
