@@ -87,6 +87,7 @@ const STATUS_LABEL: Record<string, string> = {
   resolving_differences: 'In Conference',
   passed_chamber: 'Passed a Chamber',
   reported: 'Left Committee',
+  failed: 'Failed',
   in_committee: 'Active in Committee',
   introduced: 'New Activity',
 }

@@ -32,6 +32,7 @@ const STATUS_CLS: Record<string, string> = {
   resolving_differences: 'bg-teal-50 text-teal-700 border-teal-200',
   passed_chamber: 'bg-amber-50 text-amber-700 border-amber-200',
   reported:       'bg-blue-50 text-blue-700 border-blue-200',
+  failed:         'bg-red-50 text-red-700 border-red-200',
   in_committee:   'bg-orange-50 text-orange-700 border-orange-200',
   introduced:     'bg-[--surface-secondary] text-[--text-muted] border-[--border]',
 }

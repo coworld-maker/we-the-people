@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Circle, ArrowRight, Calendar, Users } from 'lucide-react'
+import { Check, Circle, ArrowRight, Calendar, Users, XCircle } from 'lucide-react'
 import {
   STAGES, STAGE_ORDER, parseStageHistory, nextAction,
   type StageKey,
@@ -44,6 +44,10 @@ export default function BillTimeline({
   // No conference stage on the path: both chambers have passed their versions
   // by then, so show it there (it used to fall back to step 1, "Introduced").
   const stageStatus = status === 'resolving_differences' ? 'passed_both' : status
+  // "failed" isn't a step on the path. We don't store the action history, so
+  // we can't say which step it stopped at: show the notice instead of
+  // pretending to know, and no "Next" (there's no scheduled next step).
+  const failed = status === 'failed'
   const safeStatus = (STAGE_ORDER[stageStatus as StageKey] !== undefined ? stageStatus : 'introduced') as StageKey
   const currentIdx = STAGE_ORDER[safeStatus]
   const history = useMemo(() => parseStageHistory(actions), [actions])
@@ -177,6 +181,16 @@ export default function BillTimeline({
         <h2 className="font-display text-sm font-bold text-[--text]">Path to becoming law</h2>
       </div>
 
+      {failed && (
+        <div className="px-5 py-3 border-b border-[--border] bg-red-50 flex items-start gap-2.5">
+          <XCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+          <p className="text-xs text-red-800 leading-relaxed">
+            <span className="font-semibold">Failed.</span> A floor vote on this measure failed, or it was
+            tabled or set aside. It moves again only if it is brought back up. See the latest action above for the vote.
+          </p>
+        </div>
+      )}
+
       {/* ── Horizontal stepper ─────────────────────────────────────────── */}
       <div className="px-3 sm:px-5 pt-5 pb-4 overflow-x-auto">
         <ol className="flex items-start justify-between gap-1 min-w-[640px] relative">
@@ -255,7 +269,7 @@ export default function BillTimeline({
       </div>
 
       {/* ── Next action banner (only when bill isn't already enacted) ──── */}
-      {next && (
+      {next && !failed && (
         <div className="px-5 py-3 border-t border-[--border] bg-[--accent-light]/30 flex items-start gap-2.5">
           <ArrowRight className="w-3.5 h-3.5 text-[--accent] mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">

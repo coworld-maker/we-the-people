@@ -16,6 +16,12 @@ export const BILL_STATUSES = [
   'introduced',
   'in_committee',
   'reported',
+  // Not a stage on the path but ranked here on purpose: a failed floor vote
+  // outranks introduced/in-committee/reported (so a later procedural action
+  // can't demote it back), while actually passing a chamber outranks the
+  // failure — a bill that passed the House and was then blocked in the
+  // Senate keeps "Passed Chamber", and a failed bill that later passes moves on.
+  'failed',
   'passed_chamber',
   'passed_both',
   'resolving_differences',
@@ -47,6 +53,36 @@ const HOUSE_PASSED = ['passed house', 'passed/agreed to in house', 'resolution a
 const FAILED = ['failed of passage', 'not agreed to']
 
 /**
+ * Latest actions that mean a floor vote on the MEASURE ITSELF failed, or it
+ * was set aside. Built from every 119th-Congress latest action (2026-12-04).
+ * Deliberately not here: amendment votes, a failed procedural rule ("Rule
+ * H. Res. 123 failed passage of House" is about the rule), failed motions to
+ * recommit (good for the bill), "postponed proceedings", and "Motion to
+ * reconsider laid on the table" (the routine tail after a vote).
+ */
+const FAILED_MEASURE: RegExp[] = [
+  /^failed of passage/,
+  /^on (passage|agreeing to the (resolution|concurrent resolution|joint resolution))\b.*\bfailed\b/,
+  /^on motion to suspend the rules and (pass|agree)\b.*\bfailed\b/,
+  /^(resolution|joint resolution|concurrent resolution) not agreed to/,
+  /^motion to proceed to consideration of measure rejected/,
+  /^motion to discharge senate committee\b.*\brejected\b/,
+  /\bcloture\b(?!.*\bamendment\b).*\bnot invoked\b/,
+  /\bthe vote by which [^()]*failed of passage\b.*\bagreed to\b/,   // tabling the motion to reconsider a failed passage vote
+  /^indefinitely postponed/,
+  /^laid on the table\.?$/,
+  /\bh\. ?res\. \d+ is laid on the table\b/,
+  /\bunanimous consent that h\. ?res\. \d+ be laid on the table\b/,
+  /^on motion to table agreed to\b/,
+]
+
+/** True when the action text says the measure failed a floor vote or was set aside. */
+export function isFailedAction(text: string | null | undefined): boolean {
+  const t = (text || '').toLowerCase().trim()
+  return !!t && FAILED_MEASURE.some(re => re.test(t))
+}
+
+/**
  * A `laws` entry alone is not proof of enactment. Upstream data has attached
  * one bill's public law to a different bill with the same number (GovInfo
  * listed PL 119-120 — S. 766 — on H.R. 766, a bill that was only introduced),
@@ -75,6 +111,7 @@ function statusFromActionText(latestActionText: string | null | undefined, origi
   if (
     t.includes('became public law') || t.includes('became private law') || t.includes('signed by president')
   ) return 'enacted'
+  if (isFailedAction(t)) return 'failed'
   const failed = FAILED.some(p => t.includes(p))
   const senate = !failed && SENATE_PASSED.some(p => t.includes(p))
   const house = !failed && HOUSE_PASSED.some(p => t.includes(p))
@@ -141,6 +178,7 @@ export const BILL_STATUS_LABELS: Record<BillStatus, { label: string; cls: string
   resolving_differences: { label: 'In Conference',   cls: 'bg-teal-50 text-teal-700 border-teal-200' },
   passed_chamber:        { label: 'Passed Chamber',  cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   reported:              { label: 'Reported',        cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+  failed:                { label: 'Failed',          cls: 'bg-red-50 text-red-700 border-red-200' },
   in_committee:          { label: 'In Committee',    cls: 'bg-orange-50 text-orange-700 border-orange-200' },
   introduced:            { label: 'Introduced',      cls: 'bg-gray-50 text-gray-600 border-gray-200' },
 }
@@ -161,7 +199,8 @@ export function billStatusLabel(status: string | null | undefined): { label: str
  * the distinction that matters most to a reader.
  */
 export const STAGE_GROUPS = {
-  pending: ['introduced', 'in_committee', 'reported'] as BillStatus[],
+  // "Not yet passed": a failed measure hasn't passed either.
+  pending: ['introduced', 'in_committee', 'reported', 'failed'] as BillStatus[],
   passed: ['passed_chamber', 'passed_both', 'resolving_differences'] as BillStatus[],
   law: ['enacted'] as BillStatus[],
 }

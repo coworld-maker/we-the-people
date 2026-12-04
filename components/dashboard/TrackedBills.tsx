@@ -19,6 +19,7 @@ const STATUS_COLORS: Record<string, string> = {
   resolving_differences: 'bg-teal-500',
   passed_chamber: 'bg-green-400',
   reported: 'bg-blue-500',
+  failed: 'bg-red-500',
   in_committee: 'bg-blue-400',
   introduced: 'bg-amber-500',
 }

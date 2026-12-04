@@ -40,6 +40,7 @@ const STATUS_TEXT: Record<string, string> = {
   passed_both: 'Passed both chambers',
   passed_chamber: 'Passed one chamber',
   reported: 'Reported by committee',
+  failed: 'Failed or set aside',
   in_committee: 'In committee',
   introduced: 'Introduced',
 }

@@ -20,6 +20,7 @@ const STATUS_URGENCY: Record<string, { label: string; cls: string }> = {
   passed_both:     { label: 'Passed Congress', cls: 'bg-green-100 text-green-800 border-green-200' },
   resolving_differences: { label: 'In Conference', cls: 'bg-teal-100 text-teal-800 border-teal-200' },
   passed_chamber:  { label: 'Passed a Chamber', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  failed:          { label: 'Failed', cls: 'bg-red-100 text-red-800 border-red-200' },
   reported:        { label: 'Left Committee', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
   in_committee:    { label: 'Active in Committee', cls: 'bg-orange-100 text-orange-800 border-orange-200' },
   introduced:      { label: 'New Activity', cls: 'bg-gray-100 text-gray-700 border-gray-200' },
