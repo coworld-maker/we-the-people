@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Info } from 'lucide-react'
+import { formatBillCode } from '@/lib/data/repVotes'
 
 const BILL_TYPE_INFO: Record<string, { full: string; description: string }> = {
   HR:       { full: 'House Bill',                  description: 'A proposed law introduced in the House of Representatives. Must pass both chambers and be signed by the President to become law.' },
@@ -27,7 +28,7 @@ export default function BillTypeBadge({ billType, billNumber, className = '' }: 
   if (!info) {
     return (
       <span className={`badge bg-[--dark] text-white ${className}`}>
-        {billType} {billNumber}
+        {formatBillCode(billType, billNumber)}
       </span>
     )
   }
@@ -35,7 +36,7 @@ export default function BillTypeBadge({ billType, billNumber, className = '' }: 
   return (
     <span className="relative inline-flex items-center">
       <span className={`badge bg-[--dark] text-white flex items-center gap-1 ${className}`}>
-        {billType} {billNumber}
+        {formatBillCode(billType, billNumber)}
         <button
           onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(o => !o) }}
           className="ml-0.5 opacity-60 hover:opacity-100 transition-opacity"

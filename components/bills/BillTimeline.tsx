@@ -238,7 +238,9 @@ export default function BillTimeline({
       <div className="px-5 pb-5 pt-2 border-t border-[--border] bg-[--surface-secondary]/40">
         <div className="flex items-center gap-2 mb-2 mt-3">
           <h3 className="font-display text-sm font-bold text-[--text]">
-            {STAGES[selectedIdx].label} — {details.title}
+            {STAGES[selectedIdx].label}
+            {/* "Passed Both Chambers — Passed both chambers" otherwise. */}
+            {details.title.toLowerCase() !== STAGES[selectedIdx].label.toLowerCase() && ` — ${details.title}`}
           </h3>
           {details.date && (
             <span className="text-[10px] text-[--text-muted] flex items-center gap-0.5">

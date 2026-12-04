@@ -161,8 +161,12 @@ export function nextAction(currentStatus: StageKey, history: Record<StageKey, St
 
   const next = STAGES[currentIdx + 1]
 
-  // Customize "whoActs" for the most informative cases when we have data
-  let whoActs = next.whoActs
+  // Who must act to get the bill to the next stage: that's the current
+  // stage's actor (next.whoActs described the stage after, so a bill in
+  // conference said "No further legislative action").
+  let whoActs = currentStatus === 'introduced'
+    ? 'The Speaker (House) or presiding officer (Senate) refers it to committee'
+    : STAGES[currentIdx].whoActs
   if (next.key === 'reported') {
     const committees = history.in_committee.committees
     if (committees.length === 1) {

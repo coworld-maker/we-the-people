@@ -38,6 +38,7 @@ import RelatedBills from '@/components/bills/RelatedBills'
 import BillNews from '@/components/bills/BillNews'
 import PageViewTracker from '@/components/ui/PageViewTracker'
 import { billSeoTitle, billSeoDescription, billJsonLd, jsonLdScript } from '@/lib/seo/billSeo'
+import { proceduralNote } from '@/lib/utils/latestAction'
 
 const SECTIONS = [
   { id: 'timeline',   label: 'Timeline' },
@@ -168,7 +169,10 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
       {bill.latestActionText && (
         <div className="card p-4 mb-4 flex items-start gap-2">
           <Zap className="w-4 h-4 text-[--accent] mt-0.5 shrink-0" />
-          <p className="text-sm"><span className="font-semibold text-[--text]">Latest action:</span> <span className="text-[--text-secondary]">{bill.latestActionText}</span></p>
+          <p className="text-sm"><span className="font-semibold text-[--text]">Latest action:</span> <span className="text-[--text-secondary]">{bill.latestActionText}</span>
+            {proceduralNote(bill.latestActionText) && (
+              <span className="block text-xs text-[--text-muted] mt-0.5">{proceduralNote(bill.latestActionText)}</span>
+            )}</p>
         </div>
       )}
 
