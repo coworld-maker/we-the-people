@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import Link from 'next/link'
 import { ChevronRight, FileText, Vote, TrendingUp } from 'lucide-react'
 import CategorizeUncategorized from '@/components/policy-areas/CategorizeUncategorized'
+import { isAdminUserId } from '@/lib/admin'
 
 export const metadata = {
   title: 'Policy Areas',
@@ -87,7 +88,8 @@ export default async function PolicyAreasPage() {
       {/* Uncategorized-bills banner with one-click AI categorization */}
       {/* Maintenance tool: its API is signed-in only, so for the public it
           just fired a request that 404'd and rendered nothing. */}
-      {userId && <CategorizeUncategorized />}
+      {/* Admin tool: it writes policy areas and spends API quota. */}
+      {userId && isAdminUserId(userId) && <CategorizeUncategorized />}
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">

@@ -172,14 +172,20 @@ export async function GET(
   // majority, and check if the rep voted with it.
   let partyLineMatched = 0, partyLineTotal = 0
 
-  if (repProfile && billIds.length > 0) {
+  // Only D and R have a caucus to measure against. The three Independents
+  // (one House, two Senate) get no party-line figure rather than a fake one.
+  const hasPartyCaucus = repProfile?.party === 'D' || repProfile?.party === 'R'
+  if (repProfile && billIds.length > 0 && hasPartyCaucus) {
     const myParty = repProfile.party
     // Get all party members' votes on these bills
     // Same-party members only — this used to count the whole chamber, so
     // "party line" was really "chamber majority" — and grouped per ROLL CALL,
     // since one bill can have several.
+    // Colleagues only: counting the member's own vote in "how the party
+    // voted" inflated everyone's figure, and for an Independent (a "party"
+    // of Sanders + King) it could only ever read 100% — agree, or tie-skip.
     const partyIds = (await prisma.representative.findMany({
-      where: { party: myParty },
+      where: { party: myParty, bioguideId: { not: bioguideId } },
       select: { bioguideId: true },
     })).map(r => r.bioguideId)
     const partyVotes = await prisma.congressVote.findMany({
@@ -267,6 +273,7 @@ export async function GET(
       votesMissed,
       partyLinePct,
       partyLineTotal,
+      partyLineApplies: hasPartyCaucus,
     },
   })
 }

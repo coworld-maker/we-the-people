@@ -120,6 +120,8 @@ model Bill {
   status           String
   originChamber    String
   policyArea       String?
+  /// 'congress' (Library of Congress) or 'ai' (admin categorize tool); null = unknown, pre-2026-12
+  policyAreaSource String?
   subjects         String[]  @default([])
   sponsors         Json
   cosponsors       Json?

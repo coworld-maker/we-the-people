@@ -224,7 +224,9 @@ export default function DiscussionBoard({ billId }: { billId: string }) {
   useEffect(() => { load() }, [billId])
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) return
+    // Wait for Clerk: before it loads, isSignedIn is undefined, and every
+    // signed-out visitor fetched this private endpoint and got a 404.
+    if (!isLoaded || !isSignedIn) return
     fetch('/api/user/username')
       .then(r => {
         // 401 from the route's own check, 404 from the middleware's auth wall.

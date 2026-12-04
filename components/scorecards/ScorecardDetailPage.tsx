@@ -48,6 +48,7 @@ interface ScorecardData {
     votesMissed: number
     partyLinePct: number | null
     partyLineTotal: number
+    partyLineApplies?: boolean
   }
 }
 
@@ -285,7 +286,7 @@ export default function ScorecardDetailPage() {
                   }
                 >
                   <div className="text-lg font-display font-extrabold text-[--accent]">
-                    {data.stats.attendanceRate ?? '—'}%
+                    {data.stats.attendanceRate != null ? `${data.stats.attendanceRate}%` : '—'}
                   </div>
                   <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Attendance</div>
                 </div>
@@ -300,6 +301,9 @@ export default function ScorecardDetailPage() {
                     {data.stats.partyLinePct != null ? `${data.stats.partyLinePct}%` : '—'}
                   </div>
                   <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Party line</div>
+                  {data.stats.partyLineApplies === false && (
+                    <div className="text-[10px] text-[--text-muted] mt-0.5">Independent: no party caucus</div>
+                  )}
                 </div>
               </div>
             )}

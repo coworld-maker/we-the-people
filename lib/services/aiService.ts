@@ -349,11 +349,11 @@ Respond with ONLY the exact label and nothing else — no quotes, no punctuation
         console.warn(`Categorizer returned unknown label "${raw}" for bill ${billId}`)
         return null
       }
-      await prisma.bill.update({ where: { id: billId }, data: { policyArea: cleaned } })
+      await prisma.bill.update({ where: { id: billId }, data: { policyArea: cleaned, policyAreaSource: 'ai' } })
       return cleaned
     }
 
-    await prisma.bill.update({ where: { id: billId }, data: { policyArea: raw } })
+    await prisma.bill.update({ where: { id: billId }, data: { policyArea: raw, policyAreaSource: 'ai' } })
     return raw
   }
 

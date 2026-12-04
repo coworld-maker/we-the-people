@@ -1,10 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@clerk/nextjs/server'
+
+// Explains passages of the founding documents. Every field went into the
+// prompt unbounded, so any signed-in account could use this as a free
+// general-purpose model on the site's key. Inputs are now capped and each
+// account gets a small hourly budget.
+const MAX_TEXT = 2000
+const MAX_TITLE = 200
+const PER_HOUR = 20
+// Per server instance — not a hard global limit, but it stops a single
+// session from looping the endpoint.
+const recent = new Map<string, number[]>()
+
+function overLimit(userId: string): boolean {
+  const now = Date.now()
+  const hits = (recent.get(userId) ?? []).filter(t => now - t < 3_600_000)
+  if (hits.length >= PER_HOUR) { recent.set(userId, hits); return true }
+  hits.push(now)
+  recent.set(userId, hits)
+  return false
+}
+
+const clip = (v: unknown, n: number) => (typeof v === 'string' ? v : '').slice(0, n)
 
 export async function POST(request: NextRequest) {
   try {
-    const { sectionTitle, documentTitle, text, isSelection } = await request.json()
+    const { userId } = await auth()
+    if (!userId) return NextResponse.json({ error: 'Sign in to use explanations.' }, { status: 401 })
+    if (overLimit(userId)) {
+      return NextResponse.json({ error: 'You have reached the hourly limit. Try again later.' }, { status: 429 })
+    }
 
-    if (!text || text.length < 5) {
+    const body = await request.json()
+    const text = clip(body.text, MAX_TEXT)
+    const sectionTitle = clip(body.sectionTitle, MAX_TITLE)
+    const documentTitle = clip(body.documentTitle, MAX_TITLE)
+    const isSelection = body.isSelection === true
+
+    if (text.length < 5) {
       return NextResponse.json({ error: 'Text is required' }, { status: 400 })
     }
 
@@ -35,7 +68,7 @@ Explain what this passage means in plain English. Include:
 
 Section: ${sectionTitle}
 
-Text: "${text.substring(0, 2000)}"
+Text: "${text}"
 
 Provide:
 1. A brief overview of what this section establishes

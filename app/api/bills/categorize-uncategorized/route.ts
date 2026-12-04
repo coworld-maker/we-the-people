@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
+import { isAdminUserId } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
 import { AIService } from '@/lib/services/aiService'
 
@@ -23,6 +24,9 @@ import { AIService } from '@/lib/services/aiService'
 export async function POST(req: NextRequest) {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Admins only: any signed-in account could run this, spending the shared
+  // API quota/credit and writing to every bill's policy area.
+  if (!isAdminUserId(userId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json(
@@ -71,6 +75,9 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Admins only: any signed-in account could run this, spending the shared
+  // API quota/credit and writing to every bill's policy area.
+  if (!isAdminUserId(userId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const remaining = await prisma.bill.count({ where: { policyArea: null } })
   return NextResponse.json({ remaining })

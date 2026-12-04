@@ -82,6 +82,8 @@ export async function buildBillData(
     status,
     originChamber: src.originChamber ?? listItem.originChamber ?? 'House',
     policyArea: src.policyArea?.name ?? listItem.policyArea?.name ?? null,
+    // Official term from Congress.gov; replaces any earlier AI guess.
+    policyAreaSource: (src.policyArea?.name ?? listItem.policyArea?.name) ? 'congress' : null,
     subjects: [],
     sponsors: src.sponsors?.length
       ? src.sponsors.map((s: any) => ({

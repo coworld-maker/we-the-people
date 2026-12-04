@@ -28,7 +28,11 @@ function fmtDate(d: Date | string | null): string {
   if (!d) return ''
   const dt = new Date(d)
   if (isNaN(dt.getTime())) return ''
-  return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  // Fixed locale and UTC: this renders on the server and again in the
+  // browser, and the visitor's own locale/timezone made the text differ
+  // (React hydration error #418 on every bill page). Action dates are
+  // calendar dates, so UTC is also the correct day.
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 function partyAccent(party?: string): string {

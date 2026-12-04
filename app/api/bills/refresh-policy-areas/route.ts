@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
+import { isAdminUserId } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
@@ -38,6 +39,9 @@ async function fetchBillDetails(congress: string, billType: string, billNumber: 
 export async function POST(req: NextRequest) {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Admins only: any signed-in account could run this, spending the shared
+  // API quota/credit and writing to every bill's policy area.
+  if (!isAdminUserId(userId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   if (!process.env.CONGRESS_API_KEY) {
     return NextResponse.json(
@@ -67,7 +71,7 @@ export async function POST(req: NextRequest) {
         const details = await fetchBillDetails(b.congress, b.billType, b.billNumber)
         const policyArea = details?.policyArea?.name as string | undefined
         if (policyArea) {
-          await prisma.bill.update({ where: { id: b.id }, data: { policyArea } })
+          await prisma.bill.update({ where: { id: b.id }, data: { policyArea, policyAreaSource: 'congress' } })
           refreshed++
         } else {
           stillMissing++
@@ -93,6 +97,9 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Admins only: any signed-in account could run this, spending the shared
+  // API quota/credit and writing to every bill's policy area.
+  if (!isAdminUserId(userId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const remaining = await prisma.bill.count({ where: { policyArea: null } })
   return NextResponse.json({ remaining })
 }
