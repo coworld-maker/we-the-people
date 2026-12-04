@@ -64,8 +64,9 @@ describe('failed status', () => {
     expect(normalizeBillStatus(FAILED[0], [{ number: '119-1' }], 'Senate')).toBe('failed')
   })
 
-  it('has a label and sits under "Not yet passed"', () => {
+  it('has a label and its own stage group, apart from live bills', () => {
     expect(billStatusLabel('failed').label).toBe('Failed')
-    expect(statusesForStage('pending')).toContain('failed')
+    expect(statusesForStage('failed')).toEqual(['failed'])
+    expect(statusesForStage('pending')).not.toContain('failed')
   })
 })

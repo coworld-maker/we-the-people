@@ -273,6 +273,7 @@ export default async function BillsPage({
           { id: 'pending', label: 'Not yet passed' },
           { id: 'passed',  label: 'Passed a chamber' },
           { id: 'law',     label: 'Signed into law' },
+          { id: 'failed',  label: 'Failed' },
         ]).map(t => {
           const q = new URLSearchParams()
           ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent'].forEach(k => {

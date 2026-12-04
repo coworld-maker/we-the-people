@@ -135,7 +135,7 @@ export class BillService {
   static async getBills(filters?: {
     policyArea?: string
     status?: string
-    stage?: string        // coarse grouping: pending | passed | law
+    stage?: string        // coarse grouping: pending | passed | law | failed
     search?: string
     year?: string
     limit?: number

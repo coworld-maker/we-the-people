@@ -199,10 +199,12 @@ export function billStatusLabel(status: string | null | undefined): { label: str
  * the distinction that matters most to a reader.
  */
 export const STAGE_GROUPS = {
-  // "Not yet passed": a failed measure hasn't passed either.
-  pending: ['introduced', 'in_committee', 'reported', 'failed'] as BillStatus[],
+  // Still alive: not passed, not voted down. Failed measures get their own
+  // group so they don't sit among bills that can still move.
+  pending: ['introduced', 'in_committee', 'reported'] as BillStatus[],
   passed: ['passed_chamber', 'passed_both', 'resolving_differences'] as BillStatus[],
   law: ['enacted'] as BillStatus[],
+  failed: ['failed'] as BillStatus[],
 }
 
 export type StageKey = keyof typeof STAGE_GROUPS
