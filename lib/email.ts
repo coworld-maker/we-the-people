@@ -298,3 +298,48 @@ export function buildDelegationDigestHtml(d: DelegationDigestData): string {
   return shell('Your delegation this week', body,
     `${LEGAL}<br/>You signed up with your ZIP code; no account was created. <a href="${encodeURI(d.manageUrl)}" style="color:#6b7280;">Unsubscribe</a>`)
 }
+
+export interface NewDelegationMember {
+  name: string            // "Sen. Jane Doe (D)"
+  status: string          // "New to the Senate this Congress" / "In the House since 2019"
+  committees: string[]
+  employers: { name: string; total: string }[]
+  donorNote: string | null
+  url: string
+}
+
+export function buildNewDelegationHtml(d: {
+  congressLabel: string   // "120th"
+  placeLabel: string
+  members: NewDelegationMember[]
+  pageUrl: string
+  unsubUrl: string
+}): string {
+  const card = (m: NewDelegationMember) => `
+    <tr><td style="padding:16px 0;border-bottom:1px solid #e5e7eb;">
+      <a href="${encodeURI(m.url)}" style="font-size:15px;font-weight:700;color:#0A2463;text-decoration:none;">${escapeHtml(m.name)}</a>
+      <div style="margin-top:2px;font-size:12px;color:#374151;">${escapeHtml(m.status)}</div>
+      <div style="margin-top:8px;font-size:12px;color:#6b7280;"><strong style="color:#374151;">Committees:</strong>
+        ${m.committees.length ? escapeHtml(m.committees.slice(0, 5).join(' · ')) : 'Not yet assigned'}</div>
+      ${m.employers.length ? `<div style="margin-top:6px;font-size:12px;color:#6b7280;"><strong style="color:#374151;">Top employers of individual donors:</strong>
+        ${m.employers.map(e => `${escapeHtml(e.name)} (${escapeHtml(e.total)})`).join(' · ')}
+        ${m.donorNote ? `<div style="margin-top:2px;font-size:11px;color:#9ca3af;">${escapeHtml(m.donorNote)}</div>` : ''}</div>` : ''}
+    </td></tr>`
+  const body = `
+      <tr><td style="padding:28px 32px 0;">
+        <p style="margin:0;font-size:15px;color:#111827;line-height:1.6;">
+          The ${escapeHtml(d.congressLabel)} Congress was sworn in on January 3. Here is who represents <strong>${escapeHtml(d.placeLabel)}</strong> now.
+        </p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">${d.members.map(card).join('')}</table>
+        <p style="margin:12px 0 0;font-size:11px;color:#9ca3af;line-height:1.5;">
+          Committee assignments for a new Congress are usually set in January; until they are published this shows the latest list.
+          Donor figures are itemized contributions from people who listed that employer, not money from the organization (FEC).
+        </p>
+      </td></tr>
+      <tr><td style="padding:24px 32px 28px;">
+        <a href="${encodeURI(d.pageUrl)}" style="display:inline-block;background:#0A2463;color:#ffffff;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;">See your delegation</a>
+        <p style="margin:12px 0 0;font-size:12px;color:#6b7280;">Your Monday digest continues with how each of them votes.</p>
+      </td></tr>`
+  return shell(`Meet your ${d.congressLabel} Congress delegation`, body,
+    `${LEGAL}<br/><a href="${encodeURI(d.unsubUrl)}" style="color:#6b7280;">Unsubscribe</a>`)
+}

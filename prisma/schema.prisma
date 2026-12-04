@@ -295,6 +295,10 @@ model Representative {
   district         String?
   chamber          String
   termStart        DateTime
+  // First year of service in the CURRENT chamber (Congress.gov terms). termStart
+  // is the latest term's start, so every re-elected member gets 2027 too; this is
+  // what says who is new to the House or Senate.
+  firstYearInChamber Int?
   currentTerm      Boolean  @default(true)
   committees       String[]
   fecIds           String[] @default([])
@@ -389,6 +393,7 @@ model DigestSubscriber {
   confirmedAt    DateTime?
   unsubToken     String    @unique
   lastSentAt     DateTime?
+  welcomedCongress Int?    // last Congress a "Meet your new delegation" email went out for (no repeats)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

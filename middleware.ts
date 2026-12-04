@@ -30,6 +30,7 @@ const isPublicRoute = createRouteMatcher([
   '/action-center(.*)',         // vote.org links + rep finder; "Contact Reps" in the Act nav
   '/transparency(.*)',          // site stats + data sources
   '/get-started(.*)',           // onboarding (shown signed-out too)
+  '/meet-your-delegation(.*)',  // ZIP -> delegation, committees, FEC donors (public records)
   '/digest(.*)',                // account-free weekly digest signup + confirm/unsubscribe status
 
   '/robots.txt',                // crawlers: both were answered with a 307 to /sign-in
@@ -54,6 +55,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/sync-news',             // per-bill news sync (protected by CRON_SECRET)
   '/api/sync-summaries',        // AI summary pre-warm (protected by CRON_SECRET)
   '/api/cron/digest',           // weekly email digest (Vercel cron; protected by CRON_SECRET / cron header)
+  '/api/cron/new-delegation',   // one-off new-Congress email (CRON_SECRET; dry run unless ?send=1)
   '/api/landing/reps-by-zip',   // public zip->reps lookup for the landing hero
   '/api/landing/district-by-address', // public street address->district (Census geocoder) for ambiguous ZIPs; address never stored/logged
   '/api/digest/(.*)',           // digest subscribe (rate-limited, double opt-in), confirm, unsubscribe (token)

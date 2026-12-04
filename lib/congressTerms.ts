@@ -24,3 +24,18 @@ export function termHasEnded(terms: any, now = new Date()): boolean {
   if (!end) return false
   return now >= new Date(Date.UTC(end, 0, 3))
 }
+
+/**
+ * First start year among the member's terms in the chamber of their latest
+ * term. A House member who moves to the Senate is "new to the Senate". A
+ * member returning after a gap keeps their earlier first year (returning, not new).
+ */
+export function firstYearInChamber(terms: any): number | null {
+  const items: any[] = Array.isArray(terms?.item) ? terms.item : terms?.item ? [terms.item] : []
+  const chamberOf = (t: any) => String(t?.chamber ?? '').toLowerCase().includes('senate') ? 'senate' : 'house'
+  const last = latestTerm(terms)
+  if (!last) return null
+  const want = chamberOf(last)
+  const years = items.filter(t => chamberOf(t) === want).map(t => Number(t?.startYear)).filter(y => Number.isInteger(y) && y > 1700)
+  return years.length ? Math.min(...years) : null
+}

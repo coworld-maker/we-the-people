@@ -1,0 +1,35 @@
+name: Meet your new delegation email
+
+# Manual only, once after a new Congress is sworn in (Jan 3, 2027).
+# 1. Run "Sync bills" (refreshes representatives) after Jan 3.
+# 2. Run this with send = false: the log shows rosterReady, newMembers, pending.
+# 3. If rosterReady is true and the numbers look right, run again with send = true.
+# Each subscriber gets it once per Congress, so a re-run doesn't double-send.
+on:
+  workflow_dispatch:
+    inputs:
+      send:
+        description: 'Actually send (false = dry run, reports counts only)'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: new-delegation
+  cancel-in-progress: false
+
+jobs:
+  new-delegation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: POST /api/cron/new-delegation
+        run: |
+          q=""
+          if [ "${{ inputs.send }}" = "true" ]; then q="?send=1"; fi
+          response=$(curl -s -o /tmp/body -w "%{http_code}" --max-time 300 \
+            -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.democracyunlocked.com/api/cron/new-delegation$q")
+          echo "Response code: $response"
+          cat /tmp/body; echo
+          [ "$response" = "200" ] || exit 1

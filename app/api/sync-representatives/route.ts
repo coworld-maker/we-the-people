@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
-import { latestTerm, termHasEnded } from '@/lib/congressTerms';
+import { latestTerm, termHasEnded, firstYearInChamber } from '@/lib/congressTerms';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -76,6 +76,7 @@ export async function POST(req: NextRequest) {
         const district = member.district != null ? String(member.district) : null;
         const chamber = extractChamber(member.terms);
         const termStart = extractTermStart(member.terms);
+        const firstYear = firstYearInChamber(member.terms);
 
         await prisma.representative.upsert({
           where: { bioguideId },
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
             district,
             chamber,
             termStart,
+            firstYearInChamber: firstYear,
             currentTerm: true,
             committees: [],
           },
@@ -101,6 +103,7 @@ export async function POST(req: NextRequest) {
             district,
             chamber,
             termStart,
+            firstYearInChamber: firstYear,
             currentTerm: true,
             updatedAt: new Date(),
           },

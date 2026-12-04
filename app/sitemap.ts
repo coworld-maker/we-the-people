@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/ballot`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE}/digest`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE}/meet-your-delegation`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
   ]
