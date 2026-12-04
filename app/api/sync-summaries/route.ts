@@ -18,10 +18,6 @@ export const maxDuration = 60
 // calls on them. Mirrors the sync-news targeting.
 const CEREMONIAL = ['HRES', 'SRES', 'HCONRES', 'SCONRES']
 
-// Stop *starting* a new analysis past this point so the function returns well
-// under maxDuration even if the last call runs long.
-const TIME_BUDGET_MS = 50_000
-
 export async function GET(req: NextRequest) {
   return POST(req)
 }
@@ -33,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   const started = Date.now()
   const body = await req.json().catch(() => ({} as Record<string, unknown>))
-  const limit = Math.min(Math.max(Number(body.limit) || 4, 1), 10)
+  const limit = Math.min(Math.max(Number(body.limit) || 4, 1), 6)
 
   const prominenceOrder = [
     { lobbyingFirmCount: { sort: 'desc' as const, nulls: 'last' as const } },
@@ -63,24 +59,48 @@ export async function POST(req: NextRequest) {
     billType: { notIn: CEREMONIAL },
   }
 
-  const legacy = await prisma.bill.findMany({
-    where: legacyWhere, orderBy: prominenceOrder, take: limit, select: { id: true },
+  // 0. THIS WEEK'S bills first — voted on or moved in the last 8 days. They're
+  //    what the Monday digest and the homepage show; prominence order (lobbying
+  //    first) left 120 of the week's 129 moved bills without a summary while
+  //    the job worked through older lobbied bills.
+  const weekAgo = new Date(Date.now() - 8 * 86_400_000)
+  const thisWeekWhere = {
+    billType: { notIn: CEREMONIAL },
+    OR: [{ aiAnalyzedAt: null }, { aiSummary: { not: null }, NOT: { aiSummary: { startsWith: 'TL;DR:' } } }],
+    AND: [{ OR: [
+      { latestActionDate: { gte: weekAgo } },
+      { congressVotes: { some: { votedAt: { gte: weekAgo } } } },
+    ] }],
+  }
+  const thisWeek = await prisma.bill.findMany({
+    where: thisWeekWhere,
+    orderBy: [{ latestActionDate: { sort: 'desc' as const, nulls: 'last' as const } }],
+    take: limit, select: { id: true, aiAnalyzedAt: true },
   })
-  const fresh = legacy.length < limit
+  const taken = thisWeek.map(b => b.id)
+
+  const legacy = thisWeek.length < limit ? await prisma.bill.findMany({
+    where: { ...legacyWhere, id: { notIn: taken } }, orderBy: prominenceOrder, take: limit - thisWeek.length, select: { id: true },
+  }) : []
+  taken.push(...legacy.map(b => b.id))
+  const fresh = taken.length < limit
     ? await prisma.bill.findMany({
-        where: unanalyzedWhere, orderBy: prominenceOrder,
-        take: limit - legacy.length, select: { id: true },
+        where: { ...unanalyzedWhere, id: { notIn: taken } }, orderBy: prominenceOrder,
+        take: limit - taken.length, select: { id: true },
       })
     : []
+  taken.push(...fresh.map(b => b.id))
 
-  const awaiting = legacy.length + fresh.length < limit
+  const awaiting = taken.length < limit
     ? await prisma.bill.findMany({
-        where: awaitingSourceWhere, orderBy: prominenceOrder,
-        take: limit - legacy.length - fresh.length, select: { id: true },
+        where: { ...awaitingSourceWhere, id: { notIn: taken } }, orderBy: prominenceOrder,
+        take: limit - taken.length, select: { id: true },
       })
     : []
 
   const candidates = [
+    // force only when re-doing a legacy-format summary; a never-analyzed bill doesn't need it
+    ...thisWeek.map(b => ({ id: b.id, force: b.aiAnalyzedAt !== null })),
     ...legacy.map(b => ({ id: b.id, force: true })),
     ...fresh.map(b => ({ id: b.id, force: false })),
     ...awaiting.map(b => ({ id: b.id, force: true })),
@@ -96,8 +116,9 @@ export async function POST(req: NextRequest) {
   let failed = 0
   let noSource = 0
 
-  for (const bill of candidates) {
-    if (Date.now() - started > TIME_BUDGET_MS) break
+  // The batch runs concurrently: one Claude call is 10-20 s, so one-at-a-time
+  // capped the nightly job at ~185 bills against a 6,800-bill backlog.
+  await Promise.all(candidates.map(async bill => {
     try {
       await AIService.analyzeAndSaveBill(bill.id, { force: bill.force })
       processed++
@@ -105,11 +126,11 @@ export async function POST(req: NextRequest) {
       // No published summary or text yet: handled (stamped for a retry next
       // week), and counted as processed so the nightly loop doesn't stop on
       // a batch that happens to be all unpublished bills.
-      if ((e as Error)?.name === 'NoBillSourceError') { noSource++; processed++; continue }
+      if ((e as Error)?.name === 'NoBillSourceError') { noSource++; processed++; return }
       failed++
       console.error(`[sync-summaries] ${bill.id} failed:`, (e as Error)?.message || e)
     }
-  }
+  }))
 
   return NextResponse.json({
     success: true,
