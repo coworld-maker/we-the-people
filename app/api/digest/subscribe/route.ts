@@ -61,11 +61,9 @@ export async function POST(req: Request) {
     emailEncrypted: enc.encrypted, emailIv: enc.iv, emailTag: enc.tag,
     zip: place.zip, state: place.state, district: place.district, confirmToken,
   }
-  if (existing) {
-    await prisma.digestSubscriber.update({ where: { id: existing.id }, data })
-  } else {
-    await prisma.digestSubscriber.create({ data: { ...data, emailHash, unsubToken: EncryptionService.generateToken(24) } })
-  }
+  const row = existing
+    ? await prisma.digestSubscriber.update({ where: { id: existing.id }, data })
+    : await prisma.digestSubscriber.create({ data: { ...data, emailHash, unsubToken: EncryptionService.generateToken(24) } })
 
   const stateName = abbrToName(place.state) ?? place.state
   const placeLabel = place.district == null ? `${stateName} (your senators)`
@@ -76,6 +74,9 @@ export async function POST(req: Request) {
     html: buildConfirmHtml({ confirmUrl: `${BASE_URL}/api/digest/confirm?token=${confirmToken}`, placeLabel }),
   })
   if (!ok) {
+    // Never confirmed, and no email went out: drop it, so an immediate retry
+    // sends instead of hitting the 10-minute resend guard above.
+    await prisma.digestSubscriber.deleteMany({ where: { id: row.id, confirmedAt: null } })
     return NextResponse.json({ error: "We couldn't send the confirmation email right now. Try again later." }, { status: 503 })
   }
   return NextResponse.json({ ok: true, message: CHECK_INBOX })
