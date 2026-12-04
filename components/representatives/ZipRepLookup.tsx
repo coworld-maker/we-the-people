@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { MapPin, Search, ArrowRight, Users, Loader2, AlertCircle } from 'lucide-react'
 import { abbrToName } from '@/lib/utils/state-codes'
 import RepAvatar from '@/components/ui/RepAvatar'
+import DigestSignup from '@/components/digest/DigestSignup'
 import { useRepVotes, mostRecentBillId, RepVoteList, type VotesState } from '@/components/representatives/RepVotes'
 
 interface RepResult {
@@ -14,6 +15,7 @@ interface RepResult {
 }
 
 interface ZipResponse {
+  zip?: string
   // No stateName: /api/landing/reps-by-zip returns the 2-letter code only, so
   // the full name comes from abbrToName at render time.
   state?: string
@@ -208,6 +210,10 @@ export default function ZipRepLookup() {
             <Link href={`/bills/${voteBillId}`} className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[--accent] hover:underline">
               Vote on these bills yourself <ArrowRight className="w-4 h-4" />
             </Link>
+          )}
+
+          {result?.zip && display?.state && (
+            <DigestSignup zip={result.zip} state={display.state} district={display.district ?? null} />
           )}
 
           {/* Sign-up CTA */}

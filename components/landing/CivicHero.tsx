@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import DigestSignup from '@/components/digest/DigestSignup'
 import RepAvatar from '@/components/ui/RepAvatar'
 import KeyLock, { LockGlyph } from '@/components/landing/KeyLock'
 import { ArrowRight, Loader2 } from 'lucide-react'
@@ -449,6 +450,11 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                   className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[#E8B33C] hover:underline">
                   Vote on these bills yourself <ArrowRight className="w-4 h-4" />
                 </Link>
+              )}
+              {resultZip && (
+                <div className="max-w-2xl pt-2">
+                  <DigestSignup tone="dark" zip={resultZip} state={shown.state} district={shown.district} />
+                </div>
               )}
             </Reveal>
           )}

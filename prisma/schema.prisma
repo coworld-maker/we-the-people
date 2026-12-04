@@ -369,3 +369,28 @@ model AnalyticsEvent {
   @@index([event, createdAt])
   @@index([utmSource, createdAt])
 }
+
+// ---------------------------------------------------------------------------
+// DigestSubscriber — weekly "what your delegation did" email, no account.
+// Email is AES-GCM encrypted like User.email; emailHash dedupes. Delegation is
+// stored as state + district (not member ids) so the Jan 3 changeover picks up
+// new members by itself. Nothing is sent until confirmedAt is set (double opt-in).
+// ---------------------------------------------------------------------------
+model DigestSubscriber {
+  id             String    @id @default(cuid())
+  emailEncrypted String
+  emailIv        String
+  emailTag       String
+  emailHash      String    @unique
+  zip            String
+  state          String    // 2-letter code
+  district       String?   // '0' = at-large; null = ZIP spans districts and none was picked (senators only)
+  confirmToken   String?   @unique
+  confirmedAt    DateTime?
+  unsubToken     String    @unique
+  lastSentAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([confirmedAt])
+}

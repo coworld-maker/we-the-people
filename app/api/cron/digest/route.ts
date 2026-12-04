@@ -16,7 +16,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { EncryptionService } from '@/lib/security/encryption'
-import { sendEmail, buildDigestHtml } from '@/lib/email'
+import { sendEmail, buildDigestHtml, buildDelegationDigestHtml, type DelegationVoteLine } from '@/lib/email'
+import { rostersFor, delegationFrom } from '@/lib/data/delegation'
+import { ON_THE_BILL } from '@/lib/data/voteKinds'
+import { pickLatestVotes, voteSentence, type VoteRow } from '@/lib/data/repVotes'
+import { billPath } from '@/lib/data/billSlug'
+import { abbrToName } from '@/lib/utils/state-codes'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.democracyunlocked.com'
@@ -126,11 +131,106 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const subscribers = await sendSubscriberDigests(sevenDaysAgo, trendingBills)
+
   return NextResponse.json({
     ok: true,
     sent,
     skipped,
+    subscribers,
     trendingCount: trendingBills.length,
     userCount: users.length,
   })
+}
+
+// ── Account-free subscribers (ZIP + email, /digest) ─────────────────────────
+// One email per confirmed subscriber: every passage vote their delegation cast
+// in the past 7 days, plus what else moved. Votes only, no commentary.
+
+const fmtDay = (d: Date | null) => d
+  ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : null
+
+async function sendSubscriberDigests(
+  since: Date,
+  trendingBills: Array<{ id: string; title: string; shortTitle: string | null; status: string; latestActionText: string | null; latestActionDate: Date | null }>,
+): Promise<{ sent: number; skipped: number; total: number }> {
+  // A re-run in the same week (manual trigger) doesn't double-send.
+  const sixDaysAgo = new Date(Date.now() - 6 * 24 * 3600_000)
+  const subs = await prisma.digestSubscriber.findMany({
+    where: { confirmedAt: { not: null }, OR: [{ lastSentAt: null }, { lastSentAt: { lt: sixDaysAgo } }] },
+    select: { id: true, emailEncrypted: true, emailIv: true, emailTag: true, state: true, district: true, unsubToken: true },
+  })
+  if (subs.length === 0) return { sent: 0, skipped: 0, total: 0 }
+
+  const rosters = await rostersFor(subs.map(s => s.state))
+  const delegations = new Map(subs.map(s => [s.id, delegationFrom(rosters.get(s.state) ?? [], s.district)]))
+  const memberIds = Array.from(new Set(Array.from(delegations.values()).flat().map(m => m.bioguideId)))
+
+  const rows = memberIds.length === 0 ? [] : await prisma.congressVote.findMany({
+    where: { bioguideId: { in: memberIds }, votedAt: { gte: since }, ...ON_THE_BILL },
+    orderBy: { votedAt: 'desc' },
+    select: {
+      bioguideId: true, billId: true, position: true, votedAt: true, chamber: true,
+      rollNumber: true, congress: true, session: true, question: true,
+      bill: { select: { billType: true, billNumber: true, title: true, shortTitle: true, congress: true } },
+    },
+  })
+  const billKeys = new Map(rows.filter(r => r.bill).map(r => [r.billId, r.bill!]))
+  const votesByMember = pickLatestVotes(memberIds, rows as VoteRow[], 8)
+
+  const moving = trendingBills.slice(0, 3).map(b => ({ ...b, url: `${BASE_URL}/bills/${b.id}` }))
+
+  let sent = 0, skipped = 0
+  for (const sub of subs) {
+    const email = decryptEmail(sub)
+    const members = delegations.get(sub.id) ?? []
+    if (!email || members.length === 0) { skipped++; continue }
+
+    const lines: (DelegationVoteLine & { at: string })[] = []
+    for (const m of members) {
+      const title = m.chamber === 'Senate' ? 'Sen.' : 'Rep.'
+      for (const v of votesByMember[m.bioguideId] ?? []) {
+        const key = billKeys.get(v.billId)
+        lines.push({
+          member: `${title} ${m.fullName} (${m.party})`,
+          sentence: voteSentence(v.position, v.question),
+          code: v.code, title: v.title,
+          url: key ? `${BASE_URL}${billPath(key)}` : `${BASE_URL}/bills/${v.billId}`,
+          date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,
+          sourceUrl: v.sourceUrl,
+          at: v.votedAt ?? '',
+        })
+      }
+    }
+    lines.sort((a, b) => b.at.localeCompare(a.at))
+
+    const stateName = abbrToName(sub.state) ?? sub.state
+    const placeLabel = sub.district == null ? `${stateName} senators`
+      : sub.district === '0' ? `${sub.state} at-large` : `${sub.state}-${sub.district}`
+    const unsubUrl = `${BASE_URL}/api/digest/unsubscribe?token=${sub.unsubToken}`
+
+    const ok = await sendEmail({
+      to: email,
+      subject: lines.length > 0
+        ? `Your delegation cast ${lines.length} vote${lines.length === 1 ? '' : 's'} on bills this week`
+        : 'Your delegation this week',
+      html: buildDelegationDigestHtml({
+        placeLabel,
+        members: members.map(m => m.fullName),
+        votes: lines,
+        moving,
+        manageUrl: unsubUrl,
+        lookupUrl: `${BASE_URL}/my-representatives`,
+      }),
+      headers: {
+        'List-Unsubscribe': `<${unsubUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    })
+    if (ok) {
+      sent++
+      await prisma.digestSubscriber.update({ where: { id: sub.id }, data: { lastSentAt: new Date() } })
+    } else skipped++
+  }
+  return { sent, skipped, total: subs.length }
 }
