@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { ON_THE_BILL, agrees, normalizeMemberPosition } from '@/lib/data/voteKinds'
 import { communityVotesItem, communityCommentsItem } from '@/lib/data/activityFeed'
+import { formatBillCode } from '@/lib/data/repVotes'
 
 // ── LEVELS ──
 const LEVELS = [
@@ -114,7 +115,7 @@ export class GamificationService {
     votes.slice(0, 5).forEach(v => {
       activities.push({
         type: 'vote',
-        text: `Voted ${v.position} on ${v.bill?.billType} ${v.bill?.billNumber}`,
+        text: `Voted ${v.position} on ${formatBillCode(v.bill?.billType, v.bill?.billNumber)}`,
         date: v.createdAt.toISOString(),
         emoji: v.position === 'yes' ? '✅' : v.position === 'no' ? '❌' : '⏭️',
       })
@@ -182,20 +183,27 @@ export class GamificationService {
       .slice(0, 3)
       .map(([p]) => p)
 
+    // Only the newest Congress: bills from the last one are dead, and the
+    // dashboard was recommending "...Act of 2024" bills that can't move.
+    // (Newest stored, not a date calc, so early January isn't empty.)
+    const newest = await prisma.bill.findFirst({ orderBy: { congress: 'desc' }, select: { congress: true } })
+    const current = newest ? { congress: newest.congress } : {}
+
     let recommended = await prisma.bill.findMany({
       where: {
+        ...current,
         id: { notIn: votedBillIds },
         ...(topPolicies.length > 0 ? { policyArea: { in: topPolicies } } : {}),
       },
       include: { _count: { select: { votes: true } } },
-      orderBy: { votes: { _count: 'desc' } },
+      orderBy: [{ votes: { _count: 'desc' } }, { latestActionDate: { sort: 'desc', nulls: 'last' } }],
       take: limit,
     })
 
     if (recommended.length < limit) {
       const moreIds = recommended.map(b => b.id)
       const more = await prisma.bill.findMany({
-        where: { id: { notIn: [...votedBillIds, ...moreIds] } },
+        where: { ...current, id: { notIn: [...votedBillIds, ...moreIds] } },
         include: { _count: { select: { votes: true } } },
         orderBy: { introducedDate: 'desc' },
         take: limit - recommended.length,
@@ -247,7 +255,7 @@ export class GamificationService {
       : []
     const codeFor = (id: string) => {
       const b = totalBills.find(x => x.id === id)
-      return b ? `${b.billType} ${b.billNumber}` : 'a bill'
+      return b ? formatBillCode(b.billType, b.billNumber) : 'a bill'
     }
 
     const feed: Array<{
@@ -260,7 +268,7 @@ export class GamificationService {
         id: `v-${v.id}`,
         type: 'vote',
         emoji: v.position === 'yes' ? '✅' : v.position === 'no' ? '❌' : '⏭️',
-        text: `voted ${v.position} on ${v.bill?.billType} ${v.bill?.billNumber}`,
+        text: `voted ${v.position} on ${formatBillCode(v.bill?.billType, v.bill?.billNumber)}`,
         billId: v.billId,
         date: v.createdAt.toISOString(),
         user: 'You',
@@ -272,7 +280,7 @@ export class GamificationService {
         id: `c-${c.id}`,
         type: 'comment',
         emoji: '💬',
-        text: `commented on ${c.bill?.billType} ${c.bill?.billNumber}`,
+        text: `commented on ${formatBillCode(c.bill?.billType, c.bill?.billNumber)}`,
         billId: c.billId,
         date: c.createdAt.toISOString(),
         user: 'You',
@@ -312,7 +320,7 @@ export class GamificationService {
           type: 'rep_mismatch',
           emoji: '⚡',
           // Stored lowercase: 'yea' === 'Yea' was false, so every item said "voted NO".
-          text: `${m.repName} voted ${normalizeMemberPosition(m.position) === 'yea' ? 'YES' : 'NO'} on ${m.billType} ${m.billNumber} — opposite of you`,
+          text: `${m.repName} voted ${normalizeMemberPosition(m.position) === 'yea' ? 'YES' : 'NO'} on ${formatBillCode(m.billType, m.billNumber)} — opposite of you`,
           billId: m.billId,
           date: m.createdAt.toISOString(),
           user: 'Your rep',

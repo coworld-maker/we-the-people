@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
+import { formatBillCode } from '@/lib/data/repVotes'
 
 interface Bill {
   id: string; title: string; shortTitle?: string | null; billType: string; billNumber: string
@@ -38,7 +39,7 @@ export default function BillsForYou({ bills }: { bills: Bill[] }) {
                     {bill.shortTitle || bill.title}
                   </p>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <span className="badge bg-[--surface-tertiary] text-[--text-secondary]">{bill.billType} {bill.billNumber}</span>
+                    <span className="badge bg-[--surface-tertiary] text-[--text-secondary]">{formatBillCode(bill.billType, bill.billNumber)}</span>
                     {bill.policyArea && <span className="text-xs text-[--text-muted]">{bill.policyArea}</span>}
                   </div>
                 </div>
