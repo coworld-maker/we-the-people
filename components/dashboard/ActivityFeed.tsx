@@ -29,14 +29,13 @@ export default function ActivityFeed({ items }: { items: FeedItem[] }) {
       </div>
       {/* Privacy: other people's votes are never shown — only per-bill totals. */}
       <p className="px-6 pt-2.5 text-[11px] text-[--text-muted]">
-        Your own activity, plus how many people are voting on each bill. Other people&apos;s votes are never shown.
+        How many people are voting and commenting on each bill. Other people&apos;s votes are never shown.
       </p>
       {items.length === 0 ? (
         <div className="p-8 text-center">
           <p className="text-sm font-semibold text-[--text] mb-1">It&apos;s quiet right now</p>
           <p className="text-xs text-[--text-muted] mb-3">
-            Your votes and comments show up here, along with how many people are voting on each bill.
-            Yours can be the first.
+            How many people are voting on each bill shows up here. Yours can be the first.
           </p>
           <Link href="/bills" className="text-xs font-semibold text-[--accent] hover:underline">
             Cast a vote to get things moving →

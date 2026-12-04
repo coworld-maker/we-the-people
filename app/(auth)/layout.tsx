@@ -10,11 +10,19 @@
 
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import Logo from '@/components/ui/Logo'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[--surface-secondary] flex flex-col">
-      <header className="px-4 sm:px-6 py-4">
+      <header className="px-4 sm:px-6 py-4 flex flex-col items-start gap-3">
+        {/* The brand, so these pages don't look like a stray third-party form. */}
+        <Link href="/" className="inline-flex items-center gap-2 min-h-[44px]">
+          <Logo className="w-8 h-8 text-[--accent]" decorative />
+          <span className="font-serif text-lg text-[--text] tracking-tight">
+            Democracy Unlocked<span className="align-super text-[9px] ml-0.5">™</span>
+          </span>
+        </Link>
         <Link
           href="/"
           className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[--text-muted] hover:text-[--accent] transition-colors"

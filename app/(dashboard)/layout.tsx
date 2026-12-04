@@ -4,7 +4,6 @@ import { UserButton } from '@clerk/nextjs'
 import { SignedIn } from '@/components/auth/ClientAuth'
 import Link from 'next/link'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
-import PageTransition from '@/components/ui/PageTransition'
 import NavBar from '@/components/ui/NavBar'
 import Logo from '@/components/ui/Logo'
 import HomeLink from '@/components/ui/HomeLink'
@@ -65,9 +64,9 @@ export default function DashboardLayout({
       <main className="flex-1 max-w-6xl mx-auto px-5 pt-4 pb-24 md:py-8 md:pb-8 w-full">
         <MobileSectionNav />
         <Breadcrumbs />
-        <PageTransition>
-          {children}
-        </PageTransition>
+        {/* No page-transition wrapper: it hid each page for ~150ms on every
+            navigation, then faded it in — the "blank flash" between pages. */}
+        {children}
       </main>
 
       {/* ── Legal footer ── */}

@@ -1,4 +1,4 @@
-import { Landmark, MapPin } from 'lucide-react'
+import { Landmark, MapPin, Home, GraduationCap, HeartPulse } from 'lucide-react'
 import StateBillsBrowser from '@/components/state-bills/StateBillsBrowser'
 
 export const metadata = {
@@ -33,12 +33,13 @@ export default async function StateBillsPage() {
       {/* Why state legislation matters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         {[
-          { emoji: '🏠', label: 'Housing & Zoning', desc: 'Rent control, zoning, tenant protections' },
-          { emoji: '🎓', label: 'Education', desc: 'School funding, curriculum, higher ed tuition' },
-          { emoji: '🏥', label: 'Healthcare', desc: 'Medicaid expansion, insurance rules, abortion access' },
+          { icon: Home, label: 'Housing & Zoning', desc: 'Rent control, zoning, tenant protections' },
+          { icon: GraduationCap, label: 'Education', desc: 'School funding, curriculum, higher ed tuition' },
+          { icon: HeartPulse, label: 'Healthcare', desc: 'Medicaid expansion, insurance rules, abortion access' },
         ].map(item => (
           <div key={item.label} className="card p-5">
-            <span className="text-2xl mb-2 block">{item.emoji}</span>
+            {/* Line icons, as on every other page (these were the site's only emoji cards). */}
+            <item.icon className="w-5 h-5 text-[--accent] mb-2" aria-hidden="true" />
             <p className="text-sm font-semibold text-[--text] mb-1">{item.label}</p>
             <p className="text-xs text-[--text-muted]">{item.desc}</p>
           </div>

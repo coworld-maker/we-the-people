@@ -25,7 +25,7 @@ const BADGE_DEFS = [
   { id: 'policy_explorer', name: 'Policy Explorer', emoji: '🧭', desc: 'Vote across 3+ policy areas', check: (d: any) => d.policyAreas >= 3 },
   { id: 'policy_expert', name: 'Policy Expert', emoji: '🎓', desc: 'Vote across 5+ policy areas', check: (d: any) => d.policyAreas >= 5 },
   { id: 'bipartisan', name: 'Open Mind', emoji: '🤝', desc: 'Vote both yes and no on different bills', check: (d: any) => d.hasYes && d.hasNo },
-  { id: 'streak_3', name: 'On a Roll', emoji: '🔥', desc: '3-day activity streak', check: (d: any) => d.streak >= 3 },
+  { id: 'streak_3', name: 'On a Roll', emoji: '📅', desc: '3-day activity streak', check: (d: any) => d.streak >= 3 },
   { id: 'streak_7', name: 'Week Warrior', emoji: '💪', desc: '7-day activity streak', check: (d: any) => d.streak >= 7 },
 ]
 

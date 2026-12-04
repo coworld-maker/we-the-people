@@ -127,9 +127,10 @@ export default async function DashboardPage() {
     .sort((a, b) => b[1].total - a[1].total)
     .slice(0, 5)
     .map(([area, data]) => ({
-      area: area.length > 15 ? area.split(/[,&]/).at(0)?.trim() || area : area,
+      // Full name: the chart now wraps labels instead of cutting them off.
+      area,
       userPct: Math.round((data.yes / data.total) * 100),
-      repData: [] as Array<{ name: string; pct: number; party: string }>,
+      total: data.total,
     }))
 
   // Real agreement, from local roll-call data. This replaced
@@ -291,7 +292,7 @@ export default async function DashboardPage() {
           {/* Row 3: Voting Patterns */}
           {policyData.length > 0 && (
             <FadeIn>
-              <VotingPatterns data={policyData} reps={[]} />
+              <VotingPatterns data={policyData} />
             </FadeIn>
           )}
 
@@ -324,7 +325,9 @@ export default async function DashboardPage() {
       <FadeIn>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <BillsForYou bills={billsForYou} />
-          <ActivityFeed items={activityFeed} />
+          {/* Your own votes are in "Recent activity" below; listing them here
+              too showed each one twice. This card is everyone else's totals. */}
+          <ActivityFeed items={activityFeed.filter(i => i.user !== 'You')} />
         </div>
       </FadeIn>
 
@@ -333,8 +336,8 @@ export default async function DashboardPage() {
         <NewsTeaser />
       </FadeIn>
 
-      {/* Activity timeline — returning users only */}
-      {!isNewcomer && profile.recentActivity.length > 0 && (
+      {/* Your own activity — the only place it's listed. */}
+      {profile.recentActivity.length > 0 && (
         <FadeIn>
           <div className="card overflow-hidden">
             <div className="px-6 py-4 border-b border-[--border]">
