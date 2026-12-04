@@ -27,9 +27,24 @@ const billSelect = {
 } as const
 type BillLite = { id: string; congress: string; billType: string; billNumber: string; title: string; shortTitle: string | null; status: string; latestActionText: string | null; latestActionDate: Date | null }
 
-/** First sentence of the official CRS summary, or null. */
-const explainFrom = (summary: string | null | undefined) =>
-  summary && summary.trim().length > 40 ? firstSentence(plainSummary(summary, 600)) : null
+/** The TL;DR line of the site's AI analysis ("TL;DR: Creates a task force …"), or null. */
+export function aiTldr(aiSummary: string | null | undefined): string | null {
+  const m = /^TL;DR:\s*(.+?)\s*(?:\n|$)/.exec(aiSummary ?? '')
+  const s = m?.[1]?.trim()
+  return s && s.length >= 15 && s.length <= 240 ? s : null
+}
+
+/**
+ * One plain sentence about the bill. The official CRS summary wins; without
+ * one (most bills — CRS lags weeks), the AI analysis's TL;DR, flagged so the
+ * email labels it.
+ */
+export function explainFrom(summary: string | null | undefined, aiSummary?: string | null): { text: string; ai: boolean } | null {
+  const crs = summary && summary.trim().length > 40 ? firstSentence(plainSummary(summary, 600)) : null
+  if (crs) return { text: crs, ai: false }
+  const ai = aiTldr(aiSummary)
+  return ai ? { text: ai, ai: true } : null
+}
 
 export function toMoved(b: BillLite): DigestMovedBill {
   return {
@@ -71,7 +86,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
       where: { latestActionDate: { gte: since }, congress: sitting, NOT: CEREMONIAL_WHERE },
       orderBy: { latestActionDate: 'desc' },
       take: 150,
-      select: { ...billSelect, summary: true },
+      select: { ...billSelect, summary: true, aiSummary: true },
     }),
     memberIds.length === 0 ? Promise.resolve([]) : prisma.congressVote.findMany({
       where: { bioguideId: { in: memberIds }, votedAt: { gte: since }, ...ON_THE_BILL },
@@ -113,7 +128,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
   const mentioned = new Set<string>([...closeTop.map(c => c.billId), ...Object.values(byMember).flat().map(v => v.billId)])
   const details = mentioned.size === 0 ? [] : await prisma.bill.findMany({
     where: { id: { in: Array.from(mentioned) } },
-    select: { ...billSelect, summary: true },
+    select: { ...billSelect, summary: true, aiSummary: true },
   })
   const bill = new Map(details.map(b => [b.id, b]))
 
@@ -139,7 +154,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
       code: formatBillCode(b.billType, b.billNumber),
       title: plainTitle(b.title, b.shortTitle),
       phrase: plainReference(b.title, b.shortTitle, b.billType),
-      explain: explainFrom(b.summary),
+      explain: explainFrom(b.summary, b.aiSummary),
       url: `${BASE_URL}${billPath(b)}`,
       chamber: c.chamber ?? '',
       action: plainAction(c.question),
@@ -184,7 +199,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
             choice: (v.position && CHOICE[v.position]) || 'Not recorded',
             action: plainAction(v.question),
             title: b ? plainTitle(b.title, b.shortTitle) : v.title,
-            explain: b ? explainFrom(b.summary) : null,
+            explain: b ? explainFrom(b.summary, b.aiSummary) : null,
             code: v.code,
             url: `${BASE_URL}${v.href}`,
             date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,

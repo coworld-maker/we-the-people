@@ -38,11 +38,20 @@ export function isFillerAction(text: string | null | undefined): boolean {
   return !text || /^motion to reconsider laid on the table/i.test(text.trim())
 }
 
+/** One plain sentence about a bill; `ai` marks an AI-written line, which is always labelled. */
+export interface Explain { text: string; ai: boolean }
+
+const AI_TAG = 'AI summary'
+const explainHtml = (e: Explain | null) => e
+  ? `<div style="margin-top:2px;font-size:12px;color:#4b5563;line-height:1.5;">${esc(e.text)}${e.ai ? ` <span style="color:#6b7280;font-style:italic;white-space:nowrap;">(${AI_TAG})</span>` : ''}</div>`
+  : ''
+const explainText = (e: Explain) => e.ai ? `${e.text} (${AI_TAG})` : e.text
+
 export interface DigestMemberVote {
   choice: string            // "Yes" | "No" | "Present" | "Didn't vote"
   action: string            // "to pass it" / "to accept the Senate's changes"
   title: string             // plain title ("Cancel an EPA rule: …")
-  explain: string | null    // first sentence of the CRS summary
+  explain: Explain | null   // CRS first sentence, else the AI TL;DR (labelled)
   code: string              // "H.J.Res. 210", shown small
   url: string
   date: string | null
@@ -71,7 +80,7 @@ export interface DigestCloseVote {
   code: string
   title: string             // plain title
   phrase: string            // reads after "on …" in the headline
-  explain: string | null
+  explain: Explain | null
   url: string
   chamber: string
   action: string
@@ -156,7 +165,7 @@ function memberCard(m: DigestMember): string {
       <tr><td valign="top" style="padding:10px 8px 0 0;width:44px;">${chip(v.choice)}</td>
         <td style="padding:10px 0 0;font-size:14px;line-height:1.45;color:#111827;">
           <a href="${href(v.url)}" style="color:${NAVY};font-weight:600;text-decoration:none;">${esc(clip(v.title, 110))}</a>
-          ${v.explain ? `<div style="margin-top:2px;font-size:12px;color:#4b5563;line-height:1.5;">${esc(v.explain)}</div>` : ''}
+          ${explainHtml(v.explain)}
           <div style="margin-top:2px;">${small(`Vote ${esc(v.action)} · ${nb(v.code)}${v.date ? ` · ${esc(v.date)}` : ''}${v.sourceUrl ? ` · <a href="${href(v.sourceUrl)}" style="color:#9ca3af;">official record</a>` : ''}`)}</div>
         </td></tr>`).join('')
   return `
@@ -188,7 +197,7 @@ function closeRow(c: DigestCloseVote): string {
         <td valign="bottom"><a href="${href(c.url)}" style="font-size:14px;font-weight:600;color:${NAVY};text-decoration:none;line-height:1.4;">${esc(clip(c.title, 110))}</a></td>
         <td valign="bottom" align="right" style="padding-left:12px;white-space:nowrap;font-family:${SERIF};font-size:20px;font-weight:700;color:#111827;">${c.yes}–${c.no}</td>
       </tr></table>
-      ${c.explain ? `<div style="margin-top:2px;font-size:12px;color:#4b5563;line-height:1.5;">${esc(c.explain)}</div>` : ''}
+      ${explainHtml(c.explain)}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr>
         <td width="${y}%" style="background:${NAVY};height:10px;font-size:0;line-height:0;">&nbsp;</td>
         <td width="${100 - y}%" style="background:#cbd5e1;height:10px;font-size:0;line-height:0;">&nbsp;</td>
@@ -217,7 +226,7 @@ export function digestPreheader(d: WeeklyDigest): string {
   return parts.join(' · ') || 'Your week in Congress, from the official record'
 }
 
-const FOOTNOTE = 'Nonpartisan · Not affiliated with the U.S. Government · Votes from the House Clerk and senate.gov · Bills from Congress.gov · Summaries by the Congressional Research Service · News links are outside coverage, not checked or endorsed by us.'
+const FOOTNOTE = 'Nonpartisan · Not affiliated with the U.S. Government · Votes from the House Clerk and senate.gov · Bills from Congress.gov · Summaries by the Congressional Research Service; lines marked "AI summary" are written by AI from the bill and can be wrong, so check the bill page · News links are outside coverage, not checked or endorsed by us.'
 
 export function buildWeeklyDigestHtml(d: WeeklyDigest): string {
   const pre = digestPreheader(d)
@@ -281,7 +290,7 @@ export function buildWeeklyDigestText(d: WeeklyDigest): string {
       if (!m.votes.length) L.push('  No recorded votes on bills this week.')
       for (const v of m.votes) {
         L.push(`  ${v.choice.toUpperCase()}: ${v.title} (${v.code}, vote ${v.action})`)
-        if (v.explain) L.push(`    ${v.explain}`)
+        if (v.explain) L.push(`    ${explainText(v.explain)}`)
         L.push(`    ${v.url}`)
       }
       if (m.moreVotes) L.push(`  + ${m.moreVotes} more: ${m.recordUrl}`)

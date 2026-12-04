@@ -3,7 +3,7 @@ import { buildWeeklyDigestHtml, buildWeeklyDigestText, digestSubject, digestPreh
 
 const member = (name: string, n: number): DigestMember => ({
   name, role: 'U.S. Senate · Democrat', photo: 'https://x/p.jpg', moreVotes: 0, recordUrl: 'https://x/s',
-  votes: Array.from({ length: n }, () => ({ choice: 'Yes', action: 'to pass it', title: 'Some Act', explain: 'This bill does a thing.', code: 'H.R. 1', url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r' })),
+  votes: Array.from({ length: n }, () => ({ choice: 'Yes', action: 'to pass it', title: 'Some Act', explain: { text: 'This bill does a thing.', ai: false }, code: 'H.R. 1', url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r' })),
 })
 const base: WeeklyDigest = {
   weekOf: 'Dec 7, 2026', greeting: null, placeLabel: 'GA-3', placeName: "Georgia's 3rd District",
@@ -48,7 +48,7 @@ describe('weekly digest template', () => {
   it('stays small at maximum size (Gmail clips at 102KB)', () => {
     const html = buildWeeklyDigestHtml({
       ...base, members: [member('A', 5), member('B', 5), member('C', 5)],
-      closest: Array(3).fill({ ...base.closest[0], title: 'q'.repeat(140), explain: 'e'.repeat(220) }),
+      closest: Array(3).fill({ ...base.closest[0], title: 'q'.repeat(140), explain: { text: 'e'.repeat(220), ai: true } }),
       followed: Array(5).fill({ code: 'H.R. 1', title: 'y'.repeat(140), stage: 'Became law', action: 'z'.repeat(300), date: 'Dec 2', url: 'https://x' }),
       question: { code: 'H.R. 2', phrase: 'the X Act', summary: 's'.repeat(360), url: 'https://x#vote', tally: null },
     })
@@ -94,4 +94,18 @@ describe('plainSummary with abbreviations', () => {
     const html = buildWeeklyDigestHtml({ ...base, closest: [{ ...base.closest[0], phrase: 'w '.repeat(80) }] })
     expect(html).not.toContain('…</a>.')
   })
+})
+
+describe('AI summary lines', () => {
+  const aiVote = (m: DigestMember): DigestMember => ({ ...m, votes: m.votes.map(v => ({ ...v, explain: { text: 'Creates a task force on payment scams.', ai: true } })) })
+  it('are always labelled in HTML and text', () => {
+    const d = { ...base, members: [aiVote(member('A', 1))] }
+    expect(buildWeeklyDigestHtml(d)).toContain('Creates a task force on payment scams. <span')
+    expect(buildWeeklyDigestHtml(d)).toContain('(AI summary)')
+    expect(buildWeeklyDigestText(d)).toContain('Creates a task force on payment scams. (AI summary)')
+  })
+  it('official summaries carry no AI label', () =>
+    expect(buildWeeklyDigestHtml(base)).not.toContain('(AI summary)'))
+  it('footer explains the label', () =>
+    expect(buildWeeklyDigestHtml(base)).toContain('written by AI from the bill and can be wrong'))
 })
