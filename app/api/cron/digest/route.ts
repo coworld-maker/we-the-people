@@ -32,30 +32,29 @@ function placeLabel(state: string, district: string | null): string {
 }
 
 function compose(ctx: WeekContext, p: {
-  greeting: string | null; place: string | null; members: DelegationMember[];
-  followed: WeeklyDigest['followed']; unsubUrl: string; unsubLabel: string; quickLinks: WeeklyDigest['quickLinks']
+  greeting: string | null; state: string | null; district: string | null; members: DelegationMember[];
+  followed: WeeklyDigest['followed']; unsubUrl: string; unsubLabel: string; links: WeeklyDigest['links']
 }): WeeklyDigest {
+  const place = p.state && p.members.length ? placeLabel(p.state, p.district) : null
   return {
     weekOf: ctx.weekOf,
     greeting: p.greeting,
-    placeLabel: p.place,
-    delegationNames: p.members.map(m => m.fullName),
-    votes: p.place ? ctx.votesFor(p.members) : [],
+    placeLabel: place,
+    members: place && p.state ? ctx.membersFor(p.members, p.district, p.state) : [],
     numbers: ctx.numbers,
-    becameLaw: ctx.becameLaw,
     closest: ctx.closest,
     followed: p.followed,
     question: ctx.question,
-    quickLinks: p.quickLinks,
-    constitution: ctx.constitution,
+    links: p.links,
     unsubUrl: p.unsubUrl,
     unsubLabel: p.unsubLabel,
-    siteUrl: BASE_URL,
   }
 }
 
-const memberLinks = (members: DelegationMember[]) =>
-  members.map(m => ({ label: `${m.chamber === 'Senate' ? 'Sen.' : 'Rep.'} ${m.fullName.split(' ').slice(-1)[0]}'s record`, url: `${BASE_URL}/scorecards/${m.bioguideId}` }))
+const generalLinks = [
+  { label: 'Your members\' full records', url: `${BASE_URL}/meet-your-delegation` },
+  { label: 'All bills', url: `${BASE_URL}/bills` },
+]
 
 export async function GET(req: NextRequest) {
   if (!checkSyncAuth(req, { allowVercelCron: true })) {
@@ -93,16 +92,11 @@ export async function GET(req: NextRequest) {
     : [...users.flatMap(u => delegationOf(u.state, null)), ...subs.flatMap(s => delegationOf(s.state, s.district))]
   const ctx = await loadWeekContext(Array.from(new Set(allMembers.map(m => m.bioguideId))))
 
-  const generalLinks = [
-    { label: 'All bills', url: `${BASE_URL}/bills` },
-    { label: 'Meet your delegation', url: `${BASE_URL}/meet-your-delegation` },
-  ]
-
   if (preview) {
     const members = delegationOf(pState, pDistrict)
     const d = compose(ctx, {
-      greeting: null, place: placeLabel(pState, pDistrict), members, followed: [],
-      unsubUrl: `${BASE_URL}/digest`, unsubLabel: 'Unsubscribe', quickLinks: [...memberLinks(members), ...generalLinks],
+      greeting: null, state: pState, district: pDistrict, members, followed: [],
+      unsubUrl: `${BASE_URL}/digest`, unsubLabel: 'Unsubscribe', links: generalLinks,
     })
     return new NextResponse(buildWeeklyDigestHtml(d), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Subject': digestSubject(d) } })
   }
@@ -121,10 +115,9 @@ export async function GET(req: NextRequest) {
       .slice(0, 5).map(b => toMoved(b))
     const d = compose(ctx, {
       greeting: u.firstName || null,
-      place: u.state && members.length ? placeLabel(u.state, null) : null,
-      members, followed,
+      state: u.state, district: null, members, followed,
       unsubUrl: `${BASE_URL}/account/privacy`, unsubLabel: 'Turn off digest emails',
-      quickLinks: [{ label: 'Your dashboard', url: `${BASE_URL}/dashboard` }, ...memberLinks(members), ...generalLinks],
+      links: [{ label: 'Your dashboard', url: `${BASE_URL}/dashboard` }, ...generalLinks],
     })
     const ok = await sendEmail({ to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d) })
     if (ok) usersSent++; else usersSkipped++
@@ -138,9 +131,8 @@ export async function GET(req: NextRequest) {
     if (!email || members.length === 0) { subsSkipped++; continue }
     const unsubUrl = `${BASE_URL}/api/digest/unsubscribe?token=${s.unsubToken}`
     const d = compose(ctx, {
-      greeting: null, place: placeLabel(s.state, s.district), members, followed: [],
-      unsubUrl, unsubLabel: 'Unsubscribe',
-      quickLinks: [...memberLinks(members), ...generalLinks],
+      greeting: null, state: s.state, district: s.district, members, followed: [],
+      unsubUrl, unsubLabel: 'Unsubscribe', links: generalLinks,
     })
     const ok = await sendEmail({
       to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d),

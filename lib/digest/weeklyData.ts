@@ -5,13 +5,12 @@
  */
 import prisma from '@/lib/prisma'
 import { ON_THE_BILL } from '@/lib/data/voteKinds'
-import { pickLatestVotes, voteSentence, formatBillCode, passageAction, type VoteRow } from '@/lib/data/repVotes'
+import { pickLatestVotes, formatBillCode, passageAction, type VoteRow } from '@/lib/data/repVotes'
 import { billPath } from '@/lib/data/billSlug'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
 import { congressForDate, statusRank, billStatusLabel } from '@/lib/bill-status'
-import { constitutionLineFor } from '@/lib/data/constitutionLines'
 import type { DelegationMember } from '@/lib/data/delegation'
-import { MIN_PUBLIC_TALLY, plainSummary, clip, type DigestMovedBill, type DigestQuestion, type DigestVoteLine, type DigestCloseVote } from '@/lib/digest/template'
+import { MIN_PUBLIC_TALLY, plainSummary, clip, type DigestMovedBill, type DigestQuestion, type DigestMember, type DigestCloseVote } from '@/lib/digest/template'
 
 export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.democracyunlocked.com'
 const DAY = 24 * 3600_000
@@ -44,11 +43,9 @@ export interface WeekContext {
   since: Date
   weekOf: string
   numbers: { billsMoved: number; rollCalls: number; enacted: number }
-  becameLaw: DigestMovedBill[]
   closest: DigestCloseVote[]
   question: DigestQuestion | null
-  constitution: { text: string; cite: string }
-  votesFor: (members: DelegationMember[]) => DigestVoteLine[]
+  membersFor: (members: DelegationMember[], district: string | null, state: string) => DigestMember[]
 }
 
 /** Everything that is the same for every recipient this week, plus a bulk vote lookup. */
@@ -99,8 +96,6 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
     statusRank(b.status) - statusRank(a.status) ||
     (b.latestActionDate?.getTime() ?? 0) - (a.latestActionDate?.getTime() ?? 0))
 
-  const becameLaw = ranked.filter(b => b.status === 'enacted').slice(0, 6).map(b => toMoved(b))
-
   // Closest passage votes: smallest Yea–Nay margin, one per bill, top 4.
   // Ignore near-empty tallies (voice-vote artefacts, partial imports).
   const close = Array.from(tallies.entries())
@@ -108,7 +103,7 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
     .map(([k, t]) => ({ k, ...t, ...rollInfo.get(k)! }))
     .sort((a, b) => Math.abs(a.yea - a.nay) - Math.abs(b.yea - b.nay))
   const seen = new Set<string>()
-  const closeTop = close.filter(c => !seen.has(c.billId) && seen.add(c.billId)).slice(0, 4)
+  const closeTop = close.filter(c => !seen.has(c.billId) && seen.add(c.billId)).slice(0, 3)
   const closeBills = closeTop.length === 0 ? [] : await prisma.bill.findMany({ where: { id: { in: closeTop.map(c => c.billId) } }, select: billSelect })
   const closeDates = new Map<string, Date | null>()
   if (closeTop.length) {
@@ -158,39 +153,36 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
   }
 
   const rows = voteRows as (VoteRow & { bill: (VoteRow['bill'] & { congress: string }) | null })[]
-  const byMember = pickLatestVotes(memberIds, rows, 8)
+  const byMember = pickLatestVotes(memberIds, rows, 50)
   const billKey = new Map(rows.filter(r => r.bill).map(r => [r.billId, r.bill!]))
-  const rowFor = new Map(rows.map(r => [`${r.bioguideId}|${r.billId}|${r.votedAt?.toISOString()}`, r]))
 
-  function votesFor(members: DelegationMember[]): DigestVoteLine[] {
-    const lines: (DigestVoteLine & { at: string })[] = []
-    for (const m of members) {
-      for (const v of byMember[m.bioguideId] ?? []) {
+  const CHOICE: Record<string, string> = { yea: 'Yes', nay: 'No', present: 'Present', not_voting: "Didn't vote" }
+  const initials = (n: string) => n.split(/\s+/).filter(Boolean).map(w => w[0]).filter(c => /[A-Z]/.test(c)).slice(0, 2).join('')
+
+  function membersFor(members: DelegationMember[], district: string | null, state: string): DigestMember[] {
+    return members.map(m => ({
+      name: m.fullName,
+      role: m.chamber === 'Senate'
+        ? `Senator · ${m.party}`
+        : `Representative · ${district === '0' || district == null ? `${state} at-large` : `${state}-${district}`} · ${m.party}`,
+      photo: `https://unitedstates.github.io/images/congress/225x275/${m.bioguideId}.jpg`,
+      initials: initials(m.fullName),
+      // Newest first, at most 5 per member so the email stays about one scroll.
+      moreVotes: Math.max(0, (byMember[m.bioguideId] ?? []).length - 5),
+      recordUrl: `${BASE_URL}/scorecards/${m.bioguideId}`,
+      votes: (byMember[m.bioguideId] ?? []).slice(0, 5).map(v => {
         const key = billKey.get(v.billId)
-        const raw = rowFor.get(`${m.bioguideId}|${v.billId}|${v.votedAt}`)
-        lines.push({
-          member: `${m.chamber === 'Senate' ? 'Sen.' : 'Rep.'} ${m.fullName} (${m.party})`,
-          sentence: voteSentence(v.position, v.question),
+        return {
+          choice: (v.position && CHOICE[v.position]) || 'Not recorded',
+          what: passageAction(v.question),
           code: v.code,
-          title: clip(v.title),
+          title: v.title,
           url: key ? `${BASE_URL}${billPath(key)}` : `${BASE_URL}/bills/${v.billId}`,
           date: v.votedAt ? fmtDay(new Date(v.votedAt)) : null,
           sourceUrl: v.sourceUrl,
-          tally: raw ? tallies.get(rollKey(raw)) ?? null : null,
-          at: v.votedAt ?? '',
-        })
-      }
-    }
-    // Both senators casting the same vote on the same roll call → one row.
-    const merged = new Map<string, (DigestVoteLine & { at: string })>()
-    for (const l of lines) {
-      const k = `${l.code}|${l.sentence}|${l.at}`
-      const prev = merged.get(k)
-      if (prev) prev.member = `${prev.member} and ${l.member}`
-      else merged.set(k, { ...l })
-    }
-    // Newest first; cap so the email stays well under Gmail's 102KB clip.
-    return Array.from(merged.values()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10).map(({ at: _at, ...l }) => l)
+        }
+      }),
+    }))
   }
 
   // The Monday the email goes out (or today if already Monday).
@@ -199,9 +191,8 @@ export async function loadWeekContext(memberIds: string[], now = new Date()): Pr
   return {
     since, weekOf,
     numbers: { billsMoved, rollCalls: tallies.size, enacted },
-    becameLaw, closest, question,
-    constitution: constitutionLineFor(now),
-    votesFor,
+    closest, question,
+    membersFor,
   }
 }
 

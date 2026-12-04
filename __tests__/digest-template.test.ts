@@ -1,67 +1,73 @@
 import { describe, it, expect } from 'vitest'
-import { buildWeeklyDigestHtml, digestSubject, plainSummary, clip, isFillerAction, MIN_PUBLIC_TALLY, type WeeklyDigest } from '@/lib/digest/template'
-import { constitutionLineFor, CONSTITUTION_LINES } from '@/lib/data/constitutionLines'
+import { buildWeeklyDigestHtml, digestSubject, digestPreheader, plainSummary, clip, isFillerAction, MIN_PUBLIC_TALLY, type WeeklyDigest, type DigestMember } from '@/lib/digest/template'
 
+const member = (name: string, n: number): DigestMember => ({
+  name, role: 'Senator · D', photo: 'https://x/p.jpg', initials: 'AB', moreVotes: 0, recordUrl: 'https://x/s',
+  votes: Array.from({ length: n }, () => ({ choice: 'Yes', what: 'to pass', code: 'H.R. 1', title: 'Some Act', url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r' })),
+})
 const base: WeeklyDigest = {
-  weekOf: 'Dec 7, 2026', greeting: null, placeLabel: 'GA-3', delegationNames: ['A', 'B', 'C'],
-  votes: [], numbers: { billsMoved: 149, rollCalls: 10, enacted: 5 },
-  becameLaw: [], closest: [], followed: [], question: null, quickLinks: [],
-  constitution: CONSTITUTION_LINES[0], unsubUrl: 'https://x/u', unsubLabel: 'Unsubscribe', siteUrl: 'https://x',
+  weekOf: 'Dec 7, 2026', greeting: null, placeLabel: 'GA-3',
+  members: [member('Jon Ossoff', 2), member('Raphael G. Warnock', 0)],
+  numbers: { billsMoved: 149, rollCalls: 10, enacted: 5 },
+  closest: [{ code: 'H.J.Res. 210', title: 't', url: 'https://x', chamber: 'Senate', what: 'to adopt', date: 'Dec 3', yea: 51, nay: 46, coverage: null }],
+  followed: [], question: null, links: [], unsubUrl: 'https://x/u', unsubLabel: 'Unsubscribe',
 }
 
 describe('weekly digest template', () => {
+  it('leads with data: delegation vote count, closest margin, laws', () => {
+    const html = buildWeeklyDigestHtml(base)
+    const hero = html.indexOf('votes by your delegation')
+    expect(hero).toBeGreaterThan(0)
+    expect(hero).toBeLessThan(html.indexOf('Your delegation · GA-3'))
+    expect(html).toContain('51–46')
+    expect(html).toContain('Closest vote of the week: the Senate split 51–46 on <a')
+    expect(html).toContain('H.J.Res.&nbsp;210</a>.')
+  })
+  it('counts and links votes beyond the cap instead of hiding them', () => {
+    const d = { ...base, members: [{ ...member('Brian Jack', 5), moreVotes: 2 }] }
+    expect(buildWeeklyDigestHtml(d)).toContain('+2 more votes this week on the full record')
+    expect(digestSubject(d)).toContain('cast 7 votes')
+  })
+  it('says so when a member cast no votes', () =>
+    expect(buildWeeklyDigestHtml(base)).toContain('No recorded votes on bills this week.'))
   it('escapes record text', () => {
-    const html = buildWeeklyDigestHtml({ ...base, becameLaw: [{ code: 'H.R. 1', title: '<script>x</script>', stage: 'Enacted', action: null, date: null, url: 'https://x/b', coverage: null }] })
-    expect(html).not.toContain('<script>x')
-    expect(html).toContain('&lt;script&gt;')
+    const html = buildWeeklyDigestHtml({ ...base, members: [{ ...member('<b>x</b>', 0) }] })
+    expect(html).not.toContain('<b>x</b>')
   })
-  it('says so when the delegation cast no votes, instead of hiding the section', () => {
-    expect(buildWeeklyDigestHtml(base)).toContain('No recorded votes on bills this week from A, B, C')
-  })
-  it('never claims fact-checking and labels news as unverified coverage', () => {
+  it('never claims fact-checking; labels news as outside coverage', () => {
     const html = buildWeeklyDigestHtml(base).toLowerCase()
     expect(html).not.toContain('fact-check')
     expect(html).toContain('not checked or endorsed by us')
   })
-  it('stays well under the 102KB Gmail clip at maximum size', () => {
-    const vote = { member: 'Sen. Someone Long-Name (D)', sentence: 'Voted Yes to pass', code: 'H.J.Res. 210', title: 'x'.repeat(140), url: 'https://x/b', date: 'Dec 3', sourceUrl: 'https://x/r', tally: { yea: 51, nay: 46 } }
-    const bill = { code: 'H.R. 1', title: 'y'.repeat(140), stage: 'Enacted', action: 'z'.repeat(300), date: 'Dec 2', url: 'https://x/b', coverage: { title: 't', source: 's', url: 'https://x/n' } }
+  it('stays small at maximum size (Gmail clips at 102KB)', () => {
     const html = buildWeeklyDigestHtml({
-      ...base, votes: Array(10).fill(vote), becameLaw: Array(6).fill(bill), followed: Array(5).fill(bill),
-      closest: Array(4).fill({ code: 'H.R. 1', title: 'q'.repeat(140), url: 'https://x', chamber: 'House', what: 'to pass', date: 'Dec 2', yea: 231, nay: 187, coverage: null }),
+      ...base, members: [member('A', 5), member('B', 5), member('C', 5)],
+      closest: Array(3).fill({ ...base.closest[0], title: 'q'.repeat(140) }),
+      followed: Array(5).fill({ code: 'H.R. 1', title: 'y'.repeat(140), stage: 'Enacted', action: 'z'.repeat(300), date: 'Dec 2', url: 'https://x', coverage: null }),
       question: { code: 'H.R. 2', title: 't', summary: 's'.repeat(360), url: 'https://x#vote', tally: null },
     })
-    expect(Buffer.byteLength(html)).toBeLessThan(60_000)
+    expect(Buffer.byteLength(html)).toBeLessThan(40_000)
   })
   it('hides filler latest actions', () => {
     expect(isFillerAction('Motion to reconsider laid on the table Agreed to without objection.')).toBe(true)
     expect(isFillerAction('Signed by President.')).toBe(false)
   })
-  it('only shows a site tally once it reaches the threshold (enforced by the loader)', () => {
-    expect(MIN_PUBLIC_TALLY).toBeGreaterThanOrEqual(25)
-  })
+  it('site tally threshold', () => expect(MIN_PUBLIC_TALLY).toBeGreaterThanOrEqual(25))
 })
 
-describe('digestSubject', () => {
-  it('personal when the delegation voted', () =>
-    expect(digestSubject({ placeLabel: 'GA-3', votes: [{}] as never, followed: [], numbers: base.numbers })).toBe('Your delegation cast 1 vote on bills this week'))
-  it('falls back to the week in numbers', () =>
-    expect(digestSubject({ placeLabel: null, votes: [], followed: [], numbers: base.numbers })).toBe('149 bills moved in Congress this week'))
+describe('subject and preheader lead with numbers', () => {
+  it('subject', () => expect(digestSubject(base)).toBe('Your delegation cast 2 votes this week · closest was 51–46'))
+  it('no delegation → week in numbers', () =>
+    expect(digestSubject({ ...base, placeLabel: null, members: [], closest: [] })).toBe('149 bills moved in Congress this week'))
+  it('preheader', () => expect(digestPreheader(base)).toBe('Ossoff, Warnock: 2 votes on bills · Closest: 51–46 in the Senate · 5 new laws'))
 })
 
-describe('plainSummary', () => {
+describe('plainSummary / clip', () => {
   const crs = '<p><strong>Some Act of </strong><strong>2025</strong></p><p>This bill modifies federal permitting&nbsp;processes. It also excludes certain damages.</p><ul><li>one</li></ul>'
   it('drops the title paragraph and tags', () =>
-    expect(plainSummary(crs)).toBe('This bill modifies federal permitting processes. It also excludes certain damages. one'))
-  it('cuts at a sentence boundary', () =>
-    expect(plainSummary(crs, 60)).toBe('This bill modifies federal permitting processes.'))
-})
-
-describe('clip / constitution', () => {
+    expect(plainSummary(crs)).toBe('This bill modifies federal permitting processes. It also excludes certain damages.'))
+  it('never ends on a list fragment', () =>
+    expect(plainSummary('<p>It limits review. It also limits the scope, including by</p><ul><li>exempting projects, and</li></ul>')).toBe('It limits review.'))
+  it('cuts at a sentence boundary', () => expect(plainSummary(crs, 60)).toBe('This bill modifies federal permitting processes.'))
   it('clips at a word', () => expect(clip('Providing for congressional disapproval of the rule', 30)).toBe('Providing for congressional…'))
-  it('rotates weekly and is stable within a week', () => {
-    const a = constitutionLineFor(new Date('2026-12-07T08:00:00Z'))
-    expect(constitutionLineFor(new Date('2026-12-07T09:00:00Z'))).toBe(a)
-    expect(constitutionLineFor(new Date('2026-12-14T08:00:00Z'))).not.toBe(a)
-  })
 })
