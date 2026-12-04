@@ -88,7 +88,10 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
         )}
         <div className="flex items-center gap-4 mt-2 text-xs text-[--text-muted]">
           <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(bill.introducedDate).toLocaleDateString()}</span>
-          <span className="flex items-center gap-1"><VoteIcon className="w-3 h-3" />{bill._count?.votes || 0} votes</span>
+          {/* Hidden at 0: a column of "0 votes" made the site look empty. */}
+          {(bill._count?.votes ?? 0) > 0 && (
+            <span className="flex items-center gap-1"><VoteIcon className="w-3 h-3" />{bill._count.votes} {bill._count.votes === 1 ? 'vote' : 'votes'}</span>
+          )}
           {bill.lobbyingFirmCount > 0 && (
             <span className="flex items-center gap-1 text-purple-600"><Users className="w-3 h-3" />{lobbyingRegistrationsLabel(bill.lobbyingFirmCount, bill.lobbyingCountPartial)}</span>
           )}
