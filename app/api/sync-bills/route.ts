@@ -1,9 +1,9 @@
 // app/api/sync-bills/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { Prisma } from '@prisma/client'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
-import { normalizeBillStatus, maxStatus, statusFromHistory, statusRank } from '@/lib/bill-status'
+import { maxStatus } from '@/lib/bill-status'
+import { fetchBillDetails, buildBillData } from '@/lib/data/billImport'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -21,39 +21,6 @@ async function fetchBills(congress: number, limit: number, offset: number, polic
   const data = await res.json()
   return data.bills ?? []
 }
-
-async function fetchBillDetails(congress: number, billType: string, billNumber: string) {
-  try {
-    const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}?api_key=${API_KEY}&format=json`
-    const res = await fetch(url)
-    if (!res.ok) return null
-    const data = await res.json()
-    return data.bill ?? null
-  } catch {
-    return null
-  }
-}
-
-// A latest action like "Motion to reconsider laid on the table Agreed to
-// without objection." is the procedural tail after a floor vote: it names no
-// stage, so on its own it reads as "introduced". An existing row keeps its
-// stored status (maxStatus), but a bill first seen at that point — three House
-// resolutions after the Nov 2026 outage — was stored as Introduced although
-// the House had agreed to it. For those, read the full action history.
-const STAGELESS_TAIL = /motion to reconsider|laid on the table/i
-
-async function fetchActionTexts(congress: number, billType: string, billNumber: string): Promise<string[] | null> {
-  try {
-    const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}/actions?limit=250&api_key=${API_KEY}&format=json`
-    const res = await fetch(url)
-    if (!res.ok) return null
-    const data = await res.json()
-    return (data.actions ?? []).map((a: any) => a?.text).filter((t: unknown): t is string => typeof t === 'string')
-  } catch {
-    return null
-  }
-}
-
 
 export async function POST(req: NextRequest) {
   if (!checkSyncAuth(req)) {
@@ -104,51 +71,7 @@ export async function POST(req: NextRequest) {
       // 2026-12-03). If the detail fetch fails, skip; the next run retries.
       const src = await fetchBillDetails(Number(billCongress), billType, billNumber)
       if (!src) throw new Error('Bill detail fetch failed; skipped so stored data is kept')
-      if (!src.introducedDate) throw new Error('Detail has no introducedDate; skipped')
-      const introducedDate = new Date(src.introducedDate)
-      const origin = src.originChamber ?? bill.originChamber
-      let status = normalizeBillStatus(src.latestAction?.text, src.laws, origin)
-      if (STAGELESS_TAIL.test(src.latestAction?.text ?? '') && statusRank(status) < statusRank('passed_chamber')) {
-        const texts = await fetchActionTexts(Number(billCongress), billType, billNumber)
-        if (texts?.length) status = maxStatus(status, statusFromHistory(texts, src.laws, origin))
-      }
-
-      const data = {
-        congress: billCongress,
-        billType,
-        billNumber,
-        title: src.title ?? bill.title ?? 'Untitled',
-        // NOT a Congress.gov field. Verified against the live API: the bill
-        // object exposes `title`, `titles` (a sub-resource link), and no
-        // `shortTitle` — so the sync used to write null, which is why the
-        // column is empty on most rows. It's now left out entirely so a
-        // popular name set by hand (H.R. 1 → "One Big Beautiful Bill Act",
-        // whose official title is only the reconciliation wording) survives
-        // re-syncs. Search matches it; the list shows it in place of `title`.
-        // Only write a summary Congress.gov actually returned — a missing one
-        // must not erase a stored official summary (see H.R. 1).
-        ...(src.summaries?.[0]?.text ? { summary: src.summaries[0].text } : {}),
-        introducedDate,
-        latestActionDate: src.latestAction?.actionDate
-          ? new Date(src.latestAction.actionDate)
-          : null,
-        latestActionText: src.latestAction?.text ?? null,
-        status,
-        originChamber: src.originChamber ?? bill.originChamber ?? 'House',
-        policyArea: src.policyArea?.name ?? bill.policyArea?.name ?? null,
-        subjects: [],
-        sponsors: src.sponsors?.length
-          ? src.sponsors.map((s: any) => ({
-              bioguideId: s.bioguideId ?? '',
-              firstName: s.firstName ?? '',
-              lastName: s.lastName ?? '',
-              party: s.party ?? '',
-              state: s.state ?? '',
-            }))
-          : [],
-        cosponsors: Prisma.JsonNull,
-        actions: Prisma.JsonNull,
-      }
+      const data = await buildBillData(src, billCongress, billType, billNumber, bill)
 
       const existing = await prisma.bill.findUnique({
         where: {

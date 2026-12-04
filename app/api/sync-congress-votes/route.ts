@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
 import { classifyVote, isBillType, parseLegisNum } from '@/lib/data/voteKinds';
 import { senateVoteBillRef } from '@/lib/data/senateVoteRef';
+import { importMissingBill } from '@/lib/data/billImport';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -252,6 +253,31 @@ export async function POST(req: NextRequest) {
   let memberDebug: any = null; // first member API response for House debugging
   let senatorMapDebug: { size: number; sampleKeys: string[] } | null = null;
   let highWaterMark = 0;
+  // A roll call on a bill we don't have used to be dropped: the bill sync only
+  // sees recently active bills. Import it from Congress.gov instead — capped
+  // per request so a backfill stays inside the function's time limit.
+  const MAX_BILL_IMPORTS = 25;
+  const billsImported: string[] = [];
+  const billImportsFailed: string[] = [];
+  async function findOrImportBill(billType: string, billNumber: string, billCongress: string) {
+    const found = await prisma.bill.findFirst({
+      where: { billType, billNumber, congress: billCongress },
+      select: { id: true, title: true },
+    });
+    // Canonical types only ("HR", not "H.R."), so an import can't create a duplicate spelling.
+    if (found || !isBillType(billType) || !/^[A-Z]+$/.test(billType) || !/^\d+$/.test(billNumber)) return found;
+    const code = `${billCongress}-${billType}-${billNumber}`;
+    if (billImportsFailed.includes(code) || billsImported.length + billImportsFailed.length >= MAX_BILL_IMPORTS) return null;
+    try {
+      const created = await importMissingBill(billCongress, billType, billNumber);
+      (created ? billsImported : billImportsFailed).push(code);
+      return created;
+    } catch (e) {
+      billImportsFailed.push(code);
+      errors.push(`Import ${code}: ${String(e)}`);
+      return null;
+    }
+  }
 
   try {
     if (chamber === 'house' || chamber === 'both') {
@@ -350,11 +376,8 @@ export async function POST(req: NextRequest) {
           if (!billType || !billNumber) continue;
           rollCallsWithBillRef++;
 
-          // Look up this bill in our DB
-          const bill = await prisma.bill.findFirst({
-            where: { billType, billNumber, congress: billCongress },
-            select: { id: true, title: true },
-          });
+          // Look up this bill in our DB (importing it if it's missing)
+          const bill = await findOrImportBill(billType, billNumber, billCongress);
 
           if (!bill) continue;
           rollCallsMatched++;
@@ -479,10 +502,7 @@ export async function POST(req: NextRequest) {
           const billCongressMatch = xml.match(/<congress>(.*?)<\/congress>/);
           const billCongress = (billCongressMatch?.[1] || String(congress)).trim();
 
-          const bill = await prisma.bill.findFirst({
-            where: { billType, billNumber, congress: billCongress },
-            select: { id: true, title: true },
-          });
+          const bill = await findOrImportBill(billType, billNumber, billCongress);
           if (!bill) continue;
           rollCallsMatched++;
           // The per-vote XML carries the question on one clean line; the vote
@@ -528,6 +548,8 @@ export async function POST(req: NextRequest) {
       rollCallsProcessed,
       rollCallsWithBillRef,
       highWaterMark,
+      billsImported,
+      billImportsFailed,
       debugSamples,
       memberDebug,
       sampleRawDates,
