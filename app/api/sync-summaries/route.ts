@@ -29,7 +29,9 @@ export async function POST(req: NextRequest) {
 
   const started = Date.now()
   const body = await req.json().catch(() => ({} as Record<string, unknown>))
-  const limit = Math.min(Math.max(Number(body.limit) || 4, 1), 6)
+  // A batch runs concurrently, so it takes about as long as its slowest bill
+  // (~20 s) whatever its size; up to 10 fits the 60 s function budget.
+  const limit = Math.min(Math.max(Number(body.limit) || 4, 1), 10)
 
   const prominenceOrder = [
     { lobbyingFirmCount: { sort: 'desc' as const, nulls: 'last' as const } },

@@ -385,18 +385,19 @@ jobs:
     # batch finds nothing left, so once drained this costs no more than before.
     timeout-minutes: 180
     steps:
-      - name: Loop POST /api/sync-summaries until drained (cap ~1,600 bills)
+      - name: Loop POST /api/sync-summaries until drained (cap ~3,200 bills)
         run: |
           total=0
-          # Each batch of 4 now runs concurrently (~20 s), so 400 batches fit the
-          # 180-minute job; this week's bills are analyzed first.
+          # Each batch runs concurrently and takes about as long as its slowest
+          # bill (~20 s), so batches of 8 do about twice the work of 4 in the same
+          # time; 400 batches fit the 180-minute job. This week's bills go first.
           for i in $(seq 1 400); do
             response=$(curl -s -o /tmp/body -w "%{http_code}" \
               --max-time 70 --retry 2 --retry-delay 10 --retry-all-errors \
               -X POST \
               -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
               -H "Content-Type: application/json" \
-              -d '{"limit": 4}' \
+              -d '{"limit": 8}' \
               "https://www.democracyunlocked.com/api/sync-summaries")
             echo "Iteration $i — HTTP $response"
             cat /tmp/body 2>/dev/null; echo
