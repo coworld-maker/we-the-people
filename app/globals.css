@@ -496,7 +496,12 @@ code, pre {
      icon jammed against the text. Give the variants the box too. :where() keeps
      this at zero specificity so px-/py-/text- utilities on a call site still
      win; min-height and normal wrapping let long labels wrap on phones. */
-  :where(.btn-primary, .btn-secondary, .btn-ghost, .btn-outline) {
+  /* Zero specificity on links, so a call site's own px-/py- classes win. On
+     <button>, Tailwind's reset (button { padding: 0; font-weight: inherit })
+     outranked a bare :where() and left "Post comment" with no padding;
+     button:where() ties with the reset and wins by coming later. */
+  :where(.btn-primary, .btn-secondary, .btn-ghost, .btn-outline),
+  button:where(.btn-primary, .btn-secondary, .btn-ghost, .btn-outline) {
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -280,8 +280,10 @@ export default function DiscussionBoard({ billId }: { billId: string }) {
           username === null && <UsernamePicker onSet={setUsername} />
         )}
 
-        {/* Compose */}
-        <div hidden={signedOut} className={`mb-6 ${username == null ? 'opacity-50 pointer-events-none' : ''}`}>
+        {/* Compose: only once there's a username to post under. Before that
+            the picker above is the one step; a greyed-out box below it read
+            as a second form. */}
+        <div hidden={signedOut || typeof username !== 'string'} className="mb-6">
           <textarea value={text} onChange={e => setText(e.target.value)}
             placeholder="Share your perspective. Be respectful and constructive."
             maxLength={2000} rows={3}
