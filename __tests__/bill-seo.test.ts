@@ -162,6 +162,7 @@ describe('billShareCard', () => {
       title: 'Example Transparency Act of 2026',
       status: 'In committee',
       latestAction: 'Latest action Sep 23, 2026',
+      whereItStands: null,
       sponsor: 'Sponsored by Sen. Pat Example (D-XX)',
       lobbying: 'Named in 12 lobbying registrations',
     })
@@ -172,6 +173,11 @@ describe('billShareCard', () => {
     expect(card.latestAction).toBeNull()
     expect(card.lobbying).toBeNull()
     expect(card.status).toBe('Introduced')
+  })
+  it('says where the bill stands, from the latest action text', () => {
+    expect(billShareCard({ ...base, latestActionText: 'Read twice and referred to the Committee on Finance.' }).whereItStands)
+      .toBe('Waiting in the Senate Finance Committee.')
+    expect(billShareCard({ ...base, latestActionText: 'Some phrasing no rule covers.' }).whereItStands).toBeNull()
   })
   it('clips very long titles', () => {
     const card = billShareCard({ ...base, title: 'A'.repeat(400) })

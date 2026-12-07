@@ -13,6 +13,7 @@
 import { formatBillCode } from '@/lib/data/repVotes'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 import { billPath } from '@/lib/data/billSlug'
+import { plainAction } from '@/lib/utils/latestAction'
 
 export interface BillSeoInput {
   billType: string
@@ -26,6 +27,7 @@ export interface BillSeoInput {
   originChamber?: string | null
   policyArea?: string | null
   latestActionDate?: Date | string | null
+  latestActionText?: string | null
   introducedDate?: Date | string | null
   lobbyingFirmCount?: number | null
   lobbyingCountPartial?: boolean | null
@@ -183,6 +185,8 @@ export interface BillShareCard {
   title: string
   status: string
   latestAction: string | null
+  /** Where the bill stands, in plain words — rule-based from Congress.gov's text, no AI (lib/utils/latestAction). */
+  whereItStands: string | null
   sponsor: string | null
   lobbying: string | null
 }
@@ -201,6 +205,7 @@ export function billShareCard(bill: BillSeoInput): BillShareCard {
     title: clip(billName(bill), SHARE_TITLE_MAX),
     status: STATUS_TEXT[bill.status ?? ''] ?? STATUS_TEXT.introduced,
     latestAction: action ? `Latest action ${formatDate(action)}` : null,
+    whereItStands: plainAction(bill.latestActionText),
     sponsor: sponsor ? `Sponsored by ${sponsorText(sponsor, bill.originChamber)}` : null,
     lobbying: n > 0 ? `Named in ${lobbyingRegistrationsLabel(n, bill.lobbyingCountPartial)}` : null,
   }

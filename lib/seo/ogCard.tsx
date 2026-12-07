@@ -4,7 +4,8 @@
  * app/(dashboard)/bills/[id]/opengraph-image.tsx (one card per bill).
  *
  * Only facts from the record go on a card — the bill's code, title, stage,
- * latest-action date, sponsor and lobbying-registration count (see
+ * where it stands (Congress.gov's latest action reworded by fixed rules, not
+ * AI), latest-action date, sponsor and lobbying-registration count (see
  * billShareCard in ./billSeo.ts). No AI summary, no vote tallies, no dollar
  * figures: a preview is shown out of context and must hold up on its own.
  *
@@ -114,9 +115,21 @@ export function BillOgCard({ card }: { card: BillShareCard }) {
         {card.title}
       </div>
 
+      {card.whereItStands && (
+        <div
+          style={{
+            display: 'flex', marginTop: card.title.length > 110 ? 16 : 28, paddingLeft: 20, borderLeft: `4px solid ${GOLD}`,
+            fontSize: card.title.length > 110 ? 26 : 30, lineHeight: 1.3, color: 'white',
+          }}
+        >
+          {card.whereItStands}
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexGrow: 1 }} />
 
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 18 }}>
+      {/* marginTop: the spacer above collapses to 0 with a long title and a two-line status. */}
+      <div style={{ display: 'flex', alignItems: 'center', marginTop: 18, marginBottom: 14 }}>
         <span
           style={{
             display: 'flex', fontSize: 26, fontWeight: 700, color: NAVY,
@@ -131,7 +144,7 @@ export function BillOgCard({ card }: { card: BillShareCard }) {
       </div>
 
       {details.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', marginBottom: 28 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', marginBottom: 24 }}>
           {details.map((d) => (
             <span key={d} style={{ fontSize: 24, color: 'white', marginTop: 4 }}>{d}</span>
           ))}

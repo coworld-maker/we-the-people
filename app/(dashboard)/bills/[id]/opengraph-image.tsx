@@ -19,7 +19,7 @@ export default async function BillOgImage({ params }: { params: Promise<{ id: st
       where: billWhere(id), // a slug ("119-hr-5304") or an old cuid
       select: {
         billType: true, billNumber: true, congress: true, title: true, shortTitle: true,
-        sponsors: true, status: true, originChamber: true, latestActionDate: true,
+        sponsors: true, status: true, originChamber: true, latestActionDate: true, latestActionText: true,
         introducedDate: true, lobbyingFirmCount: true, lobbyingCountPartial: true,
       },
     })
