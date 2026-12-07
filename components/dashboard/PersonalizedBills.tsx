@@ -169,7 +169,7 @@ function SuggestionBanner({
               <button
                 key={label}
                 onClick={() => onAdd([label])}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[--surface] text-[--accent] border border-[--accent]/30 hover:bg-[--accent] hover:text-white transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[--surface] text-[--accent] border border-[--accent]/30 hover:bg-[--accent] hover:text-white transition-colors"
               >
                 <Plus className="w-3 h-3" /> {int?.emoji} {label}
               </button>
@@ -178,7 +178,7 @@ function SuggestionBanner({
           {suggestions.length > 1 && (
             <button
               onClick={() => onAdd(suggestions)}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-[--text-secondary] hover:text-[--accent] transition-colors"
+              className="px-2.5 py-1 rounded-full text-2xs font-semibold text-[--text-secondary] hover:text-[--accent] transition-colors"
             >
               Add all
             </button>
@@ -259,13 +259,13 @@ function BillsList({
         {chips.map(label => {
           const int = INTERESTS.find(i => i.label === label)
           return (
-            <span key={label} className="badge bg-[--accent-light] text-[--accent] text-[10px]">
+            <span key={label} className="badge bg-[--accent-light] text-[--accent] text-2xs">
               {int?.emoji} {label}
             </span>
           )
         })}
         {extra > 0 && (
-          <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
+          <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
             +{extra} more
           </span>
         )}
@@ -295,12 +295,12 @@ function BillsList({
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                    <span className="badge bg-[--dark] text-white text-[10px]">{bill.billType} {bill.billNumber}</span>
-                    <span className={`badge border text-[10px] ${cls}`}>{statusLabel(bill.status)}</span>
+                    <span className="badge bg-[--dark] text-white text-2xs">{bill.billType} {bill.billNumber}</span>
+                    <span className={`badge border text-2xs ${cls}`}>{statusLabel(bill.status)}</span>
                     {stateImpact?.notable && userState && (
                       <span
                         title={stateImpact.reason || undefined}
-                        className={`badge border text-[10px] flex items-center gap-0.5 ${stateImpact.tier === 'named'
+                        className={`badge border text-2xs flex items-center gap-0.5 ${stateImpact.tier === 'named'
                           ? 'bg-orange-50 text-orange-700 border-orange-200'
                           : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]'}`}
                       >
@@ -312,7 +312,7 @@ function BillsList({
                     {bill.shortTitle || bill.title}
                   </p>
                   {(bill._count.votes > 0 || bill._count.discussions > 0) && (
-                    <p className="text-[10px] text-[--text-muted] mt-0.5 flex items-center gap-2">
+                    <p className="text-2xs text-[--text-muted] mt-0.5 flex items-center gap-2">
                       {bill._count.votes > 0 && <span>{bill._count.votes} {bill._count.votes === 1 ? 'vote' : 'votes'}</span>}
                       {bill._count.discussions > 0 && (
                         <span>· {bill._count.discussions} {bill._count.discussions === 1 ? 'comment' : 'comments'}</span>

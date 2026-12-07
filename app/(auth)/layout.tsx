@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Link href="/" className="inline-flex items-center gap-2 min-h-[44px]">
           <Logo className="w-8 h-8 text-[--accent]" decorative />
           <span className="font-serif text-lg text-[--text] tracking-tight">
-            Democracy Unlocked<span className="align-super text-[9px] ml-0.5">™</span>
+            Democracy Unlocked<span className="align-super text-2xs ml-0.5">™</span>
           </span>
         </Link>
         <Link

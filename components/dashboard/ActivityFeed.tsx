@@ -28,7 +28,7 @@ export default function ActivityFeed({ items }: { items: FeedItem[] }) {
         <h3 className="font-display text-sm font-bold text-[--text]">Platform activity</h3>
       </div>
       {/* Privacy: other people's votes are never shown — only per-bill totals. */}
-      <p className="px-6 pt-2.5 text-[11px] text-[--text-muted]">
+      <p className="px-6 pt-2.5 text-2xs text-[--text-muted]">
         How many people are voting and commenting on each bill. Other people&apos;s votes are never shown.
       </p>
       {items.length === 0 ? (
@@ -45,7 +45,7 @@ export default function ActivityFeed({ items }: { items: FeedItem[] }) {
         <div className="max-h-[420px] overflow-y-auto">
           {mismatchItems.length > 0 && (
             <div className="border-b border-[--border]">
-              <p className="px-6 pt-3 pb-1 text-[10px] font-bold text-amber-600 uppercase tracking-wider">Your rep voted differently</p>
+              <p className="px-6 pt-3 pb-1 text-2xs font-bold text-amber-600 uppercase tracking-wider">Your rep voted differently</p>
               {mismatchItems.map(item => (
                 <Link key={item.id} href={item.href}
                   className="flex items-center gap-3 px-6 py-3 hover:bg-amber-50/50 transition-colors border-b border-[--border] last:border-0"

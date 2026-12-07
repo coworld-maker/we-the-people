@@ -106,7 +106,7 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
           <SlidersHorizontal className="w-4 h-4 text-[--text-muted]" aria-hidden="true" />
           Filters
           {activeCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[--accent] text-white text-[10px] font-bold">
+            <span className="px-1.5 py-0.5 rounded-full bg-[--accent] text-white text-2xs font-bold">
               {activeCount}
             </span>
           )}
@@ -193,11 +193,11 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
           activeCls="bg-[--accent-light] text-[--accent] border-[--accent]/40"
         />
         {!signedIn ? (
-          <p className="text-[10px] text-[--text-muted] italic">
+          <p className="text-2xs text-[--text-muted] italic">
             <a href="/sign-in?redirect_url=%2Fbills" className="underline">Sign in</a> to filter by your state and your votes.
           </p>
         ) : !userState && (
-          <p className="text-[10px] text-[--text-muted] italic">
+          <p className="text-2xs text-[--text-muted] italic">
             Pick your state on the <a href="/my-representatives" className="underline">map</a> to enable state filters.
           </p>
         )}

@@ -30,7 +30,7 @@ export default function BillStateSentiment({ billId }: { billId: string }) {
         <MapPin className="w-4 h-4 text-[--accent]" />
         <h3 className="font-display text-sm font-bold text-[--text] flex-1">Sentiment by state</h3>
         {data && data.statesWithVotes > 0 && (
-          <span className="text-[10px] text-[--text-muted]">
+          <span className="text-2xs text-[--text-muted]">
             {data.statesWithVotes} {data.statesWithVotes === 1 ? 'state' : 'states'}
           </span>
         )}

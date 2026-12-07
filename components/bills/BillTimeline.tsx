@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Circle, ArrowRight, Calendar, Users, XCircle } from 'lucide-react'
 import {
-  STAGES, STAGE_ORDER, parseStageHistory, nextAction,
+  STAGES, STAGE_ORDER, parseStageHistory, nextAction, committeesFromReferral,
   type StageKey,
 } from '@/lib/utils/billStages'
 
@@ -24,6 +24,9 @@ interface Props {
   originChamber: string
   /** Set when the bill's Congress ended without it becoming law (e.g. "119"). */
   expiredCongress?: string | null
+  /** Bill.latestActionText. The action history isn't stored, so a referral
+   *  here ("Referred to the Committee on …") is where committee names come from. */
+  latestActionText?: string | null
 }
 
 function fmtDate(d: Date | string | null): string {
@@ -46,6 +49,7 @@ function partyAccent(party?: string): string {
 
 export default function BillTimeline({
   status, actions, sponsors, cosponsors, introducedDate, originChamber, expiredCongress = null,
+  latestActionText = null,
 }: Props) {
   // No conference stage on the path: both chambers have passed their versions
   // by then, so show it there (it used to fall back to step 1, "Introduced").
@@ -56,7 +60,13 @@ export default function BillTimeline({
   const failed = status === 'failed'
   const safeStatus = (STAGE_ORDER[stageStatus as StageKey] !== undefined ? stageStatus : 'introduced') as StageKey
   const currentIdx = STAGE_ORDER[safeStatus]
-  const history = useMemo(() => parseStageHistory(actions), [actions])
+  const history = useMemo(() => {
+    const h = parseStageHistory(actions)
+    if (h.in_committee.committees.length === 0) {
+      h.in_committee.committees = committeesFromReferral(latestActionText)
+    }
+    return h
+  }, [actions, latestActionText])
   const next = useMemo(() => nextAction(safeStatus, history), [safeStatus, history])
 
   // Default the user's expanded stage to the current one
@@ -74,7 +84,7 @@ export default function BillTimeline({
           <>
             {sponsors && sponsors.length > 0 && (
               <div className="mb-3">
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">
+                <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">
                   Sponsor
                 </p>
                 {sponsors.map((s, i) => (
@@ -88,7 +98,7 @@ export default function BillTimeline({
             )}
             {cosponsors && cosponsors.length > 0 && (
               <div>
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">
+                <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">
                   Co-sponsors ({cosponsors.length})
                 </p>
                 <p className="text-xs text-[--text-secondary] leading-relaxed">
@@ -111,7 +121,7 @@ export default function BillTimeline({
         title: 'Committee referral',
         body: (
           <>
-            {committees.length > 0 ? (
+            {committees.length > 0 && (
               <ul className="space-y-1.5">
                 {committees.map((c, i) => (
                   <li key={i} className="text-sm text-[--text] flex items-start gap-2">
@@ -120,8 +130,6 @@ export default function BillTimeline({
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-xs text-[--text-muted]">Specific committees not parsed from action data.</p>
             )}
             <p className="text-xs text-[--text-muted] mt-3">
               The committee may hold hearings, amend the bill, or let it die without action.
@@ -245,9 +253,9 @@ export default function BillTimeline({
                   >
                     {done && <Check className="w-3.5 h-3.5" />}
                     {current && <Circle className="w-2 h-2 fill-[--accent] text-[--accent]" />}
-                    {upcoming && <span className="text-[10px] font-bold text-[--text-muted]">{i + 1}</span>}
+                    {upcoming && <span className="text-2xs font-bold text-[--text-muted]">{i + 1}</span>}
                   </span>
-                  <span className={`mt-2 text-[10px] sm:text-[11px] font-semibold text-center leading-tight transition-colors ${
+                  <span className={`mt-2 text-2xs sm:text-2xs font-semibold text-center leading-tight transition-colors ${
                     current  ? 'text-[--accent]'
                   : done     ? 'text-[--text]'
                   :            'text-[--text-muted]'
@@ -255,7 +263,7 @@ export default function BillTimeline({
                     {stage.label}
                   </span>
                   {stageHistory.reachedAt && (
-                    <span className="mt-0.5 text-[9px] text-[--text-muted] tabular-nums">
+                    <span className="mt-0.5 text-2xs text-[--text-muted] tabular-nums">
                       {fmtDate(stageHistory.reachedAt)}
                     </span>
                   )}
@@ -275,7 +283,7 @@ export default function BillTimeline({
             {details.title.toLowerCase() !== STAGES[selectedIdx].label.toLowerCase() && ` — ${details.title}`}
           </h3>
           {details.date && (
-            <span className="text-[10px] text-[--text-muted] flex items-center gap-0.5">
+            <span className="text-2xs text-[--text-muted] flex items-center gap-0.5">
               <Calendar className="w-3 h-3" /> {fmtDate(details.date)}
             </span>
           )}
@@ -294,7 +302,7 @@ export default function BillTimeline({
             <p className="text-xs font-semibold text-[--text]">
               Next: {next.next.label}
             </p>
-            <p className="text-[11px] text-[--text-secondary] leading-relaxed mt-0.5">
+            <p className="text-2xs text-[--text-secondary] leading-relaxed mt-0.5">
               {next.whoActs}
             </p>
           </div>

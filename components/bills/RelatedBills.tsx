@@ -51,7 +51,7 @@ export default async function RelatedBills({ billId, policyArea }: Props) {
               {b.shortTitle || b.title}
             </p>
             {(b.voteAggregate?.totalVotes ?? 0) > 0 && (
-              <p className="text-[10px] text-[--text-muted] mt-1">
+              <p className="text-2xs text-[--text-muted] mt-1">
                 {b.voteAggregate!.totalVotes} citizen vote{b.voteAggregate!.totalVotes !== 1 ? 's' : ''}
               </p>
             )}

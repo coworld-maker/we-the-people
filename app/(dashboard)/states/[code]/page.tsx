@@ -116,7 +116,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
           <div key={s.label} className="card p-4 sm:p-5">
             <div className="flex items-center gap-2 mb-1.5">
               <s.icon className="w-3.5 h-3.5 text-[--text-muted]" />
-              <span className="text-[10px] sm:text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
+              <span className="text-2xs sm:text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
             {s.value === 0
               ? <p className="font-display text-sm sm:text-base font-semibold text-[--text-muted] pt-1">None yet</p>
@@ -180,17 +180,17 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className="badge bg-[--dark] text-white text-[10px]">{bill.billType} {bill.billNumber}</span>
-                          <span className={`badge border text-[10px] ${cls}`}>{exp ? 'Expired' : bill.status.replace(/_/g, ' ')}</span>
+                          <span className="badge bg-[--dark] text-white text-2xs">{bill.billType} {bill.billNumber}</span>
+                          <span className={`badge border text-2xs ${cls}`}>{exp ? 'Expired' : bill.status.replace(/_/g, ' ')}</span>
                           {bill.policyArea && (
-                            <span className="text-[10px] text-[--text-muted]">{bill.policyArea}</span>
+                            <span className="text-2xs text-[--text-muted]">{bill.policyArea}</span>
                           )}
                         </div>
                         <p className="text-sm font-medium text-[--text] group-hover:text-[--accent] transition-colors leading-snug line-clamp-2">
                           {bill.shortTitle || bill.title}
                         </p>
                         {b && (
-                          <div className="flex items-center gap-3 mt-1.5 text-[10px] text-[--text-muted]">
+                          <div className="flex items-center gap-3 mt-1.5 text-2xs text-[--text-muted]">
                             <span>{bill.voteCount} votes from {code}</span>
                             <span className="text-emerald-600 font-semibold">{yesPct}% yes</span>
                             <span className="text-red-600 font-semibold">{noPct}% no</span>
@@ -217,7 +217,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                   <Link key={disc.id} href={billPath(disc.bill)}
                     className="group flex items-start gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                   >
-                    <div className="w-7 h-7 bg-purple-50 rounded-full flex items-center justify-center text-[10px] font-bold text-purple-600 shrink-0">
+                    <div className="w-7 h-7 bg-purple-50 rounded-full flex items-center justify-center text-2xs font-bold text-purple-600 shrink-0">
                       {(disc.user?.displayName || 'Citizen').replace('@', '').charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -225,15 +225,15 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                         <span className="text-xs font-semibold text-[--text]">
                           {disc.user?.displayName || 'Citizen'}
                         </span>
-                        <span className="text-[10px] text-[--text-muted]">{timeAgo(disc.createdAt)}</span>
+                        <span className="text-2xs text-[--text-muted]">{timeAgo(disc.createdAt)}</span>
                       </div>
                       <p className="text-sm text-[--text-secondary] line-clamp-2 leading-relaxed">{disc.content}</p>
                       <div className="flex items-center gap-3 mt-1.5">
-                        <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
+                        <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
                           {disc.bill.billType} {disc.bill.billNumber}
                         </span>
                         {disc._count.replies > 0 && (
-                          <span className="text-[10px] text-[--text-muted]">{disc._count.replies} {disc._count.replies === 1 ? 'reply' : 'replies'}</span>
+                          <span className="text-2xs text-[--text-muted]">{disc._count.replies} {disc._count.replies === 1 ? 'reply' : 'replies'}</span>
                         )}
                       </div>
                     </div>
@@ -270,14 +270,14 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-[--text] group-hover:text-[--accent] transition-colors">
-                          {item.rep.fullName} <span className={`text-[10px] font-bold ${partyColor}`}>({item.rep.party})</span>
+                          {item.rep.fullName} <span className={`text-2xs font-bold ${partyColor}`}>({item.rep.party})</span>
                         </p>
-                        <p className="text-[11px] text-[--text-muted] line-clamp-1">
+                        <p className="text-2xs text-[--text-muted] line-clamp-1">
                           voted <span className="font-semibold uppercase">{pos === 'yea' ? 'Yea' : pos === 'nay' ? 'Nay' : pos}</span> on {item.bill.billType} {item.bill.billNumber} — {item.bill.shortTitle || item.bill.title}
                         </p>
                       </div>
                       {item.votedAt && (
-                        <span className="text-[10px] text-[--text-muted] shrink-0 flex items-center gap-1">
+                        <span className="text-2xs text-[--text-muted] shrink-0 flex items-center gap-1">
                           <Calendar className="w-3 h-3" /> {timeAgo(item.votedAt)}
                         </span>
                       )}
@@ -299,8 +299,8 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
               {senators.length > 0 && (
                 <div>
                   <div className="flex items-baseline justify-between mb-2.5">
-                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">Senate</p>
-                    <span className="text-[10px] text-[--text-muted]">{senators.length} of 2</span>
+                    <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider">Senate</p>
+                    <span className="text-2xs text-[--text-muted]">{senators.length} of 2</span>
                   </div>
                   <div className="space-y-2">
                     {senators.map((r: any) => <DelegationCard key={r.bioguideId} rep={r} />)}
@@ -311,8 +311,8 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
               {houseReps.length > 0 && (
                 <div>
                   <div className="flex items-baseline justify-between mb-2.5">
-                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">House</p>
-                    <span className="text-[10px] text-[--text-muted]">{houseReps.length} {houseReps.length === 1 ? 'seat' : 'seats'}</span>
+                    <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider">House</p>
+                    <span className="text-2xs text-[--text-muted]">{houseReps.length} {houseReps.length === 1 ? 'seat' : 'seats'}</span>
                   </div>
                   {houseReps.length > 1 && (
                     <StateDistrictFinder

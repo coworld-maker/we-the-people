@@ -52,8 +52,8 @@ export default function BillTypeBadge({ billType, billNumber, className = '' }: 
           <span className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute left-0 top-full mt-1.5 z-50 w-64 bg-[--surface] border border-[--border] rounded-xl shadow-xl p-3">
             <p className="text-xs font-bold text-[--text] mb-0.5">{info.full}</p>
-            <p className="text-[11px] text-[--text-secondary] leading-relaxed">{info.description}</p>
-            <p className="text-[10px] text-[--text-muted] mt-2 pt-2 border-t border-[--border]">
+            <p className="text-2xs text-[--text-secondary] leading-relaxed">{info.description}</p>
+            <p className="text-2xs text-[--text-muted] mt-2 pt-2 border-t border-[--border]">
               The number <span className="font-semibold text-[--text]">{billNumber}</span> is the sequential order this bill was introduced in Congress.
             </p>
           </div>

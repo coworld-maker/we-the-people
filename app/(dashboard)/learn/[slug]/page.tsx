@@ -39,7 +39,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <Icon className={`w-4 h-4 ${guide.color}`} />
           </div>
           <div>
-            <span className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">{guide.category}</span>
+            <span className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider">{guide.category}</span>
             <div className="flex items-center gap-2">
               <Clock className="w-3 h-3 text-[--text-muted]" />
               <span className="text-xs text-[--text-muted]">{guide.readTime} read</span>

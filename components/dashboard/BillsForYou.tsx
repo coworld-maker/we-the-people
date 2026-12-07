@@ -15,7 +15,7 @@ export default function BillsForYou({ bills }: { bills: Bill[] }) {
     <div className="card overflow-hidden">
       <div className="px-6 py-4 border-b border-[--border] flex items-center justify-between">
         <h3 className="font-display text-sm font-bold text-[--text]">Recommended for you</h3>
-        <span className="text-[10px] font-medium text-[--text-muted] uppercase tracking-wider">Based on your interests</span>
+        <span className="text-2xs font-medium text-[--text-muted] uppercase tracking-wider">Based on your interests</span>
       </div>
       {bills.length === 0 ? (
         <div className="p-8 text-center">

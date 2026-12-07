@@ -97,7 +97,7 @@ function PositionBar({ label, yeaPct, nayPct, totalVotes }: any) {
     <div className="py-2">
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-xs font-medium text-[--text] truncate flex-1 mr-2">{label}</span>
-        <span className="text-[10px] text-[--text-muted] shrink-0">{totalVotes} vote{totalVotes !== 1 ? 's' : ''}</span>
+        <span className="text-2xs text-[--text-muted] shrink-0">{totalVotes} vote{totalVotes !== 1 ? 's' : ''}</span>
       </div>
       <div className="flex h-1.5 rounded-full overflow-hidden gap-0.5">
         <div className="bg-emerald-500 rounded-full transition-all duration-700" style={{ width: `${yeaPct}%` }} />
@@ -105,8 +105,8 @@ function PositionBar({ label, yeaPct, nayPct, totalVotes }: any) {
         <div className="bg-[--surface-tertiary] rounded-full flex-1" />
       </div>
       <div className="flex items-center gap-3 mt-1">
-        <span className="text-[10px] text-emerald-600 font-medium">{yeaPct}% yea</span>
-        <span className="text-[10px] text-red-600 font-medium">{nayPct}% nay</span>
+        <span className="text-2xs text-emerald-600 font-medium">{yeaPct}% yea</span>
+        <span className="text-2xs text-red-600 font-medium">{nayPct}% nay</span>
       </div>
     </div>
   )
@@ -270,13 +270,13 @@ export default function ScorecardDetailPage() {
                   <div className="text-lg font-display font-extrabold text-emerald-600">
                     {Math.round((data.stats.yeaCount / data.stats.totalVotesTracked) * 100)}%
                   </div>
-                  <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Yea</div>
+                  <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Yea</div>
                 </div>
                 <div className="text-center p-2 rounded-lg bg-[--surface-secondary]">
                   <div className="text-lg font-display font-extrabold text-red-600">
                     {Math.round((data.stats.nayCount / data.stats.totalVotesTracked) * 100)}%
                   </div>
-                  <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Nay</div>
+                  <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Nay</div>
                 </div>
                 <div
                   className="text-center p-2 rounded-lg bg-[--surface-secondary]"
@@ -289,7 +289,7 @@ export default function ScorecardDetailPage() {
                   <div className="text-lg font-display font-extrabold text-[--accent]">
                     {data.stats.attendanceRate != null ? `${data.stats.attendanceRate}%` : '—'}
                   </div>
-                  <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Attendance</div>
+                  <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Attendance</div>
                 </div>
                 <div className="text-center p-2 rounded-lg bg-[--surface-secondary]">
                   <div className={`text-lg font-display font-extrabold ${
@@ -301,9 +301,9 @@ export default function ScorecardDetailPage() {
                   }`}>
                     {data.stats.partyLinePct != null ? `${data.stats.partyLinePct}%` : '—'}
                   </div>
-                  <div className="text-[10px] text-[--text-muted] mt-0.5 uppercase tracking-wide">Party line</div>
+                  <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Party line</div>
                   {data.stats.partyLineApplies === false && (
-                    <div className="text-[10px] text-[--text-muted] mt-0.5">Independent: no party caucus</div>
+                    <div className="text-2xs text-[--text-muted] mt-0.5">Independent: no party caucus</div>
                   )}
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function ScorecardDetailPage() {
                 {showCommittees && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {committees.map((c, i) => (
-                      <span key={i} className="badge bg-[--accent-light] text-[--accent] text-[10px]">
+                      <span key={i} className="badge bg-[--accent-light] text-[--accent] text-2xs">
                         {c}
                       </span>
                     ))}
@@ -349,7 +349,7 @@ export default function ScorecardDetailPage() {
             <tab.icon className="w-3.5 h-3.5 shrink-0" />
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count !== null && tab.count !== 0 && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full hidden sm:inline-block ${
+              <span className={`text-2xs px-1.5 py-0.5 rounded-full hidden sm:inline-block ${
                 activeTab === tab.id ? 'bg-[--accent] text-white' : 'bg-[--surface-tertiary] text-[--text-muted]'
               }`}>
                 {tab.count}
@@ -415,7 +415,7 @@ export default function ScorecardDetailPage() {
                           {v.votedAt && ` · ${new Date(v.votedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`}
                         </p>
                       </div>
-                      <span className={`badge border text-[10px] shrink-0 ${
+                      <span className={`badge border text-2xs shrink-0 ${
                         v.position === 'yea' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : v.position === 'nay' ? 'bg-red-50 text-red-700 border-red-200'
                         : 'bg-[--surface-secondary] text-[--text-muted] border-[--border]'
@@ -541,7 +541,7 @@ export default function ScorecardDetailPage() {
                             {c.billType} {c.billNumber} · {c.totalCommunityVotes} community votes
                           </p>
                         </div>
-                        <span className={`badge border text-[10px] shrink-0 ${
+                        <span className={`badge border text-2xs shrink-0 ${
                           c.memberAlignedWithCommunity
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : 'bg-red-50 text-red-700 border-red-200'
@@ -551,7 +551,7 @@ export default function ScorecardDetailPage() {
                       </div>
                       <div className="space-y-1.5">
                         <div>
-                          <div className="flex justify-between text-[10px] text-[--text-muted] mb-1">
+                          <div className="flex justify-between text-2xs text-[--text-muted] mb-1">
                             <span>Community ({c.communityYeaPct}% yea)</span>
                             <span>{c.totalCommunityVotes} votes</span>
                           </div>
@@ -560,8 +560,8 @@ export default function ScorecardDetailPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-[--text-muted]">Member voted:</span>
-                          <span className={`badge border text-[10px] ${
+                          <span className="text-2xs text-[--text-muted]">Member voted:</span>
+                          <span className={`badge border text-2xs ${
                             c.memberPosition === 'yea'
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : 'bg-red-50 text-red-700 border-red-200'
@@ -603,10 +603,10 @@ export default function ScorecardDetailPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <span className="badge bg-[--dark] text-white text-[10px]">
+                            <span className="badge bg-[--dark] text-white text-2xs">
                               {bill.billType} {bill.billNumber}
                             </span>
-                            <span className={`badge border text-[10px] ${stCls}`}>
+                            <span className={`badge border text-2xs ${stCls}`}>
                               {exp ? 'Expired' : statusLabel(bill.status)}
                             </span>
                           </div>

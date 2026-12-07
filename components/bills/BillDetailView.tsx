@@ -201,6 +201,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
               cosponsors={(bill.cosponsors as any) ?? []}
               introducedDate={bill.introducedDate}
               originChamber={bill.originChamber}
+              latestActionText={bill.latestActionText}
             />
           </div>
           <div id="summary" className="scroll-mt-20">
@@ -298,7 +299,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
                   className="btn-primary w-full text-center mt-4 flex items-center justify-center gap-2">
                   <LogIn className="w-4 h-4" /> Sign up to vote &amp; see your rep's position
                 </Link>
-                <p className="text-[10px] text-[--text-muted] text-center">Free · No spam · See how your representatives voted</p>
+                <p className="text-2xs text-[--text-muted] text-center">Free · No spam · See how your representatives voted</p>
               </div>
             </div>
           )}

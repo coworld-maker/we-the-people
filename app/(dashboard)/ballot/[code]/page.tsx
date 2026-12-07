@@ -112,7 +112,7 @@ export default async function StateResultsPage({ params }: { params: Promise<{ c
               U.S. Senate{senate.special ? ' — special election' : ''}
             </h2>
             {senate.flip && (
-              <span className="inline-flex items-center h-5 px-1.5 rounded border text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
+              <span className="inline-flex items-center h-5 px-1.5 rounded border text-2xs font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
                 {PARTY_NAME[senate.party] ?? senate.party} gain
               </span>
             )}
@@ -124,11 +124,11 @@ export default async function StateResultsPage({ params }: { params: Promise<{ c
             <span className={PARTY_CLS[senate.opponentParty] ?? 'text-gray-600 font-bold'}>({senate.opponentParty})</span>.
           </p>
           {senate.special && (
-            <p className="text-[11px] text-[--text-muted] mt-1">Special election for the remainder of the term, which ends in January 2029.</p>
+            <p className="text-2xs text-[--text-muted] mt-1">Special election for the remainder of the term, which ends in January 2029.</p>
           )}
           {senateRatings && (
             <div className="mt-3 space-y-1">
-              <p className="text-[11px] text-[--text-muted]">Final ratings before Election Day:</p>
+              <p className="text-2xs text-[--text-muted]">Final ratings before Election Day:</p>
               <ForecastRatings ratings={senateRatings} />
               <ForecastSources office="senate" />
             </div>
@@ -141,7 +141,7 @@ export default async function StateResultsPage({ params }: { params: Promise<{ c
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <h2 className="font-display text-sm font-bold text-[--text]">Governor</h2>
             {govWinner.party !== govRace.party && (
-              <span className="inline-flex items-center h-5 px-1.5 rounded border text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
+              <span className="inline-flex items-center h-5 px-1.5 rounded border text-2xs font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
                 {PARTY_NAME[govWinner.party] ?? govWinner.party} gain
               </span>
             )}
@@ -157,11 +157,11 @@ export default async function StateResultsPage({ params }: { params: Promise<{ c
             )}
             .
           </p>
-          <p className="text-[11px] text-[--text-muted] mt-1">
+          <p className="text-2xs text-[--text-muted] mt-1">
             Outgoing governor: {govRace.incumbent} ({govRace.party})
           </p>
           <div className="mt-3 space-y-1">
-            <p className="text-[11px] text-[--text-muted]">Final ratings before Election Day:</p>
+            <p className="text-2xs text-[--text-muted]">Final ratings before Election Day:</p>
             <ForecastRatings ratings={govRace.ratings} />
             <ForecastSources office="governor" />
           </div>

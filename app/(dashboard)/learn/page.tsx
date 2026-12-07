@@ -47,7 +47,7 @@ export default async function LearnPage() {
                 <ChevronRight className="w-3.5 h-3.5 text-[--text-muted] group-hover:text-[--accent] transition-colors" />
               </div>
             </div>
-            <span className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">{guide.category}</span>
+            <span className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider">{guide.category}</span>
             <h3 className="font-display text-base font-bold text-[--text] mb-1 group-hover:text-[--accent] transition-colors mt-1">
               {guide.title}
             </h3>

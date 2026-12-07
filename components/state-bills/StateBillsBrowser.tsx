@@ -186,7 +186,7 @@ export default function StateBillsBrowser() {
               >
                 {/* Identifier pill */}
                 <div className="shrink-0 mt-0.5">
-                  <span className="badge bg-[--dark] text-white text-[10px] font-mono">{bill.identifier}</span>
+                  <span className="badge bg-[--dark] text-white text-2xs font-mono">{bill.identifier}</span>
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -198,18 +198,18 @@ export default function StateBillsBrowser() {
                   {bill.subject.length > 0 && (
                     <div className="flex flex-wrap gap-1 mb-1.5">
                       {bill.subject.slice(0, 3).map(s => (
-                        <span key={s} className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 bg-[--surface-secondary] text-[--text-muted] rounded border border-[--border]">
+                        <span key={s} className="inline-flex items-center gap-0.5 text-2xs px-1.5 py-0.5 bg-[--surface-secondary] text-[--text-muted] rounded border border-[--border]">
                           <Tag className="w-2.5 h-2.5" /> {s}
                         </span>
                       ))}
                       {bill.subject.length > 3 && (
-                        <span className="text-[10px] text-[--text-muted]">+{bill.subject.length - 3} more</span>
+                        <span className="text-2xs text-[--text-muted]">+{bill.subject.length - 3} more</span>
                       )}
                     </div>
                   )}
 
                   {/* Meta row */}
-                  <div className="flex items-center gap-3 text-[10px] text-[--text-muted]">
+                  <div className="flex items-center gap-3 text-2xs text-[--text-muted]">
                     {bill.classification.length > 0 && (
                       <span className="capitalize">{bill.classification.map(classLabel).join(', ')}</span>
                     )}
@@ -222,7 +222,7 @@ export default function StateBillsBrowser() {
                   </div>
 
                   {bill.latestActionDescription && (
-                    <p className="text-[11px] text-[--text-secondary] mt-1 line-clamp-1">
+                    <p className="text-2xs text-[--text-secondary] mt-1 line-clamp-1">
                       {bill.latestActionDescription}
                     </p>
                   )}

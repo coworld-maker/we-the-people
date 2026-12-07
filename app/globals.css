@@ -122,7 +122,7 @@
     --font-body:    'Inter', system-ui, -apple-system, sans-serif;
     --font-mono:    'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
 
-    --text-xs:   0.70rem;   /* 11.2px */
+    --text-xs:   0.75rem;   /* 12px — the site's floor; was 11.2px */
     --text-sm:   0.813rem;  /* 13px */
     --text-base: 0.9375rem; /* 15px */
     --text-md:   1rem;      /* 16px */
@@ -278,12 +278,24 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text);
 }
 
+/* Page titles and section headings use the homepage's serif, so the inside of
+   the site reads like the front door instead of a generic dashboard. Card
+   labels (h3 and below) stay sans. The element+class selector outranks the
+   `font-display`/`font-bold` utilities on the same tag; 600 is the heaviest
+   weight loaded, so heavier utility weights would be faked by the browser. */
 h1 { font-size: var(--text-5xl); font-weight: 700; }
 h2 { font-size: var(--text-4xl); font-weight: 700; }
 h3 { font-size: var(--text-3xl); }
 h4 { font-size: var(--text-2xl); }
 h5 { font-size: var(--text-xl); }
 h6 { font-size: var(--text-lg); }
+
+/* After the size rules above, so 600 wins over their 700. */
+h1, h2, h1.font-display, h2.font-display {
+  font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
 
 p { line-height: var(--leading-relaxed); }
 
@@ -301,7 +313,7 @@ code, pre {
 /* ── Component Layer ──────────────────────────────────────── */
 
 /* Badges live in `components`, not `utilities`, so Tailwind classes written
-   alongside them (`badge bg-red-50 text-red-700 text-[10px]`) win. In the
+   alongside them (`badge bg-red-50 text-red-700 text-2xs`) win. In the
    utilities layer these defaults were emitted after Tailwind's own utilities
    and every coloured badge on the site rendered grey. */
 @layer components {

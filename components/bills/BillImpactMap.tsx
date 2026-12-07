@@ -166,7 +166,7 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
         <MapPin className="w-4 h-4 text-orange-500" />
         <h3 className="font-display text-sm font-bold text-[--text] flex-1">Impact by state</h3>
         {impacts && (
-          <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
+          <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
             AI, checked against bill text
           </span>
         )}
@@ -181,7 +181,7 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
               {generating ? 'Analyzing impact by state…' : 'Loading map…'}
             </p>
             {generating && (
-              <p className="text-[10px] text-[--text-muted] max-w-xs">
+              <p className="text-2xs text-[--text-muted] max-w-xs">
                 Mapping which states this bill affects most.
               </p>
             )}
@@ -238,10 +238,10 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
             {/* Your state first: the question a visitor actually has. */}
             {mine && userState && (
               <div className="mb-4 rounded-lg border border-[--border] p-3">
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">Your state</p>
+                <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-1.5">Your state</p>
                 <div className="flex items-center gap-2 flex-wrap mb-1">
                   <span className="text-sm font-bold text-[--text]">{STATE_NAMES[userState] ?? userState}</span>
-                  <span className={`badge border text-[10px] ${TIER_STYLE[mine.tier].chip}`}>{TIER_STYLE[mine.tier].label}</span>
+                  <span className={`badge border text-2xs ${TIER_STYLE[mine.tier].chip}`}>{TIER_STYLE[mine.tier].label}</span>
                 </div>
                 <p className="text-xs text-[--text-secondary] leading-snug">
                   {mine.tier === 'none'
@@ -303,13 +303,13 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
                       )}
                     </p>
                   ) : (
-                    <p className="text-[11px] text-[--text-muted] flex items-center justify-center gap-1">
+                    <p className="text-2xs text-[--text-muted] flex items-center justify-center gap-1">
                       <Info className="w-3 h-3" /> Hover a state, or see the list below
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-center gap-3 flex-wrap mt-1 text-[10px] text-[--text-muted]">
+                <div className="flex items-center justify-center gap-3 flex-wrap mt-1 text-2xs text-[--text-muted]">
                   {(['named', 'sector', 'none'] as const).map(t => (
                     <span key={t} className="flex items-center gap-1">
                       <span className="inline-block w-2.5 h-2.5 rounded-sm border border-[--border]" style={{ background: TIER_STYLE[t].fill }} />
@@ -320,7 +320,7 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
 
                 {grouped.named.length > 0 && (
                   <div className="mt-4 pt-3 border-t border-[--border]">
-                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Named in the bill</p>
+                    <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Named in the bill</p>
                     <ul className="space-y-2.5">
                       {grouped.named.map(s => (
                         <li key={s.code}>
@@ -335,8 +335,8 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
 
                 {grouped.sector.length > 0 && (
                   <div className="mt-4 pt-3 border-t border-[--border]">
-                    <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider">Possible sector exposure</p>
-                    <p className="text-[10px] text-[--text-muted] mb-2">
+                    <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider">Possible sector exposure</p>
+                    <p className="text-2xs text-[--text-muted] mb-2">
                       Inferred, not stated in the bill: a provision reaches a sector that public data (USDA, EIA, BLM, Census, BLS) shows is large in these states.
                     </p>
                     <ul className="space-y-1.5">
@@ -352,11 +352,11 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
               </>
             )}
 
-            <p className="text-[10px] text-[--text-muted] text-center mt-3">
+            <p className="text-2xs text-[--text-muted] text-center mt-3">
               Generated by AI from the bill&apos;s text. Named states are kept only when the quoted words appear in the bill.
             </p>
             {generatedAt && (
-              <p className="text-[10px] text-[--text-muted] text-center mt-3">
+              <p className="text-2xs text-[--text-muted] text-center mt-3">
                 Analysis generated {new Date(generatedAt).toLocaleDateString()}
               </p>
             )}
@@ -369,7 +369,7 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
 
 function BillQuote({ text }: { text: string }) {
   return (
-    <blockquote className="mt-1 flex gap-1.5 text-[11px] text-[--text-muted] italic leading-snug">
+    <blockquote className="mt-1 flex gap-1.5 text-2xs text-[--text-muted] italic leading-snug">
       <Quote className="w-3 h-3 shrink-0 mt-0.5 opacity-60" aria-hidden />
       <span>&ldquo;{text}&rdquo;</span>
     </blockquote>

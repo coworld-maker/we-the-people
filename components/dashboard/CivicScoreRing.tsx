@@ -46,7 +46,7 @@ export default function CivicScoreRing({ score, level, nextLevel, progressToNext
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="font-display text-2xl font-extrabold text-[--text]">{animatedScore}</span>
-            <span className="text-[10px] text-[--text-muted] font-semibold uppercase tracking-wider">XP</span>
+            <span className="text-2xs text-[--text-muted] font-semibold uppercase tracking-wider">XP</span>
           </div>
         </div>
 

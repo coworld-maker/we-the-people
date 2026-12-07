@@ -117,11 +117,11 @@ export default async function LandingPage() {
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-h-[44px] min-w-0 group hover:opacity-90 transition-opacity">
             <Logo className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 text-[#F4F6FA]" decorative />
             <span className="font-serif text-base sm:text-lg text-white tracking-tight whitespace-nowrap">
-              Democracy Unlocked<span className="align-super text-[9px] ml-0.5">™</span>
+              Democracy Unlocked<span className="align-super text-2xs ml-0.5">™</span>
             </span>
             {/* Hidden on phones: with it, the wordmark and the CTA both wrapped at 375px. */}
             <span
-              className="hidden sm:inline text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
+              className="hidden sm:inline text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
               title="This site is in beta — expect rough edges and incomplete data while we keep building."
             >
               Beta
@@ -211,7 +211,7 @@ export default async function LandingPage() {
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-[--accent]">
             <Logo className="w-6 h-6" decorative />
-            <span className="font-display text-sm font-semibold text-[--text-secondary]">Democracy Unlocked<span className="align-super text-[8px] ml-0.5">™</span></span>
+            <span className="font-display text-sm font-semibold text-[--text-secondary]">Democracy Unlocked<span className="align-super text-2xs ml-0.5">™</span></span>
           </div>
           <nav className="flex items-center gap-2 text-sm font-medium text-[--text-muted]">
             <Link href="/about" className="inline-flex items-center min-h-[44px] px-2 hover:text-[--accent] transition-colors">About</Link>

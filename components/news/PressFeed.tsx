@@ -92,9 +92,9 @@ export default function PressFeed({ articles }: { articles: Article[] }) {
             return (
               <div key={a.url} className="px-6 py-3.5">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className={`badge border text-[10px] ${badge.cls}`}>{badge.label}</span>
+                  <span className={`badge border text-2xs ${badge.cls}`}>{badge.label}</span>
                   <span className="text-xs font-medium text-[--text-muted]">{a.source}</span>
-                  <span className="text-[10px] text-[--text-muted]">· {timeAgo(a.publishedAt)}</span>
+                  <span className="text-2xs text-[--text-muted]">· {timeAgo(a.publishedAt)}</span>
                 </div>
                 <a href={a.url} target="_blank" rel="noopener noreferrer"
                   className="group text-sm font-medium text-[--text] leading-snug hover:text-[--accent] transition-colors flex items-start gap-1">

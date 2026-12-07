@@ -7,7 +7,8 @@ import './globals.css'
 // Sans for all UI/body; editorial serif exposed as --font-serif for opt-in
 // display use (hero/marketing) via the `.font-serif` utility — UI chrome stays sans.
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
-const sourceSerif = Source_Serif_4({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-serif' })
+// 700 too: page titles now use this serif, and many carry font-bold/extrabold.
+const sourceSerif = Source_Serif_4({ subsets: ['latin'], weight: ['400', '600', '700'], variable: '--font-serif' })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.democracyunlocked.com'),

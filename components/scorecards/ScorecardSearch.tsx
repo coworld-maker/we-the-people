@@ -35,13 +35,13 @@ function RepCard({ rep }: { rep: Representative }) {
             <h3 className="font-display text-base font-bold text-[--text]">{rep.name}</h3>
             <p className="text-xs text-[--text-secondary]">{rep.office}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className={`badge border text-[10px] ${partyBadge}`}>
+              <span className={`badge border text-2xs ${partyBadge}`}>
                 {rep.party === 'R' ? 'Republican' : rep.party === 'D' ? 'Democrat' : 'Independent'}
               </span>
-              <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
+              <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
                 {rep.chamber}
               </span>
-              <Election2026Badge state={rep.state} name={rep.name} chamber={rep.chamber} className="text-[10px]" />
+              <Election2026Badge state={rep.state} name={rep.name} chamber={rep.chamber} className="text-2xs" />
             </div>
           </div>
         </div>

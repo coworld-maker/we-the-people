@@ -122,12 +122,12 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className="badge bg-[--dark] text-white text-[10px]">{d.billType} {d.billNumber}</span>
-                      <span className="text-[10px] text-[--text-muted]">
+                      <span className="badge bg-[--dark] text-white text-2xs">{d.billType} {d.billNumber}</span>
+                      <span className="text-2xs text-[--text-muted]">
                         Rep: <span className="font-semibold uppercase">{d.memberPosition === 'yea' ? 'Yea' : 'Nay'}</span>
                       </span>
-                      <span className="text-[10px] text-[--text-muted]">·</span>
-                      <span className="text-[10px] text-emerald-600 font-semibold">{yesPct}% yes</span>
+                      <span className="text-2xs text-[--text-muted]">·</span>
+                      <span className="text-2xs text-emerald-600 font-semibold">{yesPct}% yes</span>
                     </div>
                     <p className="text-xs font-medium text-[--text] group-hover:text-[--accent] transition-colors line-clamp-1">
                       {d.billTitle}

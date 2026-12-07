@@ -88,6 +88,43 @@ export interface StageHistory {
   committees: string[]
 }
 
+// Committee names that contain commas. Masked before a list of committees is
+// split on commas, so "Science, Space, and Technology" stays one name.
+const COMMA_NAMES = [
+  'Science, Space, and Technology',
+  'Health, Education, Labor, and Pensions',
+  'Agriculture, Nutrition, and Forestry',
+  'Banking, Housing, and Urban Affairs',
+  'Commerce, Science, and Transportation',
+]
+const COMMA_MASK = '\u0000'
+
+/**
+ * Committee names from a Congress.gov referral action, e.g.
+ *   "Read twice and referred to the Committee on Finance."
+ *   "Referred to the Committee on Energy and Commerce, and in addition to the
+ *    Committees on Ways and Means, and the Judiciary, for a period to be …"
+ * → ["Committee on Energy and Commerce", "Committee on Ways and Means",
+ *    "Committee on the Judiciary"]. Returns [] for anything else.
+ */
+export function committeesFromReferral(text: string | null | undefined): string[] {
+  const m = (text ?? '').match(/referred to (?:the )?(.+?)(?:,\s*for a period\b|\.\s*$|$)/i)
+  if (!m?.[1]) return []
+  const [primary, extra] = m[1].split(/,?\s*and in addition to (?:the )?/i)
+  const out = [primary.trim()]
+  if (extra) {
+    // "Committees on A, B, and C" / "Committee on A"
+    const list = extra.replace(/^committees? on\s+/i, '')
+    let masked = list
+    COMMA_NAMES.forEach(n => { masked = masked.split(n).join(n.replace(/,/g, COMMA_MASK)) })
+    for (const part of masked.split(/,\s*(?:and\s+)?|\s+and\s+(?=the\s)/i)) {
+      const name = part.split(COMMA_MASK).join(',').trim()
+      if (name) out.push(`Committee on ${name}`)
+    }
+  }
+  return out.filter(Boolean)
+}
+
 export function parseStageHistory(actions: unknown): Record<StageKey, StageHistory> {
   const empty: StageHistory = { reachedAt: null, committees: [] }
   const history: Record<StageKey, StageHistory> = {
@@ -116,9 +153,7 @@ export function parseStageHistory(actions: unknown): Record<StageKey, StageHisto
       history.introduced.reachedAt = date
     }
     if (text.includes('referred to')) {
-      const m = a.text?.match(/referred to (?:the )?(.+?)(?:\.|$)/i)
-      if (m?.[1]) {
-        const committee = m[1].trim().replace(/^the\s+/i, '')
+      for (const committee of committeesFromReferral(String(a.text ?? ''))) {
         if (!history.in_committee.committees.includes(committee)) {
           history.in_committee.committees.push(committee)
         }

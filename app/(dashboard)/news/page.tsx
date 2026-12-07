@@ -288,7 +288,7 @@ export default async function NewsPage() {
                         </p>
                         <div className="flex items-center gap-2 mt-1.5">
                           <span className="text-xs text-[--text-muted]">{bill.billType} {bill.billNumber}</span>
-                          <span className={`badge border ${st.cls} text-[10px]`}>{st.label}</span>
+                          <span className={`badge border ${st.cls} text-2xs`}>{st.label}</span>
                         </div>
                       </div>
                     </Link>

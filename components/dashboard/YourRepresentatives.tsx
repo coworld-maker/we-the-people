@@ -24,7 +24,7 @@ function AgreementBadge({ pct }: { pct: number }) {
   return (
     <div className={`px-3 py-1.5 rounded-md ${bg}`}>
       <span className="text-lg font-bold">{pct}%</span>
-      <p className="text-[10px] font-medium">Agreement</p>
+      <p className="text-2xs font-medium">Agreement</p>
     </div>
   )
 }
@@ -72,16 +72,16 @@ function RepCard({ rep }: { rep: Representative }) {
             </span>
           </div>
         ) : alignment ? (
-          <p className="text-[10px] text-[--text-muted] mt-1 italic">
+          <p className="text-2xs text-[--text-muted] mt-1 italic">
             No shared votes yet — vote on bills they&apos;ve voted on to see agreement
           </p>
         ) : loading ? (
-          <p className="text-[10px] text-[--text-muted] mt-1 flex items-center gap-1">
+          <p className="text-2xs text-[--text-muted] mt-1 flex items-center gap-1">
             <span className="w-2.5 h-2.5 border border-[--text-muted]/30 border-t-[--text-muted] rounded-full animate-spin" />
             Calculating...
           </p>
         ) : (
-          <p className="text-[10px] text-[--text-muted] mt-1 italic">Vote on bills to see alignment</p>
+          <p className="text-2xs text-[--text-muted] mt-1 italic">Vote on bills to see alignment</p>
         )}
       </div>
       {rep.bioguideId && <ChevronRight className="w-4 h-4 text-[--text-muted] shrink-0" />}
@@ -192,7 +192,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
 
   const headerRight = state ? (
     <>
-      <span className="badge bg-[--accent-light] text-[--accent] text-[10px]">{state}</span>
+      <span className="badge bg-[--accent-light] text-[--accent] text-2xs">{state}</span>
       <button
         onClick={() => setMapOpen(o => !o)}
         className="flex items-center gap-1 text-xs font-semibold text-[--text-muted] hover:text-[--accent] transition-colors"
@@ -233,7 +233,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
               <p className="text-xs text-blue-800">
                 ✓ Showing reps for <span className="font-bold">{state} {district === '0' ? '(at-large)' : `District ${district}`}</span>
               </p>
-              <button onClick={clearDistrict} className="text-[10px] text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors font-medium">
+              <button onClick={clearDistrict} className="text-2xs text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors font-medium">
                 <X className="w-3 h-3" /> Show all {state} reps
               </button>
             </div>
@@ -265,7 +265,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
                   Find my rep
                 </button>
               </div>
-              {zipError && <p className="text-[10px] text-red-600 mt-1.5 font-medium">{zipError}</p>}
+              {zipError && <p className="text-2xs text-red-600 mt-1.5 font-medium">{zipError}</p>}
             </div>
           )}
         </div>

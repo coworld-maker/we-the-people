@@ -137,14 +137,14 @@ export default function PolicyAreaPieChart({ data, topN = 8 }: Props) {
           {active ? (
             <>
               <span className="text-xl font-bold text-[--text]">{Math.round(active.share * 100)}%</span>
-              <span className="text-[10px] text-[--text-muted] max-w-[80px] text-center leading-tight mt-0.5">
+              <span className="text-2xs text-[--text-muted] max-w-[80px] text-center leading-tight mt-0.5">
                 {active.area}
               </span>
             </>
           ) : (
             <>
               <span className="text-xl font-bold text-[--text]">{total}</span>
-              <span className="text-[10px] text-[--text-muted] uppercase tracking-wider">bills</span>
+              <span className="text-2xs text-[--text-muted] uppercase tracking-wider">bills</span>
             </>
           )}
         </div>

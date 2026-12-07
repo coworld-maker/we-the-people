@@ -96,7 +96,7 @@ export default function PrivacyControlsClient() {
               <p className="text-sm font-semibold text-[--text]">Strictly necessary</p>
               <p className="text-xs text-[--text-muted]">Authentication, security. Can't be disabled — the site won't work without them.</p>
             </div>
-            <span className="text-[10px] font-bold text-[--text-muted] uppercase tracking-wider mt-1">Always on</span>
+            <span className="text-2xs font-bold text-[--text-muted] uppercase tracking-wider mt-1">Always on</span>
           </div>
 
           <label className="flex items-start gap-3 p-3 rounded-lg border border-[--border] cursor-pointer hover:bg-[--surface-secondary] transition-colors">
@@ -113,7 +113,7 @@ export default function PrivacyControlsClient() {
           </label>
 
           {consentSet && (
-            <p className="text-[11px] text-[--text-muted] flex items-center gap-1">
+            <p className="text-2xs text-[--text-muted] flex items-center gap-1">
               <Check className="w-3 h-3 text-emerald-600" />
               Preferences saved on this device.
             </p>
@@ -177,7 +177,7 @@ export default function PrivacyControlsClient() {
           ) : (
             <div className="space-y-3 p-3 rounded-lg bg-red-50 border border-red-200">
               <p className="text-xs font-semibold text-red-900">
-                This is permanent. Type <code className="font-mono bg-white px-1 rounded text-[11px]">DELETE</code> to confirm.
+                This is permanent. Type <code className="font-mono bg-white px-1 rounded text-2xs">DELETE</code> to confirm.
               </p>
               <input
                 type="text"

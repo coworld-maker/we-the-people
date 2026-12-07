@@ -112,13 +112,13 @@ function ContactPanel({ position, billTitle }: { position: string; billTitle: st
       </div>
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-[10px] text-[--text-muted] hover:text-[--text] transition-colors"
+        className="flex items-center gap-1 text-2xs text-[--text-muted] hover:text-[--text] transition-colors"
       >
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         {open ? 'Hide' : 'View'} draft letter
       </button>
       {open && (
-        <div className="mt-2 bg-[--surface] border border-[--border] rounded-lg p-3 text-[11px] text-[--text-secondary] whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto font-mono">
+        <div className="mt-2 bg-[--surface] border border-[--border] rounded-lg p-3 text-2xs text-[--text-secondary] whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto font-mono">
           {letter}
         </div>
       )}
@@ -265,7 +265,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
               {pageUrl && (
                 <div className="mt-4 p-3.5 rounded-xl bg-[--accent-light] border border-[--accent]/15">
                   <p className="text-xs font-bold text-[--text] mb-0.5">Share your vote</p>
-                  <p className="text-[11px] text-[--text-muted] mb-2.5">
+                  <p className="text-2xs text-[--text-muted] mb-2.5">
                     Bring someone into the conversation.
                   </p>
                   <SocialShare url={pageUrl} text={shareText} context="vote" />

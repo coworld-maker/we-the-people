@@ -169,7 +169,7 @@ export default function USPartyMap() {
       <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
         <MapIcon className="w-4 h-4 text-[--accent]" />
         <h3 className="font-display text-sm font-bold text-[--text] flex-1">Party makeup by state</h3>
-        <div role="group" aria-label="Which Congress" className="flex rounded-lg border border-[--border] overflow-hidden text-[11px] font-semibold">
+        <div role="group" aria-label="Which Congress" className="flex rounded-lg border border-[--border] overflow-hidden text-2xs font-semibold">
           {([['now', 'Now'], ['jan3', 'From Jan 3, 2027']] as const).map(([v, label]) => (
             <button
               key={v}
@@ -242,7 +242,7 @@ export default function USPartyMap() {
                   </p>
                 )
               })() : (
-                <p className="text-[11px] text-[--text-muted] flex items-center justify-center gap-1">
+                <p className="text-2xs text-[--text-muted] flex items-center justify-center gap-1">
                   <Info className="w-3 h-3" /> Hover a state for delegation breakdown
                 </p>
               )}
@@ -250,7 +250,7 @@ export default function USPartyMap() {
 
             {/* Legend — discrete tiers, two rows */}
             <div className="mt-3 space-y-1.5">
-              <div className="flex items-center justify-center gap-2 text-[10px] text-[--text-muted] flex-wrap">
+              <div className="flex items-center justify-center gap-2 text-2xs text-[--text-muted] flex-wrap">
                 <span className="flex items-center gap-1">
                   <span className="w-3 h-2.5 rounded-sm" style={{ background: '#1E3A8A' }} />
                   All D
@@ -280,11 +280,11 @@ export default function USPartyMap() {
                   All R
                 </span>
               </div>
-              <p className="text-center text-[10px] text-[--text-muted]">
+              <p className="text-center text-2xs text-[--text-muted]">
                 Purple shades appear only where Independents hold ≥20% of a delegation.
               </p>
               {view === 'jan3' && (
-                <p className="text-center text-[10px] text-[--text-muted]">
+                <p className="text-center text-2xs text-[--text-muted]">
                   {`From the Nov 3 results (AP race calls, checked against a second source ${RESULTS_CHECKED}). ${HOUSE_RESULTS_2026.pending.join('; ')}.`}
                 </p>
               )}

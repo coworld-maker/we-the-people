@@ -46,7 +46,7 @@ function AlignmentRing({ pct }: { pct: number }) {
   return (
     <div className={`text-center ${color}`}>
       <div className="text-3xl font-display font-extrabold leading-none">{pct}%</div>
-      <div className="text-[10px] font-medium text-[--text-muted] mt-0.5">alignment</div>
+      <div className="text-2xs font-medium text-[--text-muted] mt-0.5">alignment</div>
     </div>
   )
 }
@@ -63,7 +63,7 @@ function PositionBadge({ position, userSide }: { position: string; userSide?: bo
     : isNo
     ? 'bg-red-50 text-red-700 border-red-200'
     : 'bg-gray-50 text-gray-500 border-gray-200'
-  return <span className={`badge border text-[10px] ${cls}`}>{label}</span>
+  return <span className={`badge border text-2xs ${cls}`}>{label}</span>
 }
 
 function RepCard({ rep }: { rep: Rep }) {
@@ -95,10 +95,10 @@ function RepCard({ rep }: { rep: Rep }) {
             </Link>
             <p className="text-xs text-[--text-secondary] mt-0.5">{office}</p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              <span className={`badge border text-[10px] ${partyBadge}`}>
+              <span className={`badge border text-2xs ${partyBadge}`}>
                 {rep.party === 'R' ? 'Republican' : rep.party === 'D' ? 'Democrat' : 'Independent'}
               </span>
-              <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-[10px]">
+              <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
                 {rep.chamber}
               </span>
             </div>
@@ -111,7 +111,7 @@ function RepCard({ rep }: { rep: Rep }) {
             ) : (
               <div className="text-center">
                 <div className="text-sm font-display font-bold text-[--text-muted]">—</div>
-                <div className="text-[10px] text-[--text-muted]">no overlap</div>
+                <div className="text-2xs text-[--text-muted]">no overlap</div>
               </div>
             )}
           </div>
@@ -147,13 +147,13 @@ function RepCard({ rep }: { rep: Rep }) {
         {rep.recentVotes.length > 0 && (
           <div className="mt-4 pt-4 border-t border-[--border]">
             <div className="flex items-baseline justify-between gap-3 mb-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[--text-muted]">
+              <p className="text-2xs font-bold uppercase tracking-wider text-[--text-muted]">
                 Recent votes
               </p>
               {/* The card shows 5; the scorecard holds the member's full record. */}
               <Link
                 href={`/scorecards/${rep.bioguideId}`}
-                className="text-[11px] font-semibold text-[--accent] hover:text-[--accent-hover] transition-colors shrink-0"
+                className="text-2xs font-semibold text-[--accent] hover:text-[--accent-hover] transition-colors shrink-0"
               >
                 Full record →
               </Link>
@@ -172,7 +172,7 @@ function RepCard({ rep }: { rep: Rep }) {
                     href={v.href}
                     className="flex items-start gap-2.5 group/vote"
                   >
-                    <span className={`mt-0.5 shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                    <span className={`mt-0.5 shrink-0 text-2xs font-bold px-1.5 py-0.5 rounded ${
                       yes ? 'bg-emerald-50 text-emerald-700'
                       : no ? 'bg-red-50 text-red-700'
                       : 'bg-[--surface-tertiary] text-[--text-muted]'

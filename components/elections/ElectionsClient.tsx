@@ -70,7 +70,7 @@ export default function ElectionsClient({ upcoming, recent }: Props) {
                   {today && (
                     <div className="flex items-center gap-1.5 mb-2.5 text-red-600">
                       <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider">Happening Today</span>
+                      <span className="text-2xs font-bold uppercase tracking-wider">Happening Today</span>
                     </div>
                   )}
 
@@ -80,7 +80,7 @@ export default function ElectionsClient({ upcoming, recent }: Props) {
                     </h3>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {runoff && (
-                        <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">Runoff</span>
+                        <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-2xs">Runoff</span>
                       )}
                       {stateCode && (
                         <span className={`badge shrink-0 ${today ? 'bg-red-100 text-red-700' : 'bg-[--accent-light] text-[--accent]'}`}>

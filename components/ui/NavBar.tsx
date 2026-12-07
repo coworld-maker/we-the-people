@@ -170,7 +170,7 @@ export default function NavBar() {
                 role="menu"
                 className="absolute top-full left-0 mt-0 min-w-[230px] bg-[--surface] border border-[--border] rounded-b-lg shadow-lg py-1 z-50"
               >
-                <p className="px-3 pt-2 pb-1.5 text-[10px] text-[--text-muted] border-b border-[--border] mb-1">
+                <p className="px-3 pt-2 pb-1.5 text-2xs text-[--text-muted] border-b border-[--border] mb-1">
                   {item.description}
                 </p>
                 {item.items.map(sub => {

@@ -69,7 +69,7 @@ export default function ModerationPage() {
       <div className="flex items-center gap-2">
         <Flag className="w-5 h-5 text-[--accent]" />
         <h1 className="font-display text-xl font-extrabold text-[--text]">Moderation queue</h1>
-        <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-[10px] ml-1">
+        <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-2xs ml-1">
           {reports.length} open
         </span>
       </div>
@@ -85,7 +85,7 @@ export default function ModerationPage() {
         reports.map(r => (
           <div key={r.id} className="card p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="badge bg-red-50 text-red-700 border border-red-200 text-[10px] capitalize">{r.reason}</span>
+              <span className="badge bg-red-50 text-red-700 border border-red-200 text-2xs capitalize">{r.reason}</span>
               <span className="text-xs text-[--text-muted]">
                 by @{r.comment?.user.username || r.comment?.user.firstName || 'unknown'} · {new Date(r.createdAt).toLocaleDateString()}
               </span>

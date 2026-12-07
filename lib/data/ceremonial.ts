@@ -18,7 +18,9 @@ export const CEREMONIAL_TYPES = ['HRES', 'SRES'] as const
 // "Recognizing …" (House) or "A resolution recognizing …" (Senate).
 const VERBS = [
   'expressing support for the designation',
+  'expressing support for the observance', // "…of December 4th as Senior Scam Prevention Day"
   'supporting the designation',
+  'supporting the observance',
   'recognizing',
   'honoring',
   'commemorating',

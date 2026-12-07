@@ -48,7 +48,7 @@ export default function MovingThisWeek({ bills }: Props) {
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[--accent]" />
           <h2 className="font-display text-sm font-bold text-[--text]">Moving this week</h2>
-          <span className="ml-1 px-2 py-0.5 rounded-full bg-[--accent]/10 text-[--accent] text-[10px] font-bold">
+          <span className="ml-1 px-2 py-0.5 rounded-full bg-[--accent]/10 text-[--accent] text-2xs font-bold">
             {bills.length}
           </span>
         </div>
@@ -76,13 +76,13 @@ export default function MovingThisWeek({ bills }: Props) {
                   <p className="text-xs text-[--text-muted] mt-0.5 line-clamp-1">{bill.latestActionText}</p>
                 )}
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${urgency.cls}`}>
+                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-semibold border ${urgency.cls}`}>
                     {urgency.label}
                   </span>
                   {bill.policyArea && (
-                    <span className="text-[10px] text-[--text-muted]">{bill.policyArea}</span>
+                    <span className="text-2xs text-[--text-muted]">{bill.policyArea}</span>
                   )}
-                  <span className="text-[10px] text-[--text-muted] ml-auto">{daysAgo(bill.latestActionDate)}</span>
+                  <span className="text-2xs text-[--text-muted] ml-auto">{daysAgo(bill.latestActionDate)}</span>
                 </div>
               </div>
             </Link>
@@ -91,7 +91,7 @@ export default function MovingThisWeek({ bills }: Props) {
       </div>
 
       <div className="px-5 py-3 border-t border-[--border] bg-[--surface-secondary]">
-        <p className="text-[11px] text-[--text-muted] text-center">
+        <p className="text-2xs text-[--text-muted] text-center">
           Bills with congressional action in the past 7 days ·{' '}
           <Link href="/bills" className="text-[--accent] hover:underline font-medium">
             Browse all →

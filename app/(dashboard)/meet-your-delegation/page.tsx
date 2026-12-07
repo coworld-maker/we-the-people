@@ -88,13 +88,13 @@ export default async function MeetYourDelegation({ searchParams }: { searchParam
                       : null}
                 </p>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[--text-muted]">Committees</p>
+                  <p className="text-2xs font-semibold uppercase tracking-wider text-[--text-muted]">Committees</p>
                   {m.committees.length > 0
                     ? <ul className="mt-1 text-sm text-[--text] space-y-0.5">{m.committees.slice(0, 6).map(c => <li key={c}>{c}</li>)}</ul>
                     : <p className="mt-1 text-sm text-[--text-muted]">Not yet assigned.</p>}
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[--text-muted]">Top employers of individual donors</p>
+                  <p className="text-2xs font-semibold uppercase tracking-wider text-[--text-muted]">Top employers of individual donors</p>
                   {m.donors ? (
                     <>
                       <ul className="mt-1 text-sm text-[--text] space-y-0.5">
@@ -102,7 +102,7 @@ export default async function MeetYourDelegation({ searchParams }: { searchParam
                           <li key={e.employer} className="flex justify-between gap-2"><span className="truncate">{e.employer}</span><span className="tabular-nums text-[--text-muted]">{fmtUsd(e.total)}</span></li>
                         ))}
                       </ul>
-                      <p className="mt-1 text-[11px] text-[--text-muted]">Itemized gifts from people who listed that employer, {Number(m.donors.cycle) - 1}–{m.donors.cycle} cycle. Not money from the organization. FEC.</p>
+                      <p className="mt-1 text-2xs text-[--text-muted]">Itemized gifts from people who listed that employer, {Number(m.donors.cycle) - 1}–{m.donors.cycle} cycle. Not money from the organization. FEC.</p>
                     </>
                   ) : <p className="mt-1 text-sm text-[--text-muted]">No FEC data on file yet.</p>}
                 </div>

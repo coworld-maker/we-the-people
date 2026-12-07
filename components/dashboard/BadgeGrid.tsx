@@ -25,11 +25,11 @@ export default function BadgeGrid({ badges }: { badges: Badge[] }) {
               title={badge.desc}
             >
               <span className={`text-xl mb-1 ${badge.earned ? '' : 'grayscale'}`}>{badge.emoji}</span>
-              <span className="text-[10px] font-semibold text-[--text] leading-tight">{badge.name}</span>
+              <span className="text-2xs font-semibold text-[--text] leading-tight">{badge.name}</span>
               {!badge.earned && (
                 <Lock className="absolute -top-1 -right-1 w-3.5 h-3.5 text-[--text-muted] bg-white rounded-full p-0.5" />
               )}
-              <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[--dark] text-white text-[10px] px-2.5 py-1.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+              <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[--dark] text-white text-2xs px-2.5 py-1.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                 {badge.desc}
               </div>
             </div>

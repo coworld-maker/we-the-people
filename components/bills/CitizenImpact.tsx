@@ -6,21 +6,24 @@ interface Props {
   totalVotes: number
 }
 
+// Every line here must be true of the site as it is. (This used to promise that
+// "representatives can see constituent sentiment broken down by district" —
+// no such view exists — and cited unnamed research about phone calls.)
 const STEPS = [
   {
     icon: Users,
-    title: 'Citizens vote & comment',
-    body: 'Public opinion data is aggregated and updated in real time.',
+    title: 'Vote on this bill',
+    body: 'Your Yes, No or Abstain is added to the public tally on this page.',
   },
   {
     icon: TrendingUp,
-    title: 'Patterns become visible',
-    body: 'Representatives can see constituent sentiment broken down by district.',
+    title: 'Compare with your members',
+    body: "When the bill gets a recorded vote in Congress, see how your state's members of Congress voted next to yours.",
   },
   {
     icon: MessageSquare,
-    title: 'Your voice on the record',
-    body: "Contact your rep directly — one constituent call can shift a staffer's priority list.",
+    title: 'Contact your members',
+    body: 'The Action Center has their office details and helps you write your message. We never contact anyone for you.',
   },
 ]
 
@@ -30,7 +33,7 @@ export default function CitizenImpact({ totalVotes }: Props) {
       {/* Header */}
       <div className="px-6 py-4 border-b border-[--border] flex items-center gap-2">
         <Users className="w-4 h-4 text-[--accent] shrink-0" />
-        <h3 className="font-display text-sm font-bold text-[--text]">Does this make a difference?</h3>
+        <h3 className="font-display text-sm font-bold text-[--text]">What your vote does</h3>
       </div>
 
       <div className="p-5 space-y-5">
@@ -55,7 +58,7 @@ export default function CitizenImpact({ totalVotes }: Props) {
 
         {/* How it works */}
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[--text-muted] mb-3">How citizen engagement works</p>
+          <p className="text-2xs font-semibold uppercase tracking-wider text-[--text-muted] mb-3">How it works</p>
           <ol className="space-y-3">
             {STEPS.map((step, i) => {
               const Icon = step.icon
@@ -77,13 +80,6 @@ export default function CitizenImpact({ totalVotes }: Props) {
               )
             })}
           </ol>
-        </div>
-
-        {/* Real impact footnote */}
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5">
-          <p className="text-[11px] text-amber-800 leading-relaxed">
-            <span className="font-semibold">Research shows</span> that constituent contacts — especially calls — are among the most effective ways to influence a legislator's position on active bills.
-          </p>
         </div>
 
         {/* CTA — scrolls to the VotingPanel */}

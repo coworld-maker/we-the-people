@@ -50,7 +50,7 @@ export default function BallotIndexPage() {
                 <span className="min-w-0">
                   {name}
                   {tags.length > 0 && (
-                    <span className="block text-[10px] text-[--text-muted]">{tags.join(' · ')}</span>
+                    <span className="block text-2xs text-[--text-muted]">{tags.join(' · ')}</span>
                   )}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 shrink-0" aria-hidden="true" />

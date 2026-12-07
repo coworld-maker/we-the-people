@@ -83,14 +83,14 @@ export default function StateDistrictFinder({
             className="flex-1 text-xs text-blue-800 hover:underline">
             ✓ You're in <span className="font-bold">{stateCode} District {match.district}</span> — {match.fullName} →
           </Link>
-          <button onClick={reset} className="text-[10px] text-blue-600 hover:text-blue-800 flex items-center gap-0.5 shrink-0">
+          <button onClick={reset} className="text-2xs text-blue-600 hover:text-blue-800 flex items-center gap-0.5 shrink-0">
             <X className="w-3 h-3" /> Clear
           </button>
         </div>
       ) : otherState ? (
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-blue-800">That zip is in <span className="font-bold">{otherState}</span>, not {stateCode}.</p>
-          <Link href={`/states/${otherState}`} className="text-[11px] font-semibold text-blue-700 hover:underline flex items-center gap-0.5 shrink-0">
+          <Link href={`/states/${otherState}`} className="text-2xs font-semibold text-blue-700 hover:underline flex items-center gap-0.5 shrink-0">
             View {otherState} <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
@@ -115,7 +115,7 @@ export default function StateDistrictFinder({
               Find
             </button>
           </div>
-          {error && <p className="text-[10px] text-red-600 mt-1.5 font-medium">{error}</p>}
+          {error && <p className="text-2xs text-red-600 mt-1.5 font-medium">{error}</p>}
         </>
       )}
     </div>

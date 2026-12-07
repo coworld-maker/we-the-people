@@ -123,7 +123,7 @@ export default function GetStartedPage() {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[--text-muted]">Step {i + 1}</span>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-[--text-muted]">Step {i + 1}</span>
                   </div>
                   <h3 className="font-display text-base font-bold text-[--text] leading-snug mb-1">{step.title}</h3>
                   <p className="text-sm text-[--text-secondary] leading-relaxed">{step.body}</p>
@@ -291,7 +291,7 @@ export default function GetStartedPage() {
               <div className={`absolute -left-[25px] top-1 w-4 h-4 rounded-full border-2 border-white ${step.dot}`} />
               <div className={`rounded-xl border p-4 ${step.color}`}>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-70">Step {step.num}</span>
+                  <span className="text-2xs font-bold uppercase tracking-wider opacity-70">Step {step.num}</span>
                 </div>
                 <h3 className="font-display text-base font-bold leading-snug mb-1">{step.title}</h3>
                 <p className="text-sm leading-relaxed opacity-80">{step.body}</p>

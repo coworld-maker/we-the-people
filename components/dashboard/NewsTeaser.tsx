@@ -41,7 +41,7 @@ export default async function NewsTeaser() {
           <div key={a.url} className="px-6 py-3">
             <div className="flex items-center gap-2 mb-1">
               <span className={`w-1.5 h-1.5 rounded-full ${LEAN_DOT[a.lean] ?? 'bg-[--text-muted]'}`} />
-              <span className="text-[11px] font-medium text-[--text-muted]">{a.source}</span>
+              <span className="text-2xs font-medium text-[--text-muted]">{a.source}</span>
             </div>
             <a href={a.url} target="_blank" rel="noopener noreferrer"
               className="group text-sm font-medium text-[--text] leading-snug hover:text-[--accent] transition-colors flex items-start gap-1">
@@ -50,7 +50,7 @@ export default async function NewsTeaser() {
             </a>
             {a.bill && (
               <Link href={a.bill.href}
-                className="mt-1 inline-block text-[11px] font-semibold text-[--text-muted] hover:text-[--accent] transition-colors">
+                className="mt-1 inline-block text-2xs font-semibold text-[--text-muted] hover:text-[--accent] transition-colors">
                 {a.bill.code} →
               </Link>
             )}

@@ -38,7 +38,7 @@ const PARTY_NAME: Record<string, string> = { D: 'Democratic', R: 'Republican', I
 
 function FlipBadge({ party }: { party: string }) {
   return (
-    <span className="inline-flex items-center h-5 px-1.5 rounded border text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
+    <span className="inline-flex items-center h-5 px-1.5 rounded border text-2xs font-semibold uppercase tracking-wide whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">
       {PARTY_NAME[party] ?? party} gain
     </span>
   )
@@ -147,7 +147,7 @@ export default async function ElectionsPage() {
                         {abbrToName(race.state) ?? race.state}
                       </span>
                       {race.special && (
-                        <span className="badge border text-[10px] font-semibold bg-[--surface-secondary] text-[--text-secondary] border-[--border]">
+                        <span className="badge border text-2xs font-semibold bg-[--surface-secondary] text-[--text-secondary] border-[--border]">
                           Special election
                         </span>
                       )}
@@ -162,7 +162,7 @@ export default async function ElectionsPage() {
                     </p>
                     {ratings && (
                       <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] text-[--text-muted]">Final ratings:</span>
+                        <span className="text-2xs text-[--text-muted]">Final ratings:</span>
                         <ForecastRatings ratings={ratings} />
                       </div>
                     )}
@@ -211,22 +211,22 @@ export default async function ElectionsPage() {
                   {winner ? (
                     <p className="text-xs text-[--text-secondary] mt-0.5">
                       <span className="font-semibold text-[--text]">{winner.name}</span>{' '}
-                      <span className={`text-[10px] ${PARTY_CLS[winner.party] ?? ''}`}>({winner.party})</span>
+                      <span className={`text-2xs ${PARTY_CLS[winner.party] ?? ''}`}>({winner.party})</span>
                       {loser && (
                         <>
                           <span className="text-[--text-muted]"> won · defeated </span>
-                          {loser.name} <span className={`text-[10px] ${PARTY_CLS[loser.party] ?? ''}`}>({loser.party})</span>
+                          {loser.name} <span className={`text-2xs ${PARTY_CLS[loser.party] ?? ''}`}>({loser.party})</span>
                         </>
                       )}
                     </p>
                   ) : (
                     <p className="text-xs text-[--text-muted] mt-0.5">Result not yet entered.</p>
                   )}
-                  <p className="text-[10px] text-[--text-muted] mt-0.5">
+                  <p className="text-2xs text-[--text-muted] mt-0.5">
                     Outgoing: {race.incumbent} <span className={PARTY_CLS[race.party] ?? ''}>({race.party})</span>
                   </p>
                   <div className="mt-2 flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] text-[--text-muted]">Final ratings:</span>
+                    <span className="text-2xs text-[--text-muted]">Final ratings:</span>
                     <ForecastRatings ratings={race.ratings} />
                   </div>
                 </div>
@@ -261,12 +261,12 @@ export default async function ElectionsPage() {
                 ].map(s => (
                   <div key={s.label} className="bg-[--surface-secondary] rounded-lg p-3 text-center">
                     <p className={`font-display text-xl font-extrabold ${s.color}`}>{s.value}</p>
-                    <p className="text-[10px] text-[--text-muted] mt-0.5">{s.label}</p>
+                    <p className="text-2xs text-[--text-muted] mt-0.5">{s.label}</p>
                   </div>
                 ))}
               </div>
               {house.pending.length > 0 && (
-                <p className="text-[10px] text-[--text-muted] mb-4">
+                <p className="text-2xs text-[--text-muted] mb-4">
                   Still undecided: {house.pending.join('; ')}.
                 </p>
               )}

@@ -112,7 +112,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                   this money is tied to THIS bill. It is general campaign money for
                   a whole election cycle. */}
               <h3 className="font-display text-sm font-bold text-[--text]">Who funds the sponsors&apos; campaigns?</h3>
-              <p className="text-[11px] text-[--text-muted] mt-0.5">Individual contributions, grouped by employer · FEC</p>
+              <p className="text-2xs text-[--text-muted] mt-0.5">Individual contributions, grouped by employer · FEC</p>
             </div>
           </div>
 
@@ -122,19 +122,19 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
               return (
                 <div key={i} className="px-5 py-3.5">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0 ${entry.party === 'R' ? 'bg-red-500' : entry.party === 'D' ? 'bg-blue-500' : 'bg-gray-400'}`}>
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-2xs font-bold shrink-0 ${entry.party === 'R' ? 'bg-red-500' : entry.party === 'D' ? 'bg-blue-500' : 'bg-gray-400'}`}>
                       {(entry.party || '?')[0]}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-[--text] truncate">{entry.name}</p>
-                      <p className="text-[10px] text-[--text-muted]">
+                      <p className="text-2xs text-[--text-muted]">
                         {/* stored capitalized ("Senate"/"House") — lowercase compare rendered blank */}
                         {entry.chamber?.toLowerCase() === 'senate' ? 'Senator' : entry.chamber?.toLowerCase() === 'house' ? 'Rep.' : ''}
                         {entry.state ? ` · ${entry.state}` : ''}
                       </p>
                     </div>
                     <a href={entry.searchUrl} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-[10px] text-[--accent] hover:text-[--accent-hover] font-semibold shrink-0 transition-colors">
+                      className="flex items-center gap-1 text-2xs text-[--accent] hover:text-[--accent-hover] font-semibold shrink-0 transition-colors">
                       OpenSecrets <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
@@ -152,15 +152,15 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                           fine print. The per-row slot carries `count` instead: showing
                           that a total is made of many separate gifts is itself the
                           corrective, and the API already provided it. */}
-                      <p className="text-[10px] text-[--text-secondary] font-semibold uppercase tracking-wide">
+                      <p className="text-2xs text-[--text-secondary] font-semibold uppercase tracking-wide">
                         Where their individual donors work · {fec.cycle} cycle
                       </p>
-                      <p className="text-[10px] text-[--text-muted] leading-tight mb-1.5">
+                      <p className="text-2xs text-[--text-muted] leading-tight mb-1.5">
                         Money from people who work there, not from the company. Not tied to this bill.
                       </p>
                       {fec.donors.slice(0, 5).map((d, j) => (
                         <div key={j} className="flex items-baseline justify-between gap-2">
-                          <span className="text-[11px] text-[--text-secondary] truncate">{d.employer}</span>
+                          <span className="text-2xs text-[--text-secondary] truncate">{d.employer}</span>
                           {/* Count sits inline, immediately left of the money, so it
                               qualifies the figure at the same visual weight (a footer
                               cannot). Stacking it under the amount was tried and
@@ -168,16 +168,16 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                               "contributions" down the whole column, and floated each
                               caption toward the NEXT employer. */}
                           <span className="shrink-0 whitespace-nowrap">
-                            <span className="text-[9px] text-[--text-muted]">{d.count.toLocaleString()} donations</span>
-                            <span className="text-[11px] font-medium text-[--text-secondary] ml-1.5">{fmt(d.total)}</span>
+                            <span className="text-2xs text-[--text-muted]">{d.count.toLocaleString()} donations</span>
+                            <span className="text-2xs font-medium text-[--text-secondary] ml-1.5">{fmt(d.total)}</span>
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : hasFecKey && entry.fecIds.length > 0 ? (
-                    <p className="ml-10 text-[10px] text-[--text-muted]">No donor data found for current cycle</p>
+                    <p className="ml-10 text-2xs text-[--text-muted]">No donor data found for current cycle</p>
                   ) : !hasFecKey ? (
-                    <p className="ml-10 text-[10px] text-[--text-muted]">
+                    <p className="ml-10 text-2xs text-[--text-muted]">
                       Add <code className="bg-[--surface-secondary] px-1 rounded">OPEN_FEC_API_KEY</code> to enable donor data
                     </p>
                   ) : null}
@@ -187,7 +187,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
           </div>
 
           <div className="px-5 py-3 border-t border-[--border]">
-            <p className="text-[10px] text-[--text-muted]">
+            <p className="text-2xs text-[--text-muted]">
               Itemized individual contributions via FEC, grouped by the employer each contributor
               self-reported. Companies and unions cannot contribute to federal candidates from their
               treasuries, so these totals are money from people who work at an employer — never from
@@ -208,7 +208,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                 the list below IS, so it has to be read before the rows. Ten rows
                 under a "32 lobbying firms" badge with the gap explained only in
                 fine print reads as one of the two numbers being wrong. */}
-            <p className="text-[11px] text-[--text-muted] mt-0.5">
+            <p className="text-2xs text-[--text-muted] mt-0.5">
               Lobbying Disclosure Act filings
               {truncated && ` · showing ${filings.length} of ${totalLabel}`}
             </p>
@@ -223,9 +223,9 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-[--text] truncate">{filing.client}</p>
-                      <p className="text-[11px] text-[--text-muted] truncate">via {filing.registrant}</p>
+                      <p className="text-2xs text-[--text-muted] truncate">via {filing.registrant}</p>
                       {filing.description && (
-                        <p className="text-[10px] text-[--text-secondary] mt-1 line-clamp-2">{filing.description}</p>
+                        <p className="text-2xs text-[--text-secondary] mt-1 line-clamp-2">{filing.description}</p>
                       )}
                     </div>
                     {/* This figure is the filer's TOTAL reported lobbying money for
@@ -235,12 +235,12 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
                         which is false. Keep it de-emphasized and always captioned. */}
                     {(filing.income || filing.expenses) && (
                       <div className="shrink-0 text-right max-w-[88px]">
-                        <span className="text-[11px] font-medium text-[--text-secondary] whitespace-nowrap">
+                        <span className="text-2xs font-medium text-[--text-secondary] whitespace-nowrap">
                           {fmt(filing.income || filing.expenses || 0)}
                         </span>
                         {/* Break is explicit: left to wrap, "all issues" orphans its
                             last word and the caption stops reading as one phrase. */}
-                        <p className="text-[9px] text-[--text-muted] leading-tight mt-0.5">
+                        <p className="text-2xs text-[--text-muted] leading-tight mt-0.5">
                           {filing.period ? `${filing.period} total` : 'Period total'}
                           <br />all issues
                         </p>
@@ -251,13 +251,13 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
               ))}
             </div>
             <div className="px-5 py-3 border-t border-[--border] space-y-1.5">
-              <p className="text-[10px] text-[--text-muted]">
+              <p className="text-2xs text-[--text-muted]">
                 Each row is one lobbying registration: the client, and the firm that filed for it (or the client itself, when it lobbies in-house), from LDA filings that mention this bill. One filing covers many bills — read as disclosed interest, not confirmed lobbying on this bill alone.
                 Dollar amounts are each filer&apos;s total reported lobbying money for that reporting period across every issue in the filing. No public data breaks lobbying spending out by bill, so none of these figures is the amount spent on this bill.
               </p>
               <a href={ldaVerifyUrl(billType, billNumber, congress)}
                 target="_blank" rel="noopener noreferrer"
-                className="text-[10px] text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1">
+                className="text-2xs text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1">
                 {truncated
                   ? `See all ${totalLabel} filings on the LDA database`
                   : 'Verify these filings on the LDA database'} <ExternalLink className="w-3 h-3" />
@@ -276,7 +276,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
             </div>
             <a href={ldaVerifyUrl(billType, billNumber, congress)}
               target="_blank" rel="noopener noreferrer"
-              className="text-[10px] text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1 ml-6">
+              className="text-2xs text-[--accent] hover:text-[--accent-hover] transition-colors flex items-center gap-1 ml-6">
               Search the LDA database yourself <ExternalLink className="w-3 h-3" />
             </a>
           </div>

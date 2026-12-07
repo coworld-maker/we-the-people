@@ -387,7 +387,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   {result!.senatorsByState.map(group => (
                     <div key={group.state} className="rounded-lg border border-white/20 px-3 py-2.5 text-sm">
-                      <p className="font-mono text-[11px] tracking-wider text-[#B7C1D8] mb-1">IF {group.state}</p>
+                      <p className="font-mono text-2xs tracking-wider text-[#B7C1D8] mb-1">IF {group.state}</p>
                       {group.senators.map(s => <p key={s.bioguideId}>{s.fullName}</p>)}
                     </div>
                   ))}
@@ -417,7 +417,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                   </button>
                 )}
               </p>
-              <p className="text-[11px] text-[#B7C1D8]">
+              <p className="text-2xs text-[#B7C1D8]">
                 Latest votes on bills · House Clerk / senate.gov
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">

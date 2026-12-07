@@ -145,7 +145,7 @@ export default function AISummary({ billId, aiSummary, officialSummary: official
             </div>
             {officialSummary && (
               <div className="mt-4 p-4 bg-[--surface-secondary] rounded-lg border border-[--border]">
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Official summary (Congressional Research Service)</p>
+                <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Official summary (Congressional Research Service)</p>
                 <p className="text-sm text-[--text-secondary] leading-relaxed whitespace-pre-line">{officialSummary}</p>
               </div>
             )}
@@ -173,7 +173,7 @@ export default function AISummary({ billId, aiSummary, officialSummary: official
             </button>
             {officialSummary && (
               <div className="mt-6 p-4 bg-[--surface-secondary] rounded-lg border border-[--border] text-left">
-                <p className="text-[10px] font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Official summary (fallback)</p>
+                <p className="text-2xs font-semibold text-[--text-muted] uppercase tracking-wider mb-2">Official summary (fallback)</p>
                 <p className="text-sm text-[--text-secondary] leading-relaxed whitespace-pre-line">{officialSummary}</p>
               </div>
             )}
@@ -234,7 +234,7 @@ function StructuredSummary({ text }: { text: string }) {
       </p>
       {parsed.sections.map(s => (
         <div key={s.heading}>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[--text-muted] mb-1">{s.heading}</p>
+          <p className="text-2xs font-bold uppercase tracking-wider text-[--text-muted] mb-1">{s.heading}</p>
           <p className="text-base text-[--text-secondary] leading-relaxed">{s.body}</p>
         </div>
       ))}

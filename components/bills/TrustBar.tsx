@@ -10,7 +10,7 @@ interface Props {
 
 export default function TrustBar({ lastActionDate, lobbyingFirmCount, lobbyingCountPartial }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 rounded-xl bg-[--surface] border border-[--border] text-[11px] text-[--text-muted] mb-4">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 rounded-xl bg-[--surface] border border-[--border] text-2xs text-[--text-muted] mb-4">
       {/* Source */}
       <span className="flex items-center gap-1.5">
         <Database className="w-3 h-3 shrink-0 text-[--accent]" />

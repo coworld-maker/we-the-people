@@ -8,6 +8,7 @@ describe('isCeremonial', () => {
     ['SRES', 'A resolution recognizing the 60th anniversary of the University of Missouri Research Reactor.'],
     ['HRES', 'Supporting the designation of September 19, 2026, as "National Stillbirth Prevention and Awareness Day".'],
     ['SRES', 'A resolution designating July 2025 as "American Grown Flower and Foliage Month".'],
+    ['HRES', 'Expressing support for the observance of December 4th as "Senior Scam Prevention Day".'],
   ])('%s %s', (type, title) => expect(isCeremonial(type, title)).toBe(true))
 
   it.each([

@@ -5,6 +5,15 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // Type floor (Dec 2026): nothing on the site renders below 12px. The
+      // old one-off text-[8px]…text-[11px] sizes became `text-2xs` (12px), and
+      // xs/sm moved up one step (12→13px, 14→15px). Over a third of the text on
+      // bill pages measured under 12px, against about 2% on ProPublica.
+      fontSize: {
+        '2xs': ['0.75rem', { lineHeight: '1rem' }],
+        xs: ['0.8125rem', { lineHeight: '1.25rem' }],
+        sm: ['0.9375rem', { lineHeight: '1.4rem' }],
+      },
       // Map the locked design tokens to real Tailwind utilities so components
       // stop reaching for raw palette values (the drift source). CSS variables
       // remain the source of truth in app/globals.css.

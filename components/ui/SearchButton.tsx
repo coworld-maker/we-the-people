@@ -29,7 +29,7 @@ export default function SearchButton() {
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
         <span className="flex-1 text-left">Search…</span>
-        <kbd className="text-[10px] font-semibold border border-[--border] rounded px-1 py-px bg-[--surface]">
+        <kbd className="text-2xs font-semibold border border-[--border] rounded px-1 py-px bg-[--surface]">
           {isMac ? '⌘' : 'Ctrl+'}K
         </kbd>
       </button>

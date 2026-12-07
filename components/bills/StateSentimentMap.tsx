@@ -179,18 +179,18 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
             <span className="mx-1.5 text-[--text-muted]">/</span>
             <span className="text-red-600 font-semibold">{activeNoPct}% no</span>
             {active.total < 5 && (
-              <span className="ml-2 text-[10px] text-[--text-muted] italic">low sample</span>
+              <span className="ml-2 text-2xs text-[--text-muted] italic">low sample</span>
             )}
           </p>
         ) : (
-          <p className="text-[11px] text-[--text-muted] flex items-center justify-center gap-1">
+          <p className="text-2xs text-[--text-muted] flex items-center justify-center gap-1">
             <Info className="w-3 h-3" /> Hover a state to see its breakdown
           </p>
         )}
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-1 mt-2 text-[10px] text-[--text-muted]">
+      <div className="flex items-center justify-center gap-1 mt-2 text-2xs text-[--text-muted]">
         <span>Strong oppose</span>
         <div className="flex h-2">
           <span style={{ background: '#dc2626' }} className="w-5 h-2" />

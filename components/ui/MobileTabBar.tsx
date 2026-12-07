@@ -61,7 +61,7 @@ export default function MobileTabBar() {
                 <span className="absolute top-0 inset-x-6 h-[3px] rounded-b bg-[--accent]" aria-hidden="true" />
               )}
               <tab.icon className="w-5 h-5" strokeWidth={active ? 2.5 : 2} />
-              <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>{tab.label}</span>
+              <span className={`text-2xs ${active ? 'font-bold' : 'font-medium'}`}>{tab.label}</span>
             </Link>
           )
         })}

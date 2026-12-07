@@ -17,7 +17,7 @@ import { useState } from 'react'
  */
 
 const SIZES = {
-  sm: { box: 'w-7 h-7', text: 'text-[10px]', px: 28 },
+  sm: { box: 'w-7 h-7', text: 'text-2xs', px: 28 },
   md: { box: 'w-10 h-10', text: 'text-xs', px: 40 },
   lg: { box: 'w-14 h-14', text: 'text-base', px: 56 },
   xl: { box: 'w-20 h-20', text: 'text-xl', px: 80 },

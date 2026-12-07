@@ -73,7 +73,7 @@ export default function FollowButton({ billId, className }: Props) {
       </button>
 
       {flash && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shadow-md z-10 pointer-events-none
+        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-3 py-1.5 rounded-lg text-2xs font-semibold whitespace-nowrap shadow-md z-10 pointer-events-none
           bg-[--surface] border border-[--border] text-[--text]">
           {flash === 'followed' ? '🔔 You\'ll be notified of updates'
             : flash === 'unfollowed' ? '🔕 Unfollowed'

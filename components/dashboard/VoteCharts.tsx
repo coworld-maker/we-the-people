@@ -35,7 +35,7 @@ function DonutChart({ yes, no, abstain, total }: { yes: number; no: number; abst
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="font-display text-2xl font-extrabold text-[--text]">{total}</span>
-          <span className="text-[10px] text-[--text-muted]">votes</span>
+          <span className="text-2xs text-[--text-muted]">votes</span>
         </div>
       </div>
       <div className="space-y-3">

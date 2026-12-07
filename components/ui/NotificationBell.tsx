@@ -74,7 +74,7 @@ export default function NotificationBell() {
       >
         <Bell className="w-5 h-5" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
+          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-2xs font-bold flex items-center justify-center leading-none">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -110,13 +110,13 @@ export default function NotificationBell() {
                       >
                         <p className="text-xs font-semibold text-[--text] leading-snug">{n.title}</p>
                         <p className="text-xs text-[--text-muted] mt-0.5 leading-snug">{n.message}</p>
-                        <p className="text-[10px] text-[--text-muted] mt-1">{timeAgo(n.createdAt)}</p>
+                        <p className="text-2xs text-[--text-muted] mt-1">{timeAgo(n.createdAt)}</p>
                       </Link>
                     ) : (
                       <>
                         <p className="text-xs font-semibold text-[--text] leading-snug">{n.title}</p>
                         <p className="text-xs text-[--text-muted] mt-0.5 leading-snug">{n.message}</p>
-                        <p className="text-[10px] text-[--text-muted] mt-1">{timeAgo(n.createdAt)}</p>
+                        <p className="text-2xs text-[--text-muted] mt-1">{timeAgo(n.createdAt)}</p>
                       </>
                     )}
                   </div>
@@ -128,11 +128,11 @@ export default function NotificationBell() {
           {/* Footer */}
           {notifications.length > 0 && (
             <div className="px-4 py-2.5 border-t border-[--border] flex items-center justify-between">
-              <p className="text-[10px] text-[--text-muted]">Follow bills to get status updates</p>
+              <p className="text-2xs text-[--text-muted]">Follow bills to get status updates</p>
               <Link
                 href="/bills"
                 onClick={() => setOpen(false)}
-                className="text-[10px] font-semibold text-[--accent] hover:underline"
+                className="text-2xs font-semibold text-[--accent] hover:underline"
               >
                 Browse bills →
               </Link>

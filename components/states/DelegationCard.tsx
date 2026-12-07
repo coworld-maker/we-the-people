@@ -74,21 +74,21 @@ export default function DelegationCard({ rep }: Props) {
             <p className="text-sm font-bold text-[--text] truncate group-hover:text-[--accent] transition-colors">
               {rep.fullName}
             </p>
-            <p className="text-[11px] text-[--text-muted] flex items-center gap-1.5 mt-0.5 truncate">
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${partyText(rep.party)}`}>
+            <p className="text-2xs text-[--text-muted] flex items-center gap-1.5 mt-0.5 truncate">
+              <span className={`text-2xs font-bold uppercase tracking-wider ${partyText(rep.party)}`}>
                 {partyLabel(rep.party)}
               </span>
               <span>·</span>
               <span className="truncate">{role}</span>
             </p>
             {rep.committees && rep.committees.length > 0 ? (
-              <p className="text-[10px] text-[--text-muted] mt-1 truncate">
+              <p className="text-2xs text-[--text-muted] mt-1 truncate">
                 <span className="font-semibold text-[--text-secondary]">Committees:</span>{' '}
                 {rep.committees.slice(0, 2).join(', ')}
                 {rep.committees.length > 2 && ` +${rep.committees.length - 2}`}
               </p>
             ) : rep.votesTracked && rep.votesTracked > 0 ? (
-              <p className="text-[10px] text-[--accent] mt-1 font-medium">
+              <p className="text-2xs text-[--accent] mt-1 font-medium">
                 {rep.votesTracked} votes tracked · see scorecard →
               </p>
             ) : null}

@@ -45,7 +45,7 @@ function ReportControl({ discussionId }: { discussionId: string }) {
 
   if (done) {
     return (
-      <span className="ml-auto flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+      <span className="ml-auto flex items-center gap-1 text-2xs text-emerald-600 font-medium">
         <Check className="w-3 h-3" /> Reported
       </span>
     )
@@ -61,7 +61,7 @@ function ReportControl({ discussionId }: { discussionId: string }) {
       </button>
       {open && (
         <div className="absolute right-0 top-6 z-20 w-44 bg-[--surface] border border-[--border] rounded-lg shadow-lg py-1">
-          <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[--text-muted]">Report for</p>
+          <p className="px-3 py-1 text-2xs font-bold uppercase tracking-wider text-[--text-muted]">Report for</p>
           {REPORT_REASONS.map(r => (
             <button key={r.value} disabled={busy} onClick={() => report(r.value)}
               className="w-full text-left px-3 py-1.5 text-xs text-[--text-secondary] hover:bg-[--surface-secondary] hover:text-[--text] disabled:opacity-50"
@@ -254,7 +254,7 @@ export default function DiscussionBoard({ billId }: { billId: string }) {
           <MessageSquare className="w-4 h-4 text-[--text-muted]" />
           <h2 className="font-display text-sm font-bold text-[--text]">Discussion</h2>
           {isAdmin && (
-            <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">
+            <span className="badge bg-amber-50 text-amber-700 border border-amber-200 text-2xs">
               <ShieldAlert className="w-3 h-3" /> Admin
             </span>
           )}

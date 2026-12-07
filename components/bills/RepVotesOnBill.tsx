@@ -52,7 +52,7 @@ export default async function RepVotesOnBill({
         <h3 className="font-display text-sm font-bold text-[--text]">
           How your representatives voted
         </h3>
-        <p className="text-[11px] text-[--text-muted] mt-0.5">{userState} delegation</p>
+        <p className="text-2xs text-[--text-muted] mt-0.5">{userState} delegation</p>
       </div>
 
       <div className="divide-y divide-[--border]">
@@ -70,7 +70,7 @@ export default async function RepVotesOnBill({
               <RepAvatar bioguideId={rep.bioguideId} fullName={rep.fullName} party={rep.party} size="md" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-[--text] leading-tight truncate">{rep.fullName}</p>
-                <p className="text-[10px] text-[--text-muted]">
+                <p className="text-2xs text-[--text-muted]">
                   {/* Representative.chamber is stored capitalized ("Senate"); compare
                       case-insensitively or every senator is mislabeled "Rep." */}
                   {rep.chamber?.toLowerCase() === 'senate' ? 'Senator' : 'Rep.'} ({rep.party})
@@ -79,20 +79,20 @@ export default async function RepVotesOnBill({
               <div className="text-right shrink-0">
                 <p className={`text-xs font-bold ${posInfo.cls}`}>{posInfo.label}</p>
                 {cv!.question && (
-                  <p className="text-[10px] text-[--text-muted]">{cv!.question}</p>
+                  <p className="text-2xs text-[--text-muted]">{cv!.question}</p>
                 )}
                 {isMatch && (
-                  <p className="text-[10px] font-medium text-emerald-600 flex items-center justify-end gap-0.5 mt-0.5">
+                  <p className="text-2xs font-medium text-emerald-600 flex items-center justify-end gap-0.5 mt-0.5">
                     <CheckCircle2 className="w-3 h-3" /> Agrees with you
                   </p>
                 )}
                 {isMismatch && (
-                  <p className="text-[10px] font-medium text-red-500 flex items-center justify-end gap-0.5 mt-0.5">
+                  <p className="text-2xs font-medium text-red-500 flex items-center justify-end gap-0.5 mt-0.5">
                     <XCircle className="w-3 h-3" /> Disagrees
                   </p>
                 )}
                 {hasVote && !isMatch && !isMismatch && pos === 'not_voting' && (
-                  <p className="text-[10px] text-[--text-muted] flex items-center justify-end gap-0.5 mt-0.5">
+                  <p className="text-2xs text-[--text-muted] flex items-center justify-end gap-0.5 mt-0.5">
                     <MinusCircle className="w-3 h-3" /> Didn't vote
                   </p>
                 )}

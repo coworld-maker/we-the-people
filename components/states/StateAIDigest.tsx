@@ -41,7 +41,7 @@ export default function StateAIDigest({ stateCode, stateName }: Props) {
           What's happening in {stateName}
         </h2>
         {generatedAt && (
-          <span className="text-[10px] text-[--text-muted]">
+          <span className="text-2xs text-[--text-muted]">
             Updated {new Date(generatedAt).toLocaleDateString()}
           </span>
         )}

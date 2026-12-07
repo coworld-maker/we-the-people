@@ -25,7 +25,7 @@ const RATING_CLS: Record<Rating, string> = {
 // where its grey background and text override these colour classes.
 export function RatingBadge({ rating }: { rating: Rating }) {
   return (
-    <span className={`inline-flex items-center h-5 px-1.5 rounded border text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ${RATING_CLS[rating]}`}>
+    <span className={`inline-flex items-center h-5 px-1.5 rounded border text-2xs font-semibold uppercase tracking-wide whitespace-nowrap ${RATING_CLS[rating]}`}>
       {rating}
     </span>
   )
@@ -37,7 +37,7 @@ export default function ForecastRatings({ ratings }: { ratings: RaceRatings }) {
     <dl className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {FORECASTERS.map(f => (
         <div key={f.key} className="flex items-center gap-1">
-          <dt className="text-[10px] text-[--text-muted]">{f.short}</dt>
+          <dt className="text-2xs text-[--text-muted]">{f.short}</dt>
           <dd><RatingBadge rating={ratings[f.key]} /></dd>
         </div>
       ))}
@@ -48,7 +48,7 @@ export default function ForecastRatings({ ratings }: { ratings: RaceRatings }) {
 /** One line naming each outlet and its own last update, for under a ratings list. */
 export function ForecastSources({ office }: { office: 'governor' | 'senate' }) {
   return (
-    <p className="text-[10px] text-[--text-muted]">
+    <p className="text-2xs text-[--text-muted]">
       Ratings:{' '}
       {FORECASTERS.map((f, i) => (
         <span key={f.key}>

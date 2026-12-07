@@ -229,7 +229,7 @@ export default function CommandPalette() {
             onKeyDown={onInputKeyDown}
             className="flex-1 py-3.5 text-sm bg-transparent text-[--text] placeholder-[--text-muted] focus:outline-none"
           />
-          <kbd className="hidden sm:block text-[10px] font-semibold text-[--text-muted] border border-[--border] rounded px-1.5 py-0.5">esc</kbd>
+          <kbd className="hidden sm:block text-2xs font-semibold text-[--text-muted] border border-[--border] rounded px-1.5 py-0.5">esc</kbd>
         </div>
 
         {/* Results */}
@@ -265,7 +265,7 @@ export default function CommandPalette() {
             return (
               <div key={`${item.href}-${i}`}>
                 {showHeader && (
-                  <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[--text-muted]">
+                  <p className="px-4 pt-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[--text-muted]">
                     {item.group}
                   </p>
                 )}
@@ -297,7 +297,7 @@ export default function CommandPalette() {
           })}
         </div>
 
-        <div className="px-4 py-2 border-t border-[--border] bg-[--surface-secondary]/50 flex items-center gap-4 text-[10px] text-[--text-muted]">
+        <div className="px-4 py-2 border-t border-[--border] bg-[--surface-secondary]/50 flex items-center gap-4 text-2xs text-[--text-muted]">
           <span><kbd className="font-semibold">↑↓</kbd> navigate</span>
           <span><kbd className="font-semibold">↵</kbd> open</span>
           <span><kbd className="font-semibold">esc</kbd> close</span>

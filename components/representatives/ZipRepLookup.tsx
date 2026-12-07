@@ -205,7 +205,7 @@ export default function ZipRepLookup() {
               <RepCard rep={house} votes={votes} role={`U.S. Rep${display?.district && display.district !== '0' ? ` · District ${display.district}` : ''}`} />
             )}
           </div>
-          <p className="text-[11px] text-[--text-muted]">Latest votes on bills · House Clerk / senate.gov</p>
+          <p className="text-2xs text-[--text-muted]">Latest votes on bills · House Clerk / senate.gov</p>
           {voteBillHref && (
             <Link href={voteBillHref} className="inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-[--accent] hover:underline">
               Vote on these bills yourself <ArrowRight className="w-4 h-4" />

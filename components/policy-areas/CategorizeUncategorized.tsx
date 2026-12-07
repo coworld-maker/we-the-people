@@ -210,7 +210,7 @@ export default function CategorizeUncategorized() {
           {/* Mode switcher — visible after refresh has run out of fresh data, OR via advanced toggle */}
           {!allDone && !running && (refreshFinishedFruitless || showAdvanced) && (
             <div className="mt-3 p-3 bg-[--surface-secondary] rounded-lg">
-              <p className="text-[11px] text-[--text-muted] mb-2">
+              <p className="text-2xs text-[--text-muted] mb-2">
                 {refreshFinishedFruitless
                   ? `Congress.gov refreshed ${refreshStats.refreshed} bills. ${remaining} still have no CRS policy area — fall back to AI?`
                   : 'Choose method:'}
@@ -246,7 +246,7 @@ export default function CategorizeUncategorized() {
           {!allDone && !running && !refreshFinishedFruitless && !showAdvanced && (
             <button
               onClick={() => setShowAdvanced(true)}
-              className="text-[11px] text-[--text-muted] hover:text-[--accent] transition-colors flex items-center gap-0.5 mt-1"
+              className="text-2xs text-[--text-muted] hover:text-[--accent] transition-colors flex items-center gap-0.5 mt-1"
             >
               <ChevronDown className="w-3 h-3" /> Show methods
             </button>

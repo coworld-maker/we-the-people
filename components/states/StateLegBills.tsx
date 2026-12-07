@@ -69,7 +69,7 @@ export default function StateLegBills({ stateCode, stateName }: { stateCode: str
       <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
         <Landmark className="w-4 h-4 text-[--accent]" />
         <h2 className="font-display text-sm font-bold text-[--text] flex-1">{stateName} legislature</h2>
-        <span className="text-[10px] text-[--text-muted]">Recent state bills</span>
+        <span className="text-2xs text-[--text-muted]">Recent state bills</span>
       </div>
       <div className="divide-y divide-[--border]">
         {bills.map(bill => (
@@ -82,22 +82,22 @@ export default function StateLegBills({ stateCode, stateName }: { stateCode: str
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                <span className="badge bg-[--dark] text-white text-[10px]">{bill.identifier}</span>
-                <span className="text-[10px] text-[--text-muted]">{bill.session}</span>
+                <span className="badge bg-[--dark] text-white text-2xs">{bill.identifier}</span>
+                <span className="text-2xs text-[--text-muted]">{bill.session}</span>
                 {bill.subject.slice(0, 2).map(s => (
-                  <span key={s} className="text-[10px] text-[--text-muted]">· {s}</span>
+                  <span key={s} className="text-2xs text-[--text-muted]">· {s}</span>
                 ))}
               </div>
               <p className="text-sm font-medium text-[--text] group-hover:text-[--accent] transition-colors leading-snug line-clamp-2">
                 {bill.title}
               </p>
               {bill.latestActionDescription && (
-                <p className="text-[11px] text-[--text-muted] line-clamp-1 mt-0.5">
+                <p className="text-2xs text-[--text-muted] line-clamp-1 mt-0.5">
                   {bill.latestActionDescription}
                 </p>
               )}
               {bill.latestActionDate && (
-                <p className="text-[10px] text-[--text-muted] mt-1 flex items-center gap-1">
+                <p className="text-2xs text-[--text-muted] mt-1 flex items-center gap-1">
                   <Clock className="w-2.5 h-2.5" /> {timeAgo(bill.latestActionDate)}
                 </p>
               )}
