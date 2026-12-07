@@ -1,33 +1,25 @@
 /**
- * Public author shape for discussion comments. Discussions are readable by
- * anyone, and usernames exist so people can post political opinions without
- * exposing who they are — so real names never leave the server. Without a
- * username, the fallback is "First L." (never the full last name), then
- * "Citizen".
+ * Public author shape for discussion comments. Comments are anonymous to
+ * everyone, signed in or not: the only thing that leaves the server is the
+ * username the author chose. No real name (not even an initial) and no account
+ * id, which would let comments be tied to a person or linked across the site.
+ * Posting requires a username; an old comment without one shows "Citizen".
  */
 
 export interface RawAuthor {
-  id: string
-  firstName: string | null
-  lastName: string | null
   username: string | null
 }
 
 export interface PublicAuthor {
-  id: string
   username: string | null
   displayName: string
 }
 
 export function toPublicAuthor(u: RawAuthor): PublicAuthor {
-  const first = u.firstName?.trim()
-  const lastInitial = u.lastName?.trim().charAt(0).toUpperCase()
-  const displayName = u.username
-    ? `@${u.username}`
-    : first
-      ? (lastInitial ? `${first} ${lastInitial}.` : first)
-      : 'Citizen'
-  return { id: u.id, username: u.username ?? null, displayName }
+  return {
+    username: u.username ?? null,
+    displayName: u.username ? `@${u.username}` : 'Citizen',
+  }
 }
 
 type Thread = { user: RawAuthor; replies?: Thread[] }

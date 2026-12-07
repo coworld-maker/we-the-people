@@ -48,13 +48,13 @@ export async function GET(
   const discussions = await prisma.discussion.findMany({
     where: { billId, parentId: null },
     include: {
-      user: { select: { id: true, firstName: true, lastName: true, username: true } },
+      user: { select: { username: true } },
       replies: {
         include: {
-          user: { select: { id: true, firstName: true, lastName: true, username: true } },
+          user: { select: { username: true } },
           replies: {
             include: {
-              user: { select: { id: true, firstName: true, lastName: true, username: true } },
+              user: { select: { username: true } },
             },
             orderBy: { createdAt: 'asc' },
           },
@@ -83,6 +83,11 @@ export async function POST(
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
   if ((user as any).isBanned) {
     return NextResponse.json({ error: 'Your account is suspended from posting.' }, { status: 403 })
+  }
+  // Comments are anonymous: the author is shown only by the username they
+  // chose. The page asks for one first; this enforces it for direct calls.
+  if (!user.username) {
+    return NextResponse.json({ error: 'Choose a username before posting.' }, { status: 403 })
   }
 
   const { id: billId } = await params
@@ -128,7 +133,7 @@ export async function POST(
       parentId: parentId || null,
     },
     include: {
-      user: { select: { id: true, firstName: true, lastName: true, username: true } },
+      user: { select: { username: true } },
     },
   })
 

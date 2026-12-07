@@ -100,7 +100,7 @@ export async function GET(
       id: true,
       content: true,
       createdAt: true,
-      user: { select: { id: true, firstName: true, lastName: true, username: true } },
+      user: { select: { username: true } },
       bill: { select: { id: true, billType: true, billNumber: true, shortTitle: true, title: true } },
       _count: { select: { replies: true } },
     },

@@ -69,7 +69,7 @@ export default async function NewsPage() {
       include: {
         // This page is public: render authors via toPublicAuthor so a real
         // name never reaches the HTML (see lib/data/discussionAuthor.ts).
-        user: { select: { id: true, firstName: true, lastName: true, username: true } },
+        user: { select: { username: true } },
         bill: { select: { id: true, congress: true, billType: true, billNumber: true, shortTitle: true } },
         _count: { select: { replies: true } },
       },

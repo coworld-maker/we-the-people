@@ -15,7 +15,7 @@ interface Report {
   reason: string
   detail: string | null
   createdAt: string
-  comment: { id: string; content: string; billId: string; user: { username: string | null; firstName: string | null } } | null
+  comment: { id: string; content: string; billId: string; user: { username: string | null } } | null
 }
 
 export default function ModerationPage() {
@@ -87,7 +87,7 @@ export default function ModerationPage() {
             <div className="flex items-center gap-2 mb-2">
               <span className="badge bg-red-50 text-red-700 border border-red-200 text-2xs capitalize">{r.reason}</span>
               <span className="text-xs text-[--text-muted]">
-                by @{r.comment?.user.username || r.comment?.user.firstName || 'unknown'} · {new Date(r.createdAt).toLocaleDateString()}
+                by {r.comment?.user.username ? `@${r.comment.user.username}` : 'Citizen'} · {new Date(r.createdAt).toLocaleDateString()}
               </span>
             </div>
             <p className="text-sm text-[--text-secondary] bg-[--surface-secondary] rounded-lg p-3 mb-3 whitespace-pre-wrap">

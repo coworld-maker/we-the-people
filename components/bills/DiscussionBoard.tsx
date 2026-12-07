@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useAuth } from '@clerk/nextjs'
 
 // Built server-side (lib/data/discussionAuthor.ts); real names never reach the browser.
-interface User { id: string; username: string | null; displayName: string }
+interface User { username: string | null; displayName: string }
 interface Item { id: string; content: string; createdAt: string; user: User; replies?: Item[] }
 
 function name(u: User) {
@@ -115,7 +115,7 @@ function Comment({ c, billId, onRefresh, depth=0, isAdmin, signedOut=false }: { 
     <div className={depth > 0 ? 'ml-8 pl-4 border-l-2 border-[--surface-tertiary]' : ''}>
       <div className="py-4 group/comment">
         <div className="flex items-center gap-2.5 mb-2">
-          <div className={`w-7 h-7 rounded-full ${avatarBg(c.user.id)} flex items-center justify-center text-white text-xs font-semibold`}>
+          <div className={`w-7 h-7 rounded-full ${avatarBg(c.user.username ?? c.id)} flex items-center justify-center text-white text-xs font-semibold`}>
             {initial(c.user)}
           </div>
           <span className="text-sm font-semibold text-[--text]">{name(c.user)}</span>

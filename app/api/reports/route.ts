@@ -85,7 +85,8 @@ export async function GET() {
     where: { id: { in: ids } },
     select: {
       id: true, content: true, billId: true,
-      user: { select: { username: true, firstName: true } },
+      // Moderators see the author's username only, like everyone else.
+      user: { select: { username: true } },
     },
   })
   const byId = new Map(comments.map(c => [c.id, c]))
