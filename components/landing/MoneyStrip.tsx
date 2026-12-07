@@ -36,7 +36,7 @@ export default function MoneyStrip({ data }: { data: MoneyStripData | null }) {
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
           <div className="min-w-0">
             <h2 className="font-serif text-2xl sm:text-3xl leading-snug text-[--accent] mb-2">
-              <span className="font-display text-base font-bold align-middle mr-2 px-2 py-0.5 rounded bg-[--accent]/10">
+              <span className="font-display text-base font-bold align-middle mr-2 px-2 py-0.5 rounded bg-accent/10">
                 {data.code}
               </span>
               {data.title}

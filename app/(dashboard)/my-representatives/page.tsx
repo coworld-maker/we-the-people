@@ -23,7 +23,7 @@ export default async function MyRepresentativesPage() {
     return (
       <div className="max-w-2xl mx-auto">
         <div className="mb-6">
-          <div className="badge bg-[--accent-light] text-[--accent] border border-[--accent]/20 mb-3">
+          <div className="badge bg-[--accent-light] text-[--accent] border border-accent/20 mb-3">
             Your Congress
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text] mb-2">
@@ -43,7 +43,7 @@ export default async function MyRepresentativesPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8">
-        <div className="badge bg-[--accent-light] text-[--accent] border border-[--accent]/20 mb-3">
+        <div className="badge bg-[--accent-light] text-[--accent] border border-accent/20 mb-3">
           Your votes vs. their votes
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text] mb-2">

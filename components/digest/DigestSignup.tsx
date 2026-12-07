@@ -18,7 +18,7 @@ const TONES = {
   light: {
     box: 'card p-5',
     title: 'text-[--text]', muted: 'text-[--text-muted]',
-    input: 'bg-[--surface-secondary] border-[--border] text-[--text] placeholder:text-[--text-muted] focus:ring-[--accent]/40',
+    input: 'bg-[--surface-secondary] border-[--border] text-[--text] placeholder:text-[--text-muted] focus:ring-accent/40',
     button: 'bg-[--accent] text-white hover:bg-[--accent-hover]',
     error: 'text-red-600', ok: 'text-[--text]',
   },

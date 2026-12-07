@@ -19,7 +19,7 @@ export default function BadgeGrid({ badges }: { badges: Badge[] }) {
             <div key={badge.id}
               className={`group relative flex flex-col items-center p-3 rounded-lg text-center transition-all ${
                 badge.earned
-                  ? 'bg-[--accent-light] border border-[--accent]/20'
+                  ? 'bg-[--accent-light] border border-accent/20'
                   : 'bg-[--surface-secondary] border border-[--border] opacity-50'
               }`}
               title={badge.desc}

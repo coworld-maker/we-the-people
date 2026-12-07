@@ -103,7 +103,7 @@ export default function USStateMap({ selected, onSelect }: Props) {
     return (
       <div className="w-full" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}`, maxHeight: 480 }}>
         <div className="w-full h-full flex items-center justify-center">
-          <span className="w-6 h-6 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin" />
+          <span className="w-6 h-6 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin" />
         </div>
       </div>
     )

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { TrendingUp, ArrowRight, Zap } from 'lucide-react'
 import { billHref } from '@/lib/data/billSlug'
+import { plainAction } from '@/lib/utils/latestAction'
 
 interface ActiveBill {
   id: string
@@ -48,7 +49,7 @@ export default function MovingThisWeek({ bills }: Props) {
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[--accent]" />
           <h2 className="font-display text-sm font-bold text-[--text]">Moving this week</h2>
-          <span className="ml-1 px-2 py-0.5 rounded-full bg-[--accent]/10 text-[--accent] text-2xs font-bold">
+          <span className="ml-1 px-2 py-0.5 rounded-full bg-accent/10 text-[--accent] text-2xs font-bold">
             {bills.length}
           </span>
         </div>
@@ -73,7 +74,9 @@ export default function MovingThisWeek({ bills }: Props) {
                   {name}
                 </p>
                 {bill.latestActionText && (
-                  <p className="text-xs text-[--text-muted] mt-0.5 line-clamp-1">{bill.latestActionText}</p>
+                  <p className="text-xs text-[--text-muted] mt-0.5 line-clamp-1" title={bill.latestActionText}>
+                    {plainAction(bill.latestActionText) ?? bill.latestActionText}
+                  </p>
                 )}
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-semibold border ${urgency.cls}`}>

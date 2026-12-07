@@ -187,7 +187,7 @@ export default function USPartyMap() {
       <div className="p-4">
         {loading ? (
           <div className="py-10 flex items-center justify-center" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}`, maxHeight: 360 }}>
-            <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin" />
+            <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin" />
           </div>
         ) : (
           <>

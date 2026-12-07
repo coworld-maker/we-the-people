@@ -49,7 +49,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
           <h3 className="font-display text-sm font-bold text-[--text]">State alignment</h3>
         </div>
         <div className="p-6 text-center">
-          <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin inline-block" />
+          <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin inline-block" />
         </div>
       </div>
     )
@@ -88,7 +88,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
       ) : (
         <>
           {/* Hero stat */}
-          <div className="p-5 text-center bg-[--surface-secondary]/40 border-b border-[--border]">
+          <div className="p-5 text-center bg-surface-secondary/40 border-b border-[--border]">
             <div className={`font-display text-4xl font-extrabold ${ringColor}`}>
               {alignmentPct}%
             </div>

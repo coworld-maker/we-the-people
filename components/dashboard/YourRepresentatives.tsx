@@ -77,7 +77,7 @@ function RepCard({ rep }: { rep: Representative }) {
           </p>
         ) : loading ? (
           <p className="text-2xs text-[--text-muted] mt-1 flex items-center gap-1">
-            <span className="w-2.5 h-2.5 border border-[--text-muted]/30 border-t-[--text-muted] rounded-full animate-spin" />
+            <span className="w-2.5 h-2.5 border border-muted/30 border-t-[--text-muted] rounded-full animate-spin" />
             Calculating...
           </p>
         ) : (
@@ -93,7 +93,7 @@ function RepCard({ rep }: { rep: Representative }) {
   return rep.bioguideId ? (
     <Link
       href={`/scorecards/${rep.bioguideId}`}
-      className="p-4 bg-[--surface-secondary] rounded-xl flex items-center gap-4 hover:bg-[--surface-tertiary] hover:ring-1 hover:ring-[--accent]/20 transition-all"
+      className="p-4 bg-[--surface-secondary] rounded-xl flex items-center gap-4 hover:bg-[--surface-tertiary] hover:ring-1 hover:ring-accent/20 transition-all"
     >
       {body}
     </Link>
@@ -212,7 +212,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
 
       {/* State picker map (collapsible) */}
       {mapOpen && (
-        <div className="px-5 py-4 border-b border-[--border] bg-[--surface-secondary]/40">
+        <div className="px-5 py-4 border-b border-[--border] bg-surface-secondary/40">
           <div className="flex items-center gap-2 mb-3">
             <MapPin className="w-3.5 h-3.5 text-[--accent]" />
             <p className="text-xs font-semibold text-[--text]">Tap your state on the map</p>
@@ -274,7 +274,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
       <div className="p-5">
         {loading && (
           <div className="text-center py-6">
-            <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin inline-block" />
+            <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin inline-block" />
             <p className="text-xs text-[--text-muted] mt-2">Finding your representatives...</p>
           </div>
         )}

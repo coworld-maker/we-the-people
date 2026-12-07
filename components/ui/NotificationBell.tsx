@@ -101,7 +101,7 @@ export default function NotificationBell() {
             ) : (
               <div className="divide-y divide-[--border]">
                 {notifications.map(n => (
-                  <div key={n.id} className={`px-4 py-3 ${!n.read ? 'bg-[--accent]/5' : ''}`}>
+                  <div key={n.id} className={`px-4 py-3 ${!n.read ? 'bg-accent/5' : ''}`}>
                     {n.bill ? (
                       <Link
                         href={billHref(n.bill)}

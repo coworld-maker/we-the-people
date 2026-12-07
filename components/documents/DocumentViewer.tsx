@@ -127,7 +127,7 @@ export default function DocumentViewer() {
               }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
                 isActive
-                  ? 'bg-[--accent] text-white shadow-md shadow-[--accent]/20'
+                  ? 'bg-[--accent] text-white shadow-md shadow-accent/20'
                   : 'bg-[--surface-secondary] text-[--text-secondary] hover:bg-[--surface-tertiary] hover:text-[--text]'
               }`}
             >
@@ -213,7 +213,7 @@ export default function DocumentViewer() {
               {/* Section Header */}
               <button
                 onClick={() => toggleSection(section.id)}
-                className="w-full flex items-center gap-3 px-5 py-4 text-left hover:bg-[--surface-secondary]/50 transition-colors"
+                className="w-full flex items-center gap-3 px-5 py-4 text-left hover:bg-surface-secondary/50 transition-colors"
               >
                 <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-[--accent-light] text-[--accent] text-xs font-bold font-display shrink-0">
                   {idx + 1}
@@ -233,7 +233,7 @@ export default function DocumentViewer() {
                 <div className="px-5 pb-5">
                   {/* Plain English Summary */}
                   {showPlainEnglish && section.plainEnglish && (
-                    <div className="mb-4 p-4 bg-[--accent-light] rounded-lg border border-[--accent]/10">
+                    <div className="mb-4 p-4 bg-[--accent-light] rounded-lg border border-accent/10">
                       <div className="flex items-center gap-2 mb-2">
                         <Lightbulb className="w-3.5 h-3.5 text-[--accent]" />
                         <span className="text-xs font-bold text-[--accent] uppercase tracking-wider">
@@ -248,7 +248,7 @@ export default function DocumentViewer() {
 
                   {/* Original Text */}
                   <div
-                    className="text-sm text-[--text-secondary] leading-[1.85] whitespace-pre-line font-body selection:bg-[--accent]/20"
+                    className="text-sm text-[--text-secondary] leading-[1.85] whitespace-pre-line font-body selection:bg-accent/20"
                     onMouseUp={() => handleTextSelect(section.id)}
                   >
                     {section.text}

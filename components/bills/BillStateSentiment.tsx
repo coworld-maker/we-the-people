@@ -38,7 +38,7 @@ export default function BillStateSentiment({ billId }: { billId: string }) {
       <div className="p-4">
         {loading ? (
           <div className="py-8 flex items-center justify-center">
-            <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin" />
+            <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin" />
           </div>
         ) : (
           <StateSentimentMap

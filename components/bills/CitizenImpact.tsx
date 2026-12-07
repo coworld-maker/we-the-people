@@ -38,7 +38,7 @@ export default function CitizenImpact({ totalVotes }: Props) {
 
       <div className="p-5 space-y-5">
         {/* Social proof headline */}
-        <div className="rounded-xl bg-[--accent]/5 border border-[--accent]/15 px-4 py-3 text-center">
+        <div className="rounded-xl bg-accent/5 border border-accent/15 px-4 py-3 text-center">
           {totalVotes > 0 ? (
             <>
               <p className="text-2xl font-extrabold text-[--accent] leading-none">
@@ -65,7 +65,7 @@ export default function CitizenImpact({ totalVotes }: Props) {
               return (
                 <li key={i} className="flex gap-3">
                   <div className="flex flex-col items-center gap-1 shrink-0">
-                    <div className="w-7 h-7 rounded-lg bg-[--accent]/10 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center">
                       <Icon className="w-3.5 h-3.5 text-[--accent]" />
                     </div>
                     {i < STEPS.length - 1 && (

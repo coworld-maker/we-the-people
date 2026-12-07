@@ -309,7 +309,7 @@ export default function GetStartedPage() {
       </section>
 
       {/* ── Footer CTA ── */}
-      <div className="card p-6 flex flex-col sm:flex-row items-center gap-4 bg-[--accent]/5 border-[--accent]/20">
+      <div className="card p-6 flex flex-col sm:flex-row items-center gap-4 bg-accent/5 border-accent/20">
         <div className="flex-1">
           <p className="font-display text-base font-bold text-[--text] mb-1">Ready to dive in?</p>
           <p className="text-sm text-[--text-muted]">Start by browsing active bills — find one that affects your community and cast your first vote.</p>

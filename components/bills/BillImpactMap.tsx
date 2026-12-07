@@ -102,13 +102,17 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
 
   // Auto-generate impacts on first view (signed-in only) when none exist yet:
   // one Claude call that reads the bill's text and official summary.
+  // Waits for Clerk to confirm a session: canGenerate is also true while
+  // Clerk is still loading, so this used to POST for every signed-out visitor
+  // whose map data arrived first (a 401 in the console on most bill pages).
+  // If Clerk never loads, the manual Generate button below still works.
   const triggeredRef = useRef(false)
   useEffect(() => {
-    if (loading || impacts || generating || triggeredRef.current || !canGenerate) return
+    if (loading || impacts || generating || triggeredRef.current || !canGenerate || !(isLoaded && isSignedIn)) return
     triggeredRef.current = true
     handleGenerate()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, impacts, generating, canGenerate])
+  }, [loading, impacts, generating, canGenerate, isLoaded, isSignedIn])
 
   const paths = useMemo(() => {
     if (!features) return [] as Array<{ code: string; d: string }>

@@ -61,8 +61,8 @@ export default function FollowButton({ billId, className }: Props) {
         disabled={toggling}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
           following
-            ? 'bg-[--accent]/10 border-[--accent]/30 text-[--accent] hover:bg-red-50 hover:border-red-300 hover:text-red-600'
-            : 'border-[--border] text-[--text-secondary] hover:border-[--accent]/40 hover:text-[--accent]'
+            ? 'bg-accent/10 border-accent/30 text-[--accent] hover:bg-red-50 hover:border-red-300 hover:text-red-600'
+            : 'border-[--border] text-[--text-secondary] hover:border-accent/40 hover:text-[--accent]'
         } ${className ?? ''}`}
       >
         {following

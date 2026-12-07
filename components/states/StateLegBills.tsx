@@ -54,7 +54,7 @@ export default function StateLegBills({ stateCode, stateName }: { stateCode: str
           <h2 className="font-display text-sm font-bold text-[--text]">{stateName} legislature</h2>
         </div>
         <div className="p-6 text-center">
-          <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin inline-block" />
+          <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin inline-block" />
         </div>
       </div>
     )

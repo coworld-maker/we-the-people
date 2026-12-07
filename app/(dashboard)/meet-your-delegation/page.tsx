@@ -44,7 +44,7 @@ export default async function MeetYourDelegation({ searchParams }: { searchParam
           <label htmlFor="meet-zip" className="sr-only">ZIP code</label>
           <input id="meet-zip" name="zip" defaultValue={zip ?? ''} required inputMode="numeric" pattern="\d{5}" maxLength={5}
             autoComplete="postal-code" placeholder="Your ZIP code"
-            className="flex-1 px-4 py-2.5 rounded-xl border border-[--border] bg-[--surface-secondary] text-sm text-[--text] focus:outline-none focus:ring-2 focus:ring-[--accent]/40" />
+            className="flex-1 px-4 py-2.5 rounded-xl border border-[--border] bg-[--surface-secondary] text-sm text-[--text] focus:outline-none focus:ring-2 focus:ring-accent/40" />
           <button className="px-4 min-h-[44px] rounded-xl bg-[--accent] text-white text-sm font-semibold hover:bg-[--accent-hover]">Look up</button>
         </form>
         {zipRaw && !zip && <p className="mt-2 text-xs text-red-600">Enter a valid 5-digit ZIP code.</p>}
@@ -82,7 +82,7 @@ export default async function MeetYourDelegation({ searchParams }: { searchParam
                 </div>
                 <p className="text-xs">
                   {m.isNew
-                    ? <span className="badge border bg-[--accent]/10 text-[--accent] border-[--accent]/30">New to the {m.chamber} this Congress</span>
+                    ? <span className="badge border bg-accent/10 text-[--accent] border-accent/30">New to the {m.chamber} this Congress</span>
                     : m.sinceYear
                       ? <span className="text-[--text-secondary]">In the {m.chamber} since {m.sinceYear}</span>
                       : null}

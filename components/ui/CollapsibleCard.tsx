@@ -43,7 +43,7 @@ export default function CollapsibleCard({
       {/* Header — full row is the toggle trigger */}
       <button
         onClick={toggle}
-        className="w-full px-6 py-4 border-b border-[--border] flex items-center gap-2 hover:bg-[--surface-secondary]/60 transition-colors text-left group"
+        className="w-full px-6 py-4 border-b border-[--border] flex items-center gap-2 hover:bg-surface-secondary/60 transition-colors text-left group"
         aria-expanded={open}
       >
         {icon && <span className="shrink-0">{icon}</span>}

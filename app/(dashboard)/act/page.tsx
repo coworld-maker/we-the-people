@@ -91,8 +91,8 @@ export default async function ActPage() {
             <Link
               key={a.href}
               href={a.href}
-              className={`card p-5 group hover:border-[--accent]/40 transition-colors flex flex-col ${
-                a.featured ? 'sm:col-span-1 border-[--accent]/20 bg-[--accent-light]/30' : ''
+              className={`card p-5 group hover:border-accent/40 transition-colors flex flex-col ${
+                a.featured ? 'sm:col-span-1 border-accent/20 bg-accent-light/30' : ''
               }`}
             >
               <div className="flex items-center gap-2.5 mb-2">
@@ -115,7 +115,7 @@ export default async function ActPage() {
               href={FEEDBACK_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="card p-5 group hover:border-[--accent]/40 transition-colors flex flex-col"
+              className="card p-5 group hover:border-accent/40 transition-colors flex flex-col"
             >
               <div className="flex items-center gap-2.5 mb-2">
                 <span className="w-9 h-9 rounded-lg bg-[--accent-light] text-[--accent] flex items-center justify-center shrink-0">
@@ -135,7 +135,7 @@ export default async function ActPage() {
           {showModeration && (
             <Link
               href="/moderation"
-              className="card p-5 group hover:border-[--accent]/40 transition-colors flex flex-col border-amber-200 bg-amber-50/40"
+              className="card p-5 group hover:border-accent/40 transition-colors flex flex-col border-amber-200 bg-amber-50/40"
             >
               <div className="flex items-center gap-2.5 mb-2">
                 <span className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">

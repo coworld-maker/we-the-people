@@ -80,7 +80,7 @@ export default function Breadcrumbs() {
 
         {crumbs.map((crumb, i) => (
           <li key={crumb.href} className="flex items-center gap-1">
-            <ChevronRight className="w-3 h-3 text-[--text-muted]/40" />
+            <ChevronRight className="w-3 h-3 text-muted/40" />
             {crumb.isLast ? (
               <span className="text-[--text] font-medium">{crumb.label}</span>
             ) : NO_INDEX.has(crumb.href) ? (

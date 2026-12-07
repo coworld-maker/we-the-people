@@ -7,7 +7,7 @@
 // line) are plain navy at every value: no good/bad thresholds.
 //
 // Lives under components/ so Tailwind's content scan sees these class names.
-// No opacity modifiers (`border-[--accent]/25`): Tailwind 3 can't apply them
+// No opacity modifiers (`border-accent/25`): Tailwind 3 can't apply them
 // to CSS-variable colours and silently emits nothing. Use the -light tokens.
 // Party colours (R red, D blue) are identity, not judgement, and stay as is.
 

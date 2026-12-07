@@ -48,7 +48,7 @@ export default function HeroStats() {
           { icon: Shield, value: 0, suffix: '', label: 'Ads or paywalls', color: 'text-white' },
         ].map((stat) => (
           <div key={stat.label} className="text-center group">
-            <div className="w-10 h-10 mx-auto mb-3 bg-white/[0.05] rounded-lg flex items-center justify-center border border-white/[0.06] group-hover:border-[--accent]/30 transition-colors">
+            <div className="w-10 h-10 mx-auto mb-3 bg-white/[0.05] rounded-lg flex items-center justify-center border border-white/[0.06] group-hover:border-accent/30 transition-colors">
               <stat.icon className="w-4 h-4 text-white/40" />
             </div>
             <p className={`font-display text-2xl font-extrabold ${stat.color}`}>

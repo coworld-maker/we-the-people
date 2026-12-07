@@ -39,7 +39,7 @@ import RelatedBills from '@/components/bills/RelatedBills'
 import BillNews from '@/components/bills/BillNews'
 import PageViewTracker from '@/components/ui/PageViewTracker'
 import { billSeoTitle, billSeoDescription, billJsonLd, jsonLdScript } from '@/lib/seo/billSeo'
-import { proceduralNote } from '@/lib/utils/latestAction'
+import { proceduralNote, plainAction } from '@/lib/utils/latestAction'
 
 const SECTIONS = [
   { id: 'timeline',   label: 'Timeline' },
@@ -176,7 +176,17 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
       {bill.latestActionText && (
         <div className="card p-4 mb-4 flex items-start gap-2">
           <Zap className="w-4 h-4 text-[--accent] mt-0.5 shrink-0" />
-          <p className="text-sm"><span className="font-semibold text-[--text]">Latest action:</span> <span className="text-[--text-secondary]">{bill.latestActionText}</span>
+          {/* Plain words first when a rule covers the phrasing; Congress.gov's
+              wording stays underneath so the rewrite can be checked. */}
+          <p className="text-sm"><span className="font-semibold text-[--text]">Latest action:</span>{' '}
+            {plainAction(bill.latestActionText) ? (
+              <>
+                <span className="text-[--text]">{plainAction(bill.latestActionText)}</span>
+                <span className="block text-xs text-[--text-muted] mt-0.5">Congress.gov: {bill.latestActionText}</span>
+              </>
+            ) : (
+              <span className="text-[--text-secondary]">{bill.latestActionText}</span>
+            )}
             {proceduralNote(bill.latestActionText) && (
               <span className="block text-xs text-[--text-muted] mt-0.5">{proceduralNote(bill.latestActionText)}</span>
             )}</p>
@@ -237,7 +247,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
                   )
                   return s.bioguideId ? (
                     <Link key={i} href={`/scorecards/${s.bioguideId}`}
-                      className="flex items-center gap-3 p-3 bg-[--surface-secondary] rounded-lg hover:bg-[--surface-tertiary] hover:ring-1 hover:ring-[--accent]/20 transition-all">
+                      className="flex items-center gap-3 p-3 bg-[--surface-secondary] rounded-lg hover:bg-[--surface-tertiary] hover:ring-1 hover:ring-accent/20 transition-all">
                       {inner}
                     </Link>
                   ) : (

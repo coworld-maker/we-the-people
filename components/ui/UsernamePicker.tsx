@@ -31,7 +31,7 @@ export default function UsernamePicker({ onSet }: { onSet: (username: string) =>
   }
 
   return (
-    <div className="mb-6 p-4 rounded-xl bg-[--accent-light] border border-[--accent]/15">
+    <div className="mb-6 p-4 rounded-xl bg-[--accent-light] border border-accent/15">
       <div className="flex items-center gap-2 mb-1">
         <AtSign className="w-4 h-4 text-[--accent]" />
         <p className="text-sm font-bold text-[--text]">Choose a username to post</p>

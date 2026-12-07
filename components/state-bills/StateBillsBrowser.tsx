@@ -108,7 +108,7 @@ export default function StateBillsBrowser() {
             <select
               value={selectedState}
               onChange={e => handleStateChange(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 text-sm border border-[--border] rounded-lg bg-[--surface] text-[--text] appearance-none focus:outline-none focus:ring-2 focus:ring-[--accent]/30 focus:border-[--accent] transition-colors cursor-pointer"
+              className="w-full pl-9 pr-4 py-2.5 text-sm border border-[--border] rounded-lg bg-[--surface] text-[--text] appearance-none focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-[--accent] transition-colors cursor-pointer"
             >
               <option value="">Choose a state…</option>
               {ALL_STATES.map(([code, name]) => (
@@ -124,7 +124,7 @@ export default function StateBillsBrowser() {
                 value={filter}
                 onChange={e => setFilter(e.target.value)}
                 placeholder="Filter bills…"
-                className="w-full pl-9 pr-4 py-2.5 text-sm border border-[--border] rounded-lg bg-[--surface] text-[--text] focus:outline-none focus:ring-2 focus:ring-[--accent]/30 focus:border-[--accent] transition-colors"
+                className="w-full pl-9 pr-4 py-2.5 text-sm border border-[--border] rounded-lg bg-[--surface] text-[--text] focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-[--accent] transition-colors"
               />
             </div>
           )}

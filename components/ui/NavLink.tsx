@@ -11,7 +11,7 @@ export default function NavLink({ href, icon: Icon, label }: { href: string; ico
       href={href}
       className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap
         ${active
-          ? 'text-[--accent] bg-[--accent]/10'
+          ? 'text-[--accent] bg-accent/10'
           : 'text-[--text-secondary] hover:text-[--text] hover:bg-[--surface-secondary]'
         }`}
     >

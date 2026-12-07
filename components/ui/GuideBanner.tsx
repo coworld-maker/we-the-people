@@ -31,7 +31,7 @@ export default function GuideBanner() {
   }
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[--accent-light] border border-[--accent]/20">
+    <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[--accent-light] border border-accent/20">
       <GraduationCap className="w-4 h-4 text-[--accent] shrink-0" />
       <p className="flex-1 text-xs text-[--text] leading-snug">
         <span className="font-semibold">New here?</span>{' '}

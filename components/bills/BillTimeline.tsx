@@ -247,9 +247,9 @@ export default function BillTimeline({
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center relative z-10 transition-all border-2 ${
                       done    ? 'bg-[--accent] border-[--accent] text-white'
-                    : current ? 'bg-[--surface] border-[--accent] ring-4 ring-[--accent]/15'
+                    : current ? 'bg-[--surface] border-[--accent] ring-4 ring-accent/15'
                     :           'bg-[--surface] border-[--border]'
-                    } ${isSelected && !done && !current ? 'border-[--accent]/60' : ''}`}
+                    } ${isSelected && !done && !current ? 'border-accent/60' : ''}`}
                   >
                     {done && <Check className="w-3.5 h-3.5" />}
                     {current && <Circle className="w-2 h-2 fill-[--accent] text-[--accent]" />}
@@ -275,7 +275,7 @@ export default function BillTimeline({
       </div>
 
       {/* ── Selected-stage details ─────────────────────────────────────── */}
-      <div className="px-5 pb-5 pt-2 border-t border-[--border] bg-[--surface-secondary]/40">
+      <div className="px-5 pb-5 pt-2 border-t border-[--border] bg-surface-secondary/40">
         <div className="flex items-center gap-2 mb-2 mt-3">
           <h3 className="font-display text-sm font-bold text-[--text]">
             {STAGES[selectedIdx].label}
@@ -296,7 +296,7 @@ export default function BillTimeline({
 
       {/* ── Next action banner (only when bill isn't already enacted) ──── */}
       {next && !failed && !expiredCongress && (
-        <div className="px-5 py-3 border-t border-[--border] bg-[--accent-light]/30 flex items-start gap-2.5">
+        <div className="px-5 py-3 border-t border-[--border] bg-accent-light/30 flex items-start gap-2.5">
           <ArrowRight className="w-3.5 h-3.5 text-[--accent] mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-[--text]">

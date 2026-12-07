@@ -47,7 +47,7 @@ function RepCard({ rep, role, votes }: { rep: RepResult; role: string; votes: Vo
     <div className="rounded-xl border border-[--border] bg-[--surface]">
       <Link
         href={`/scorecards/${rep.bioguideId}`}
-        className="flex items-center gap-3 p-3 rounded-xl hover:bg-[--accent]/5 transition-colors group"
+        className="flex items-center gap-3 p-3 rounded-xl hover:bg-accent/5 transition-colors group"
       >
         <RepAvatar bioguideId={rep.bioguideId} fullName={rep.fullName} party={rep.party} size="md" />
         <div className="flex-1 min-w-0">
@@ -133,7 +133,7 @@ export default function ZipRepLookup() {
             value={zip}
             onChange={e => setZip(e.target.value.replace(/\D/g, '').slice(0, 5))}
             placeholder="Enter ZIP code"
-            className="flex-1 px-4 py-2.5 rounded-xl border border-[--border] bg-[--surface-secondary] text-sm text-[--text] placeholder:text-[--text-muted] focus:outline-none focus:ring-2 focus:ring-[--accent]/40 focus:border-[--accent] transition-colors"
+            className="flex-1 px-4 py-2.5 rounded-xl border border-[--border] bg-[--surface-secondary] text-sm text-[--text] placeholder:text-[--text-muted] focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-[--accent] transition-colors"
           />
           <button
             type="submit"
@@ -173,8 +173,8 @@ export default function ZipRepLookup() {
                 onClick={() => setSelectedOption(i)}
                 className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
                   selectedOption === i
-                    ? 'border-[--accent] bg-[--accent]/5 text-[--accent]'
-                    : 'border-[--border] text-[--text-secondary] hover:border-[--accent]/40 hover:text-[--text]'
+                    ? 'border-[--accent] bg-accent/5 text-[--accent]'
+                    : 'border-[--border] text-[--text-secondary] hover:border-accent/40 hover:text-[--text]'
                 }`}
               >
                 {abbrToName(opt.state) ?? opt.state}{opt.district && opt.district !== '0' ? ` – District ${opt.district}` : ''}
@@ -217,7 +217,7 @@ export default function ZipRepLookup() {
           )}
 
           {/* Sign-up CTA */}
-          <div className="card p-5 border-[--accent]/20 bg-[--accent]/5 mt-4">
+          <div className="card p-5 border-accent/20 bg-accent/5 mt-4">
             <p className="text-sm font-semibold text-[--text] mb-1">
               See how you align with your reps
             </p>
@@ -233,7 +233,7 @@ export default function ZipRepLookup() {
               </Link>
               <Link
                 href="/sign-in"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-[--border] text-xs font-medium text-[--text-secondary] hover:text-[--text] hover:border-[--accent]/40 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-[--border] text-xs font-medium text-[--text-secondary] hover:text-[--text] hover:border-accent/40 transition-colors"
               >
                 Sign in
               </Link>

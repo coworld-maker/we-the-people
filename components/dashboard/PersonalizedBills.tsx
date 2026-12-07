@@ -93,8 +93,8 @@ function PollCard({ onSave }: { onSave: (labels: string[]) => void }) {
                 onClick={() => toggle(i.label)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                   active
-                    ? 'bg-[--accent] text-white border-[--accent] shadow-sm shadow-[--accent]/20'
-                    : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border] hover:border-[--accent]/40 hover:text-[--accent]'
+                    ? 'bg-[--accent] text-white border-[--accent] shadow-sm shadow-accent/20'
+                    : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border] hover:border-accent/40 hover:text-[--accent]'
                 }`}
               >
                 <span>{i.emoji}</span> {i.label}
@@ -156,7 +156,7 @@ function SuggestionBanner({
   if (dismissed || suggestions.length === 0) return null
 
   return (
-    <div className="px-5 py-3 bg-[--accent-light]/40 border-b border-[--accent]/10 flex items-start gap-3">
+    <div className="px-5 py-3 bg-accent-light/40 border-b border-accent/10 flex items-start gap-3">
       <Sparkles className="w-3.5 h-3.5 text-[--accent] shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
         <p className="text-xs text-[--text] mb-2">
@@ -169,7 +169,7 @@ function SuggestionBanner({
               <button
                 key={label}
                 onClick={() => onAdd([label])}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[--surface] text-[--accent] border border-[--accent]/30 hover:bg-[--accent] hover:text-white transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[--surface] text-[--accent] border border-accent/30 hover:bg-[--accent] hover:text-white transition-colors"
               >
                 <Plus className="w-3 h-3" /> {int?.emoji} {label}
               </button>
@@ -274,7 +274,7 @@ function BillsList({
       {/* Bills */}
       {loading ? (
         <div className="p-8 text-center">
-          <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin inline-block" />
+          <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin inline-block" />
           <p className="text-xs text-[--text-muted] mt-2">Finding bills…</p>
         </div>
       ) : bills.length === 0 ? (

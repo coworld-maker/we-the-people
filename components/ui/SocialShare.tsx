@@ -116,7 +116,7 @@ export default function SocialShare({ url, text, context = 'bill', className = '
         ))}
         <button
           onClick={copy}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[--border] text-[--text-secondary] hover:border-[--accent]/40 hover:text-[--accent] transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[--border] text-[--text-secondary] hover:border-accent/40 hover:text-[--accent] transition-colors"
           aria-label="Copy link"
         >
           {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Link2 className="w-4 h-4" />}

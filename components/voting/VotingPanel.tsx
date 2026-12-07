@@ -100,14 +100,14 @@ function ContactPanel({ position, billTitle }: { position: string; billTitle: st
         </button>
         <a
           href="tel:+12026243121"
-          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[--border] bg-[--surface] text-[--text-secondary] hover:border-[--accent]/40 hover:text-[--accent] transition-colors"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[--border] bg-[--surface] text-[--text-secondary] hover:border-accent/40 hover:text-[--accent] transition-colors"
           title="Capitol Switchboard"
         >
           <Phone className="w-3.5 h-3.5" /> Call
         </a>
         <a
           href="/action-center"
-          className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold border border-[--border] bg-[--surface] text-[--text-secondary] hover:border-[--accent]/40 hover:text-[--accent] transition-colors"
+          className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold border border-[--border] bg-[--surface] text-[--text-secondary] hover:border-accent/40 hover:text-[--accent] transition-colors"
           title="Full Action Center"
         >
           <ExternalLink className="w-3.5 h-3.5" />
@@ -266,7 +266,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
 
               {/* Share your vote — the growth loop the AI-summary clones can't run */}
               {pageUrl && (
-                <div className="mt-4 p-3.5 rounded-xl bg-[--accent-light] border border-[--accent]/15">
+                <div className="mt-4 p-3.5 rounded-xl bg-[--accent-light] border border-accent/15">
                   <p className="text-xs font-bold text-[--text] mb-0.5">Share your vote</p>
                   <p className="text-2xs text-[--text-muted] mb-2.5">
                     Bring someone into the conversation.
@@ -277,7 +277,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
 
               <button
                 onClick={() => setSubmitted(false)}
-                className="w-full mt-3 text-xs font-semibold text-[--text-secondary] hover:text-[--accent] transition-colors py-2 border border-[--border] rounded-lg hover:border-[--accent]/30"
+                className="w-full mt-3 text-xs font-semibold text-[--text-secondary] hover:text-[--accent] transition-colors py-2 border border-[--border] rounded-lg hover:border-accent/30"
               >
                 Change vote
               </button>

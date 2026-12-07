@@ -184,7 +184,7 @@ export default function NavBar() {
                       aria-current={subActive ? 'page' : undefined}
                       className={`flex items-center gap-2.5 px-3 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[--accent] focus-visible:-outline-offset-2 ${
                         subActive
-                          ? 'text-[--accent] font-bold bg-[--accent]/5 border-l-2 border-[--accent]'
+                          ? 'text-[--accent] font-bold bg-accent/5 border-l-2 border-[--accent]'
                           : 'text-[--text-secondary] font-medium hover:text-[--accent] hover:bg-[--surface-secondary] border-l-2 border-transparent'
                       }`}
                     >

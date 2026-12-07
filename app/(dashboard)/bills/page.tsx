@@ -2,8 +2,9 @@ import { auth } from '@clerk/nextjs/server'
 import { BillService } from '@/lib/services/billService'
 import prisma from '@/lib/prisma'
 import Link from 'next/link'
-import { ChevronRight, FileText, Calendar, Vote as VoteIcon, MapPin, Users, Sparkles } from 'lucide-react'
+import { ChevronRight, ChevronDown, FileText, Calendar, Vote as VoteIcon, MapPin, Users, Sparkles } from 'lucide-react'
 import { billTldr } from '@/lib/data/billTldr'
+import { foldAppointments } from '@/lib/data/appointments'
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
@@ -111,6 +112,42 @@ function BillRow({ bill, userState, showPolicyBadge = true }: {
       </div>
       <ChevronRight className="w-4 h-4 text-[--text-muted] group-hover:text-[--accent] transition-colors shrink-0" />
     </Link>
+  )
+}
+
+/** One card of BillRows, with this page's appointment resolutions folded into one expandable row. */
+function BillList({ bills, userState, showPolicyBadge = true }: {
+  bills: any[]
+  userState: string | null
+  showPolicyBadge?: boolean
+}) {
+  return (
+    <div className="card !p-0 divide-y divide-[--border] overflow-hidden">
+      {foldAppointments(bills).map(item => item.kind === 'bill' ? (
+        <BillRow key={item.bill.id} bill={item.bill} userState={userState} showPolicyBadge={showPolicyBadge} />
+      ) : (
+        <details key={`appts-${item.bills[0].id}`} className="group/appts">
+          <summary className="flex items-center gap-3 px-4 sm:px-5 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-[--surface-secondary] transition-colors">
+            <div className="flex-1 min-w-0">
+              <h2 className="font-sans text-sm font-semibold text-[--text] leading-snug">
+                {item.bills.length} {item.label}
+              </h2>
+              <p className="mt-1 text-xs text-[--text-muted]">
+                Joint resolutions naming people to the board, grouped so they don&apos;t fill the list.{' '}
+                <span className="text-[--accent] font-semibold group-open/appts:hidden">Show them</span>
+                <span className="text-[--accent] font-semibold hidden group-open/appts:inline">Hide them</span>
+              </p>
+            </div>
+            <ChevronDown className="w-4 h-4 text-[--text-muted] shrink-0 transition-transform group-open/appts:rotate-180" />
+          </summary>
+          <div className="divide-y divide-[--border] border-t border-[--border] bg-[--surface-secondary]">
+            {item.bills.map((bill: any) => (
+              <BillRow key={bill.id} bill={bill} userState={userState} showPolicyBadge={showPolicyBadge} />
+            ))}
+          </div>
+        </details>
+      ))}
+    </div>
   )
 }
 
@@ -386,20 +423,14 @@ export default async function BillsPage({
                     Filter to this area →
                   </Link>
                 </div>
-                <div className="card !p-0 divide-y divide-[--border] overflow-hidden">
-                  {group.bills.map((bill: any) => (
-                    <BillRow key={bill.id} bill={bill} userState={userState} showPolicyBadge={false} />
-                  ))}
-                </div>
+                <BillList bills={group.bills} userState={userState} showPolicyBadge={false} />
               </section>
             )
           })}
         </div>
       ) : (
         /* ── Flat list view ─────────────────────────────────────────────────── */
-        <div className="card !p-0 divide-y divide-[--border] overflow-hidden">
-          {bills.map((bill: any) => <BillRow key={bill.id} bill={bill} userState={userState} />)}
-        </div>
+        <BillList bills={bills} userState={userState} />
       )}
 
       {/* Pagination — flat view only */}

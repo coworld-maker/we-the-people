@@ -13,6 +13,7 @@ import { displayStatusLabel } from '@/lib/bill-status'
 import { toPublicAuthor } from '@/lib/data/discussionAuthor'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billPath } from '@/lib/data/billSlug'
+import { plainAction } from '@/lib/utils/latestAction'
 
 export const metadata = {
   title: 'News & Activity',
@@ -210,7 +211,9 @@ export default async function NewsPage() {
                         {bill.shortTitle || bill.title}
                       </h3>
                       {bill.latestActionText && (
-                        <p className="text-xs text-[--text-secondary] line-clamp-2 leading-relaxed">{bill.latestActionText}</p>
+                        <p className="text-xs text-[--text-secondary] line-clamp-2 leading-relaxed" title={bill.latestActionText}>
+                          {plainAction(bill.latestActionText) ?? bill.latestActionText}
+                        </p>
                       )}
                       {bill.latestActionDate && (
                         <p className="text-xs text-[--text-muted] mt-1.5 flex items-center gap-1">

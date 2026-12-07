@@ -63,7 +63,7 @@ export default function MobileSectionNav() {
   return (
     <nav
       aria-label="Section"
-      className="md:hidden sticky top-14 z-40 -mx-5 px-4 py-2 bg-[--surface]/95 backdrop-blur border-b border-[--border] overflow-x-auto"
+      className="md:hidden sticky top-14 z-40 -mx-5 px-4 py-2 bg-surface/95 backdrop-blur border-b border-[--border] overflow-x-auto"
     >
       <div className="flex items-center gap-2 w-max">
         {section.items.map(item => {

@@ -1,3 +1,10 @@
+// Opacity on a CSS-variable colour: Tailwind 3 silently drops classes like
+// `border-[--accent]/40` (it can't split a var() into channels), which left 76
+// borders, hovers and backgrounds unstyled — including the transparent mobile
+// section bar. These named colours mix the variable with transparent, so
+// `border-accent/40` and `bg-surface/95` work. Use them, not `[--var]/N`.
+const mix = v => `color-mix(in srgb, var(${v}) calc(<alpha-value> * 100%), transparent)`
+
 module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
@@ -23,6 +30,9 @@ module.exports = {
         serif: ['var(--font-serif)', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
       },
       colors: {
+        accent: { DEFAULT: mix('--accent'), light: mix('--accent-light') },
+        surface: { DEFAULT: mix('--surface'), secondary: mix('--surface-secondary') },
+        muted: mix('--text-muted'),
         navy: {
           DEFAULT: 'var(--accent)',
           hover: 'var(--accent-hover)',

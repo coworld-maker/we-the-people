@@ -37,7 +37,13 @@ export default function BillFilters({ policyAreas, userState, signedIn, children
     search: string; status: string; year: string; policyArea: string;
     affectsState: boolean; votedInState: boolean; voted: string;
   }>) => {
-    const p = new URLSearchParams()
+    // Start from the current URL so what this form doesn't own (stage, sort,
+    // groupBy, recent, ceremonial) survives; it used to be rebuilt from
+    // scratch, so picking a status silently dropped the stage filter.
+    // A filter change starts again at page 1.
+    const p = new URLSearchParams(searchParams.toString())
+    p.delete('page')
+    for (const k of ['search', 'status', 'year', 'policyArea', 'affectsState', 'votedInState', 'voted']) p.delete(k)
     const s   = overrides?.search       ?? search
     const st  = overrides?.status       ?? status
     const y   = overrides?.year         ?? year
@@ -54,9 +60,9 @@ export default function BillFilters({ policyAreas, userState, signedIn, children
     if (vis) p.set('votedInState', '1')
     if (v)   p.set('voted', v)
     router.push(`/bills${p.toString() ? '?' + p.toString() : ''}`)
-  }, [search, status, year, policyArea, affectsState, votedInState, voted, router])
+  }, [search, status, year, policyArea, affectsState, votedInState, voted, router, searchParams])
 
-  const hasFilters = search || status || year || policyArea || affectsState || votedInState || voted
+  const hasFilters = search || status || year || policyArea || affectsState || votedInState || voted || extraActive > 0
 
   // Dropdowns, state chips and stage pills were four rows of controls before
   // the first bill (it started 434px down on desktop). They sit behind one
@@ -192,7 +198,7 @@ export default function BillFilters({ policyAreas, userState, signedIn, children
           }}
           icon={<Users className="w-3 h-3" />}
           label={userState ? `Voted on by ${userState}` : 'Voted on by my state'}
-          activeCls="bg-[--accent-light] text-[--accent] border-[--accent]/40"
+          activeCls="bg-[--accent-light] text-[--accent] border-accent/40"
         />
         {!signedIn ? (
           <p className="text-2xs text-[--text-muted] italic">

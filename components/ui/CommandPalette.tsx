@@ -277,7 +277,7 @@ export default function CommandPalette() {
                   onClick={() => select(item)}
                   onMouseMove={() => setActiveIndex(i)}
                   className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                    active ? 'bg-[--accent]/10' : ''
+                    active ? 'bg-accent/10' : ''
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[--accent]' : 'text-[--text-muted]'}`} />
@@ -297,7 +297,7 @@ export default function CommandPalette() {
           })}
         </div>
 
-        <div className="px-4 py-2 border-t border-[--border] bg-[--surface-secondary]/50 flex items-center gap-4 text-2xs text-[--text-muted]">
+        <div className="px-4 py-2 border-t border-[--border] bg-surface-secondary/50 flex items-center gap-4 text-2xs text-[--text-muted]">
           <span><kbd className="font-semibold">↑↓</kbd> navigate</span>
           <span><kbd className="font-semibold">↵</kbd> open</span>
           <span><kbd className="font-semibold">esc</kbd> close</span>

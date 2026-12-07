@@ -133,7 +133,7 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
   if (!features) {
     return (
       <div className="w-full flex items-center justify-center" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}`, maxHeight: 320 }}>
-        <span className="w-5 h-5 border-2 border-[--accent]/30 border-t-[--accent] rounded-full animate-spin" />
+        <span className="w-5 h-5 border-2 border-accent/30 border-t-[--accent] rounded-full animate-spin" />
       </div>
     )
   }
