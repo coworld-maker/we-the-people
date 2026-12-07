@@ -95,6 +95,33 @@ export async function POST(req: NextRequest) {
   // Longest first so "American Music Fairness Act" wins over "Fairness Act".
   byTitle.sort((a, b) => b.title.length - a.title.length)
 
+  const isUnmatched = (a: Article) => {
+    const haystack = `${a.title} ${a.description ?? ''}`
+    return !billCodeKeys(haystack).some(c => byCode.has(c)) &&
+      !byTitle.some(t => haystack.toLowerCase().includes(t.title))
+  }
+
+  // AI-only backfill ({"aiBackfill": N}, manual workflow): skip storing and
+  // pruning, and spend the whole run on the shadow AI pass over up to N stories
+  // that are already stored, unlinked and unchecked. Re-reading them from the
+  // feeds keeps their summaries, so they're judged exactly as a nightly run
+  // would judge them. Still writes only suggestedBillId, never billId.
+  const body = await req.json().catch(() => null)
+  const backfill = Math.min(Math.max(Math.floor(Number(body?.aiBackfill) || 0), 0), AI_LINK_BUDGET)
+  if (backfill > 0) {
+    const pending = await (prisma as any).billNewsArticle.findMany({
+      where: { url: { in: articles.map(a => a.url) }, billId: null, linkCheckedAt: null },
+      select: { url: true },
+    })
+    const pendingUrls = new Set(pending.map((p: { url: string }) => p.url))
+    const pool = articles.filter(a => pendingUrls.has(a.url) && isUnmatched(a))
+    const ai = await suggestLinks(started + 55_000, pool, backfill)
+    return NextResponse.json({
+      success: true, mode: 'aiBackfill', requested: backfill,
+      articlesFetched: articles.length, eligible: pool.length, aiLinking: ai,
+    })
+  }
+
   let stored = 0
   let linked = 0
   let errors = 0
@@ -127,11 +154,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const ai = await suggestLinks(started + AI_LINK_DEADLINE_MS, articles.filter(a => {
-    const haystack = `${a.title} ${a.description ?? ''}`
-    return !billCodeKeys(haystack).some(c => byCode.has(c)) &&
-      !byTitle.some(t => haystack.toLowerCase().includes(t.title))
-  }))
+  const ai = await suggestLinks(started + AI_LINK_DEADLINE_MS, articles.filter(isUnmatched))
 
   // Prune coverage older than 30 days (RSS is a rolling window)
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -161,7 +184,7 @@ type Article = Awaited<ReturnType<typeof getCongressionalNewsFromRss>>[number]
  * linkCheckedAt; never touches billId. Failures leave a story unchecked so the
  * next run retries it.
  */
-async function suggestLinks(deadline: number, unmatched: Article[]) {
+async function suggestLinks(deadline: number, unmatched: Article[], budget = AI_LINK_BUDGET) {
   const report = { checked: 0, suggested: 0, noShortlist: 0, droppedLookAlike: 0, droppedDate: 0, failed: 0, skipped: '' }
   if (!process.env.ANTHROPIC_API_KEY) { report.skipped = 'no ANTHROPIC_API_KEY'; return report }
   if (unmatched.length === 0) return report
@@ -171,7 +194,7 @@ async function suggestLinks(deadline: number, unmatched: Article[]) {
     select: { url: true },
   })
   const doneUrls = new Set(done.map((d: { url: string }) => d.url))
-  const todo = unmatched.filter(a => !doneUrls.has(a.url)).slice(0, AI_LINK_BUDGET)
+  const todo = unmatched.filter(a => !doneUrls.has(a.url)).slice(0, budget)
   if (todo.length === 0) return report
 
   // Bills with action in the last 30 days: what current coverage is about.

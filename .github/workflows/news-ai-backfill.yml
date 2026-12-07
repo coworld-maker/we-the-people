@@ -1,0 +1,48 @@
+name: AI news link check (backfill)
+
+# Manual only. Runs the shadow-mode AI bill-linking pass over stored news
+# stories that the nightly run hasn't had time to check. Writes only
+# suggestedBillId (hidden from the site until reviewed), never billId.
+# Each call checks up to 25 stories (the route has 60s); it loops until
+# `count` stories are checked or none are left. Each check is one Claude call.
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'How many stories to check in all'
+        required: false
+        default: '50'
+
+concurrency:
+  group: news-ai-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Loop POST /api/sync-news (aiBackfill) until done
+        env:
+          COUNT: ${{ github.event.inputs.count || '50' }}
+        run: |
+          done_total=0
+          for i in $(seq 1 20); do
+            left=$((COUNT - done_total))
+            [ "$left" -gt 0 ] || { echo "Checked $done_total stories. Done."; exit 0; }
+            n=$([ "$left" -gt 25 ] && echo 25 || echo "$left")
+            response=$(curl -s -o /tmp/body -w "%{http_code}" \
+              --max-time 120 --retry 2 --retry-delay 15 --retry-all-errors \
+              -X POST \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"aiBackfill\": $n}" \
+              "https://www.democracyunlocked.com/api/sync-news")
+            echo "Batch $i (asked for $n) — HTTP $response"
+            cat /tmp/body 2>/dev/null; echo
+            [ "$response" = "200" ] || exit 1
+            checked=$(python3 -c "import json;print(json.load(open('/tmp/body'))['aiLinking']['checked'])")
+            [ "$checked" -gt 0 ] || { echo "Nothing left to check. Checked $done_total stories."; exit 0; }
+            done_total=$((done_total + checked))
+          done
+          echo "Hit the batch cap after $done_total stories."
