@@ -7,6 +7,13 @@ import {
 } from 'lucide-react'
 import { FOUNDING_DOCUMENTS, type FoundingDocument, type DocumentSection } from '@/lib/data/founding-documents'
 
+/** The explanation, or the server's reason it couldn't give one (hourly limit, etc.). */
+async function readExplanation(res: Response): Promise<string> {
+  const data = await res.json().catch(() => null)
+  if (res.ok && data?.explanation) return data.explanation
+  return data?.error || 'Unable to load explanation. Please try again.'
+}
+
 export default function DocumentViewer() {
   const [activeDoc, setActiveDoc] = useState('declaration')
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set())
@@ -46,17 +53,14 @@ export default function DocumentViewer() {
 
     setAiExplaining(key)
     try {
+      // The server explains its own copy of the section; only ids are sent.
       const res = await fetch('/api/explain-document', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sectionTitle: section.title,
-          documentTitle: doc.title,
-          text: section.text.substring(0, 2000), // limit input size
-        }),
+        body: JSON.stringify({ documentId: doc.id, sectionId: section.id }),
       })
-      const data = await res.json()
-      setAiExplanations(prev => ({ ...prev, [key]: data.explanation }))
+      const explanation = await readExplanation(res)
+      setAiExplanations(prev => ({ ...prev, [key]: explanation }))
     } catch {
       setAiExplanations(prev => ({ ...prev, [key]: 'Unable to load explanation. Please try again.' }))
     } finally {
@@ -76,14 +80,14 @@ export default function DocumentViewer() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sectionTitle: section?.title || '',
-          documentTitle: doc.title,
+          documentId: doc.id,
+          sectionId: section?.id ?? selectedText.sectionId,
           text: selectedText.text,
           isSelection: true,
         }),
       })
-      const data = await res.json()
-      setAiExplanations(prev => ({ ...prev, [key]: data.explanation }))
+      const explanation = await readExplanation(res)
+      setAiExplanations(prev => ({ ...prev, [key]: explanation }))
     } catch {
       setAiExplanations(prev => ({ ...prev, [key]: 'Unable to load explanation. Please try again.' }))
     } finally {

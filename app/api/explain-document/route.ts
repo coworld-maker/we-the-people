@@ -1,47 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
+import { unstable_cache } from 'next/cache'
+import { FOUNDING_DOCUMENTS } from '@/lib/data/founding-documents'
+import { RateLimiter, clientIp } from '@/lib/rate-limit'
 
-// Explains passages of the founding documents. Every field went into the
-// prompt unbounded, so any signed-in account could use this as a free
-// general-purpose model on the site's key. Inputs are now capped and each
-// account gets a small hourly budget.
-const MAX_TEXT = 2000
-const MAX_TITLE = 200
-const PER_HOUR = 20
-// Per server instance — not a hard global limit, but it stops a single
-// session from looping the endpoint.
-const recent = new Map<string, number[]>()
+// Explains passages of the founding documents, for everyone, signed in or not.
+// The client names a document and section; the text sent to Claude is the
+// site's own copy of that section, and a highlighted passage must appear in
+// it. So the endpoint can't be used as a free general-purpose model: the most
+// it can ever explain is the founding documents.
+//  - Whole sections: one explanation per section, cached and shared by all
+//    visitors (about two dozen sections in all).
+//  - Highlighted passages: cached by passage too, and rate-limited per
+//    account or, signed out, per visitor.
+const MAX_SELECTION = 1000
+const perUser = new RateLimiter(20, 3_600_000)
+const perVisitor = new RateLimiter(10, 3_600_000)
+const allSignedOut = new RateLimiter(60, 3_600_000)
 
-function overLimit(userId: string): boolean {
-  const now = Date.now()
-  const hits = (recent.get(userId) ?? []).filter(t => now - t < 3_600_000)
-  if (hits.length >= PER_HOUR) { recent.set(userId, hits); return true }
-  hits.push(now)
-  recent.set(userId, hits)
-  return false
-}
-
-const clip = (v: unknown, n: number) => (typeof v === 'string' ? v : '').slice(0, n)
-
-export async function POST(request: NextRequest) {
-  try {
-    const { userId } = await auth()
-    if (!userId) return NextResponse.json({ error: 'Sign in to use explanations.' }, { status: 401 })
-    if (overLimit(userId)) {
-      return NextResponse.json({ error: 'You have reached the hourly limit. Try again later.' }, { status: 429 })
-    }
-
-    const body = await request.json()
-    const text = clip(body.text, MAX_TEXT)
-    const sectionTitle = clip(body.sectionTitle, MAX_TITLE)
-    const documentTitle = clip(body.documentTitle, MAX_TITLE)
-    const isSelection = body.isSelection === true
-
-    if (text.length < 5) {
-      return NextResponse.json({ error: 'Text is required' }, { status: 400 })
-    }
-
-    const systemPrompt = `You are a constitutional scholar and educator helping everyday Americans understand the founding documents of the United States. Your goal is to make complex 18th-century legal language accessible and interesting.
+const SYSTEM_PROMPT = `You are a constitutional scholar and educator helping everyday Americans understand the founding documents of the United States. Your goal is to make complex 18th-century legal language accessible and interesting.
 
 Guidelines:
 - Use clear, modern language that a high school student could understand
@@ -52,19 +29,40 @@ Guidelines:
 - Use concrete examples to illustrate abstract principles
 - If there are ongoing debates about interpretation, briefly acknowledge both perspectives`
 
-    let userPrompt: string
+const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-    if (isSelection) {
-      userPrompt = `A user is reading the ${documentTitle}, specifically the section titled "${sectionTitle}". They highlighted this particular passage and want to understand it better:
+async function askClaude(userPrompt: string): Promise<string> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_API_KEY || '',
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-5-20250929',
+      max_tokens: 800,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userPrompt }],
+    }),
+  })
+  if (!res.ok) {
+    // Throwing (rather than returning a message) keeps failures out of the cache.
+    throw new Error(`Anthropic API ${res.status}: ${await res.text()}`)
+  }
+  const data = await res.json()
+  const text = data.content
+    ?.filter((block: { type: string }) => block.type === 'text')
+    .map((block: { text: string }) => block.text)
+    .join('\n')
+  if (!text) throw new Error('Empty explanation')
+  return text
+}
 
-"${text}"
-
-Explain what this passage means in plain English. Include:
-1. What it literally says in modern language
-2. Why the founders included this specific language
-3. How this has been applied or interpreted in practice`
-    } else {
-      userPrompt = `Provide an analysis of this section from the ${documentTitle}:
+// Cached across requests and instances; arguments are part of the cache key.
+const explainSection = unstable_cache(
+  async (documentTitle: string, sectionTitle: string, text: string) =>
+    askClaude(`Provide an analysis of this section from the ${documentTitle}:
 
 Section: ${sectionTitle}
 
@@ -74,43 +72,60 @@ Provide:
 1. A brief overview of what this section establishes
 2. The historical context — what problem were the founders trying to solve?
 3. Key phrases or concepts that are especially important
-4. How this section remains relevant today`
+4. How this section remains relevant today`),
+  ['explain-document-section-v1'],
+  { revalidate: false },
+)
+
+const explainPassage = unstable_cache(
+  async (documentTitle: string, sectionTitle: string, passage: string) =>
+    askClaude(`A user is reading the ${documentTitle}, specifically the section titled "${sectionTitle}". They highlighted this particular passage and want to understand it better:
+
+"${passage}"
+
+Explain what this passage means in plain English. Include:
+1. What it literally says in modern language
+2. Why the founders included this specific language
+3. How this has been applied or interpreted in practice`),
+  ['explain-document-passage-v1'],
+  { revalidate: false },
+)
+
+export async function POST(request: NextRequest) {
+  try {
+    if (!process.env.ANTHROPIC_API_KEY) {
+      return NextResponse.json({ error: 'Explanations are unavailable right now.' }, { status: 503 })
     }
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY || '',
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-5-20250929',
-        max_tokens: 800,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
-    })
-
-    if (!res.ok) {
-      const err = await res.text()
-      console.error('Anthropic API error:', err)
-      return NextResponse.json({ error: 'Failed to generate explanation' }, { status: 500 })
+    const body = await request.json().catch(() => ({}))
+    const doc = FOUNDING_DOCUMENTS.find(d => d.id === body.documentId)
+    const section = doc?.sections.find(s => s.id === body.sectionId)
+    if (!doc || !section) {
+      return NextResponse.json({ error: 'Unknown document section' }, { status: 400 })
     }
 
-    const data = await res.json()
+    if (body.isSelection !== true) {
+      const explanation = await explainSection(doc.title, section.title, section.text)
+      return NextResponse.json({ explanation })
+    }
 
-    const explanation = data.content
-      ?.filter((block: { type: string }) => block.type === 'text')
-      .map((block: { text: string }) => block.text)
-      .join('\n') || 'Unable to generate explanation.'
+    const passage = squash(typeof body.text === 'string' ? body.text : '')
+    if (passage.length < 5 || passage.length > MAX_SELECTION || !squash(section.text).includes(passage)) {
+      return NextResponse.json({ error: 'Highlight a passage from this section to explain it.' }, { status: 400 })
+    }
 
+    const { userId } = await auth()
+    const allowed = userId
+      ? perUser.take(userId)
+      : perVisitor.take(clientIp(request.headers)) && allSignedOut.take('all')
+    if (!allowed) {
+      return NextResponse.json({ error: 'You have reached the hourly limit for explanations. Try again later.' }, { status: 429 })
+    }
+
+    const explanation = await explainPassage(doc.title, section.title, passage)
     return NextResponse.json({ explanation })
   } catch (error) {
     console.error('Document explanation error:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate explanation' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to generate explanation' }, { status: 500 })
   }
 }

@@ -3,11 +3,15 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useCallback } from 'react'
 import { Search, X, MapPin, Users, Check, SlidersHorizontal, ChevronDown } from 'lucide-react'
+import { ALL_STATES, STATE_NAME_BY_CODE } from '@/lib/data/state-impact-weights'
 
 interface Props {
   policyAreas: string[]
+  /** The account's saved state, or one picked here (?state=). */
   userState: string | null
-  // /bills is public; "voted by me" and the state filters need an account.
+  /** userState is the account's saved one; otherwise a state picker shows. */
+  stateFromAccount: boolean
+  // /bills is public; only "voted by me" needs an account.
   signedIn: boolean
   /** Server-rendered controls (the stage pills) shown inside the Filters panel. */
   children?: React.ReactNode
@@ -21,7 +25,7 @@ const VOTED_OPTIONS = [
   { value: 'no',  label: 'Not voted yet' },
 ] as const
 
-export default function BillFilters({ policyAreas, userState, signedIn, children, extraActive = 0 }: Props) {
+export default function BillFilters({ policyAreas, userState, stateFromAccount, signedIn, children, extraActive = 0 }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -200,14 +204,26 @@ export default function BillFilters({ policyAreas, userState, signedIn, children
           label={userState ? `Voted on by ${userState}` : 'Voted on by my state'}
           activeCls="bg-[--accent-light] text-[--accent] border-accent/40"
         />
-        {!signedIn ? (
-          <p className="text-2xs text-[--text-muted] italic">
-            <a href="/sign-in?redirect_url=%2Fbills" className="underline">Sign in</a> to filter by your state and your votes.
-          </p>
-        ) : !userState && (
-          <p className="text-2xs text-[--text-muted] italic">
-            Pick your state on the <a href="/my-representatives" className="underline">map</a> to enable state filters.
-          </p>
+        {/* No saved account state (signed out, or never picked one): choose
+            one here. It goes in the URL, so the filtered list can be shared. */}
+        {!stateFromAccount && (
+          <select
+            aria-label="Your state"
+            value={userState ?? ''}
+            onChange={e => {
+              const p = new URLSearchParams(searchParams.toString())
+              p.delete('page')
+              if (e.target.value) p.set('state', e.target.value)
+              else { p.delete('state'); p.delete('affectsState'); p.delete('votedInState') }
+              router.push(`/bills?${p.toString()}`)
+            }}
+            className="px-2.5 py-1 border border-[--border] rounded-full text-xs text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] outline-none"
+          >
+            <option value="">{userState ? 'Clear state' : 'Pick your state'}</option>
+            {ALL_STATES.map(code => (
+              <option key={code} value={code}>{STATE_NAME_BY_CODE[code] ?? code}</option>
+            ))}
+          </select>
         )}
       </div>
       </div>

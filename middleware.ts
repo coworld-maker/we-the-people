@@ -46,6 +46,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/bills/(.*)/slug',             // id -> readable slug, for the old-link redirect below             // full bill text (public record, cached after first fetch)
   '/api/state-bills',                 // Open States feed behind the public /state-bills page
   '/api/compare',                     // rep records on /my-representatives; your-vote match only when signed in
+  '/api/explain-document',            // AI explanations on /documents: site's own text only, cached, rate-limited
   '/api/sync-bills',            // bill sync (protected by CRON_SECRET)
   '/api/sync-congress-votes',   // vote sync (protected by CRON_SECRET)
   '/api/sync-representatives',  // rep sync (protected by CRON_SECRET)

@@ -8,7 +8,7 @@ import { foldAppointments } from '@/lib/data/appointments'
 import { plainAction, committeeShort } from '@/lib/utils/latestAction'
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
-import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
+import { getStateImpact, impactBadgeLabel, ALL_STATES } from '@/lib/data/state-impact-weights'
 import { displayStatusLabel, congressForDate } from '@/lib/bill-status'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 import { billPath } from '@/lib/data/billSlug'
@@ -185,7 +185,7 @@ export default async function BillsPage({
   searchParams: Promise<{
     page?: string; search?: string; status?: string; stage?: string; year?: string;
     policyArea?: string; affectsState?: string; votedInState?: string; voted?: string;
-    groupBy?: string; sort?: string; recent?: string; ceremonial?: string;
+    groupBy?: string; sort?: string; recent?: string; ceremonial?: string; state?: string;
   }>
 }) {
   // Public (search engines, links from the landing page and search). Signed in
@@ -201,7 +201,11 @@ export default async function BillsPage({
   const userRow = userId
     ? await prisma.user.findUnique({ where: { clerkId: userId }, select: { id: true, state: true } })
     : null
-  const userState = userRow?.state ?? null
+  // The state filters work signed out too: a visitor picks a state, carried in
+  // the URL (?state=GA) so a filtered list can be shared. A saved account
+  // state takes precedence.
+  const pickedState = params.state && ALL_STATES.includes(params.state.toUpperCase()) ? params.state.toUpperCase() : null
+  const userState = userRow?.state ?? pickedState
   const userInternalId = userRow?.id ?? null
 
   const affectsState     = params.affectsState === '1' && userState ? userState : undefined
@@ -249,6 +253,7 @@ export default async function BillsPage({
     if (params.groupBy)      q.set('groupBy', params.groupBy)
     if (params.sort)         q.set('sort', params.sort)
     if (params.recent)       q.set('recent', params.recent)
+    if (pickedState)         q.set('state', pickedState)
     if (includeCeremonial)   q.set('ceremonial', '1')
     return q.toString()
   }
@@ -275,6 +280,7 @@ export default async function BillsPage({
     if (filter === 'most_lobbied')  q.set('sort', 'most_lobbied')
     if (filter === 'moving')        q.set('recent', '1')
     if (filter === 'by_topic')      q.set('groupBy', 'policy')
+    if (pickedState)                q.set('state', pickedState)
     if (includeCeremonial)          q.set('ceremonial', '1')
     return `/bills?${q.toString()}`
   }
@@ -326,7 +332,7 @@ export default async function BillsPage({
         </p>
       </div>
 
-      <BillFilters policyAreas={policyAreas} userState={userState} signedIn={!!userId} extraActive={params.stage ? 1 : 0}>
+      <BillFilters policyAreas={policyAreas} userState={userState} stateFromAccount={!!userRow?.state} signedIn={!!userId} extraActive={params.stage ? 1 : 0}>
         {/* Legislative stage — the split that matters most to a reader. Most bills
             never leave committee, so "introduced" and "passed the House" sitting
             in one undifferentiated list hides the real signal. */}

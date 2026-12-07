@@ -72,12 +72,13 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
   const [noSource, setNoSource] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
 
-  // Generating costs AI credit, so it's signed-in only (the POST checks too).
-  // Signed-out visitors can read a stored analysis but never trigger one. The
-  // 401/404 fallback covers Clerk not loading (ad blockers, preview domains).
+  // Anyone can generate a missing map. Signed in it starts on page load;
+  // signed out it waits for a click (the POST rate-limits signed-out use and
+  // never regenerates a stored map). authBlocked covers an endpoint that
+  // refuses with 401/404.
   const { isLoaded, isSignedIn } = useAuth()
   const [authBlocked, setAuthBlocked] = useState(false)
-  const canGenerate = !(isLoaded && !isSignedIn) && !authBlocked
+  const canGenerate = !authBlocked
 
   // Load impacts + map data in parallel
   useEffect(() => {
@@ -102,10 +103,9 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
 
   // Auto-generate impacts on first view (signed-in only) when none exist yet:
   // one Claude call that reads the bill's text and official summary.
-  // Waits for Clerk to confirm a session: canGenerate is also true while
-  // Clerk is still loading, so this used to POST for every signed-out visitor
-  // whose map data arrived first (a 401 in the console on most bill pages).
-  // If Clerk never loads, the manual Generate button below still works.
+  // Waits for Clerk to confirm a session, so a signed-out page load (or a
+  // crawler) never starts one. If Clerk never loads, the manual Generate
+  // button below still works.
   const triggeredRef = useRef(false)
   useEffect(() => {
     if (loading || impacts || generating || triggeredRef.current || !canGenerate || !(isLoaded && isSignedIn)) return
@@ -206,7 +206,7 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
             </p>
           </div>
         ) : !impacts && !canGenerate ? (
-          /* Signed out and no stored analysis: say so plainly, no error. */
+          /* The endpoint refused (an older deployment): say so plainly, no error. */
           <div className="text-center py-6">
             <Sparkles className="w-6 h-6 text-orange-500 mx-auto mb-3 opacity-60" />
             <p className="text-sm font-semibold text-[--text] mb-1">No impact analysis yet</p>
@@ -219,6 +219,21 @@ export default function BillImpactMap({ billId, userState = null }: Props) {
             >
               Sign in to generate it
             </Link>
+          </div>
+        ) : !impacts && isLoaded && !isSignedIn ? (
+          /* Signed out, no stored analysis: generate on request, not on page
+             load, so crawlers rendering the page don't each start a Claude call. */
+          <div className="text-center py-6">
+            <Sparkles className="w-6 h-6 text-orange-500 mx-auto mb-3 opacity-60" />
+            <p className="text-sm font-semibold text-[--text] mb-1">No impact analysis yet</p>
+            <p className="text-xs text-[--text-muted] mb-4 max-w-xs mx-auto">
+              Map which states this bill names or affects, estimated by AI from the bill&apos;s text.
+            </p>
+            <button onClick={handleGenerate} className="btn-primary text-xs px-4 py-2">
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3" /> Generate impact map
+              </span>
+            </button>
           </div>
         ) : !impacts ? (
           /* Fallback — auto-trigger hasn't fired yet (effect race) */
