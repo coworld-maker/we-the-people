@@ -155,7 +155,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       - name: Work out the sitting Congress
-        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
+        run: python3 .github/scripts/congress_now.py | tee -a "$GITHUB_ENV"
       - name: POST /api/sync-congress-votes (house, session 2)
         run: |
           # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
@@ -190,7 +190,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       - name: Work out the sitting Congress
-        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
+        run: python3 .github/scripts/congress_now.py | tee -a "$GITHUB_ENV"
       - name: POST /api/sync-congress-votes (house, session 1)
         run: |
           # Normal run: newest unsynced roll calls. With house_rolls set, re-fetch
@@ -225,7 +225,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       - name: Work out the sitting Congress
-        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
+        run: python3 .github/scripts/congress_now.py | tee -a "$GITHUB_ENV"
       - name: POST /api/sync-congress-votes (senate, session 2)
         run: |
           # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
@@ -260,7 +260,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       - name: Work out the sitting Congress
-        run: python3 .github/scripts/congress_now.py | tee -a \"$GITHUB_ENV\"
+        run: python3 .github/scripts/congress_now.py | tee -a "$GITHUB_ENV"
       - name: POST /api/sync-congress-votes (senate, session 1)
         run: |
           # Normal run: newest unsynced roll calls. With senate_rolls set, re-fetch
