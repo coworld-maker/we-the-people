@@ -34,6 +34,7 @@ model User {
   profilePublic      Boolean   @default(false)
   votesPublic        Boolean   @default(false)
   emailNotifications Boolean   @default(true)
+  digestSentAt       DateTime? // last weekly digest sent; a re-run skips anyone sent in the last 6 days
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt

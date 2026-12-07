@@ -1,0 +1,40 @@
+name: Weekly digest email
+
+# Sends the weekly "what your delegation did" email. Mondays 12:00 UTC
+# (7 AM Eastern). Moved here from a Vercel cron job, which never fired on
+# 2026-12-07. Safe to re-run: the route skips anyone already sent in the last
+# 6 days (User.digestSentAt / DigestSubscriber.lastSentAt).
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: GET /api/cron/digest
+        run: |
+          response=$(curl -s -o /tmp/body -w "%{http_code}" \
+            --max-time 320 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.democracyunlocked.com/api/cron/digest")
+          echo "Response code: $response"
+          cat /tmp/body 2>/dev/null
+          echo
+          # No --retry: a timed-out request may still be sending. Re-run by hand
+          # instead; already-sent people are skipped.
+          [ "$response" = "200" ] || exit 1
+          python3 - <<'EOF'
+          import json
+          b = json.load(open('/tmp/body'))
+          skipped = b['users']['skipped'] + b['subscribers']['skipped']
+          print(f"Sent {b['users']['sent']} account holders, {b['subscribers']['sent']} ZIP subscribers; skipped {skipped}")
+          if skipped:
+              print(f"::warning::{skipped} digest(s) not sent; check Vercel logs for [email] errors, then re-run this workflow")
+          EOF

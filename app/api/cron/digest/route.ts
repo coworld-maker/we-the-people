@@ -1,5 +1,7 @@
 /**
- * Weekly digest cron — Mondays 12:00 UTC = 7 AM Eastern (vercel.json); it used
+ * Weekly digest — Mondays 12:00 UTC = 7 AM Eastern, sent by the GitHub workflow
+ * .github/workflows/weekly-digest.yml (the Vercel cron never fired on
+ * 2026-12-07). Re-runs skip anyone sent in the last 6 days. It used
  * to run at 08:00 UTC, i.e. 3 AM Eastern, and sank under the morning's mail. One template
  * (lib/digest/template.ts) for both audiences:
  *   - account holders with emailNotifications: their state's senators' votes,
@@ -79,7 +81,8 @@ export async function GET(req: NextRequest) {
 
   const [users, subs] = preview ? [[], []] as const : await Promise.all([
     prisma.user.findMany({
-      where: { emailNotifications: true },
+      // Skip anyone already sent this week, so a re-run can't double-send.
+      where: { emailNotifications: true, OR: [{ digestSentAt: null }, { digestSentAt: { lt: sixDaysAgo } }] },
       select: {
         id: true, firstName: true, state: true, emailEncrypted: true, emailIv: true, emailTag: true,
         billFollows: { select: { billId: true } },
@@ -131,7 +134,10 @@ export async function GET(req: NextRequest) {
       links: [{ label: 'Your dashboard', url: `${BASE_URL}/dashboard` }, ...generalLinks],
     })
     const ok = await sendEmail({ to: email, subject: digestSubject(d), html: buildWeeklyDigestHtml(d), text: buildWeeklyDigestText(d) })
-    if (ok) usersSent++; else usersSkipped++
+    if (ok) {
+      usersSent++
+      await prisma.user.update({ where: { id: u.id }, data: { digestSentAt: new Date() } })
+    } else usersSkipped++
   }
 
   // ── ZIP-only subscribers ─────────────────────────────────────────────────

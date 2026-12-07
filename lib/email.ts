@@ -29,6 +29,22 @@ export interface EmailPayload {
   headers?: Record<string, string>
 }
 
+// Resend allows 10 requests a second. Bulk senders (weekly digest, new
+// delegation) call this in a loop with nothing in between, and on 2026-12-07
+// 14 of 24 digests were refused with 429. Space sends ≥250 ms apart (4/s,
+// headroom for other traffic) and retry a 429 after the time Resend asks for.
+const MIN_GAP_MS = 250
+const MAX_429_RETRIES = 3
+let nextSlot = 0
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+async function waitTurn(): Promise<void> {
+  const now = Date.now()
+  const at = Math.max(now, nextSlot)
+  nextSlot = at + MIN_GAP_MS
+  if (at > now) await sleep(at - now)
+}
+
 export async function sendEmail(payload: EmailPayload): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
@@ -37,30 +53,37 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
   }
 
   try {
-    const res = await fetch(RESEND_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: FROM,
-        to: Array.isArray(payload.to) ? payload.to : [payload.to],
-        subject: payload.subject,
-        html: payload.html,
-        ...(payload.text ? { text: payload.text } : {}),
-        reply_to: payload.replyTo,
-        ...(payload.headers ? { headers: payload.headers } : {}),
-      }),
+    const body = JSON.stringify({
+      from: FROM,
+      to: Array.isArray(payload.to) ? payload.to : [payload.to],
+      subject: payload.subject,
+      html: payload.html,
+      ...(payload.text ? { text: payload.text } : {}),
+      reply_to: payload.replyTo,
+      ...(payload.headers ? { headers: payload.headers } : {}),
     })
 
-    if (!res.ok) {
+    for (let attempt = 0; ; attempt++) {
+      await waitTurn()
+      const res = await fetch(RESEND_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body,
+      })
+      if (res.ok) return true
+
       const err = await res.text()
+      if (res.status === 429 && attempt < MAX_429_RETRIES) {
+        const retryAfter = Number(res.headers.get('retry-after'))
+        await sleep(retryAfter > 0 ? Math.min(retryAfter, 10) * 1000 : 1000 * (attempt + 1))
+        continue
+      }
       console.error('[email] Resend error:', res.status, err)
       return false
     }
-
-    return true
   } catch (e) {
     console.error('[email] fetch failed:', e)
     return false
