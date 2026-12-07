@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server'
 import { unstable_cache } from 'next/cache'
 import { FOUNDING_DOCUMENTS } from '@/lib/data/founding-documents'
 import { RateLimiter, clientIp } from '@/lib/rate-limit'
+import { callClaude } from '@/lib/services/aiService'
 
 // Explains passages of the founding documents, for everyone, signed in or not.
 // The client names a document and section; the text sent to Claude is the
@@ -31,30 +32,11 @@ Guidelines:
 
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 
+// The site's shared Claude call and model. This route used to name its own
+// model, which was retired on 2026-11-30 and broke explanations for everyone.
+// Errors throw, which keeps failures out of the cache.
 async function askClaude(userPrompt: string): Promise<string> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': process.env.ANTHROPIC_API_KEY || '',
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-5-20250929',
-      max_tokens: 800,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: userPrompt }],
-    }),
-  })
-  if (!res.ok) {
-    // Throwing (rather than returning a message) keeps failures out of the cache.
-    throw new Error(`Anthropic API ${res.status}: ${await res.text()}`)
-  }
-  const data = await res.json()
-  const text = data.content
-    ?.filter((block: { type: string }) => block.type === 'text')
-    .map((block: { text: string }) => block.text)
-    .join('\n')
+  const text = (await callClaude(userPrompt, SYSTEM_PROMPT, true, 800)).trim()
   if (!text) throw new Error('Empty explanation')
   return text
 }
