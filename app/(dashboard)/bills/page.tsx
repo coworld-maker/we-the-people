@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ChevronRight, ChevronDown, FileText, Calendar, Vote as VoteIcon, MapPin, Users, Sparkles } from 'lucide-react'
 import { billTldr } from '@/lib/data/billTldr'
 import { foldAppointments } from '@/lib/data/appointments'
+import { plainAction, committeeShort } from '@/lib/utils/latestAction'
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
@@ -71,9 +72,10 @@ function BillRow({ bill, userState, showPolicyBadge = true }: {
   const stateImpact = getStateImpact(bill.stateImpacts, userState)
   const official = bill.shortTitle || bill.title
   const tldr = billTldr(bill.aiSummary)
+  const where = bill.status === 'in_committee' && !st.expired ? committeeShort(bill.latestActionText) : null
 
   return (
-    <Link href={billPath(bill)} className="group flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-[--surface-secondary] transition-colors">
+    <Link href={billPath(bill)} className="group flex items-center gap-3 px-4 sm:px-5 py-2.5 hover:bg-[--surface-secondary] transition-colors">
       <div className="flex-1 min-w-0">
         <h2 className="font-sans text-sm font-semibold text-[--text] group-hover:text-[--accent] transition-colors leading-snug line-clamp-2">
           {tldr && (
@@ -83,7 +85,16 @@ function BillRow({ bill, userState, showPolicyBadge = true }: {
         </h2>
         <div className="flex items-center gap-1.5 mt-1 text-xs text-[--text-muted] min-w-0">
           <BillTypeBadge billType={bill.billType} billNumber={bill.billNumber} />
-          <span className={`badge border shrink-0 ${st.cls}`}>{st.label}</span>
+          {/* "In House Judiciary" says more than "In Committee" (the stage of
+              ~8 in 10 bills). Rule-based from the latest action; the full
+              sentence is the tooltip. Falls back to the stage badge. */}
+          {where ? (
+            <span className={`badge border min-w-0 ${st.cls} normal-case`} title={plainAction(bill.latestActionText) ?? undefined}>
+              <span className="truncate">In {where}</span>
+            </span>
+          ) : (
+            <span className={`badge border shrink-0 ${st.cls}`}>{st.label}</span>
+          )}
           {showPolicyBadge && bill.policyArea && (
             <span className="hidden md:inline shrink-0">{bill.policyArea} ·</span>
           )}
@@ -262,6 +273,7 @@ export default async function BillsPage({
     if (filter === 'most_lobbied')  q.set('sort', 'most_lobbied')
     if (filter === 'moving')        q.set('recent', '1')
     if (filter === 'by_topic')      q.set('groupBy', 'policy')
+    if (includeCeremonial)          q.set('ceremonial', '1')
     return `/bills?${q.toString()}`
   }
 
@@ -291,42 +303,25 @@ export default async function BillsPage({
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="mb-6 flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[--text]">Bills</h1>
-          <p className="text-sm text-[--text-secondary] mt-1">
-            {total.toLocaleString()} bill{total !== 1 ? 's' : ''} · the {currentCongress}th Congress is in session
-            {groupByPolicy && grouped && <> · {grouped.length} polic{grouped.length === 1 ? 'y area' : 'y areas'}</>}
-          </p>
+      {/* Count, ceremonial note and title on two lines (was four rows plus a
+          List / By policy area toggle that duplicated the "By topic" pill). */}
+      <div className="mb-4">
+        <h1 className="font-display text-2xl font-extrabold text-[--text]">Bills</h1>
+        <p className="text-sm text-[--text-secondary] mt-1">
+          {total.toLocaleString()} bill{total !== 1 ? 's' : ''} · the {currentCongress}th Congress is in session
+          {groupByPolicy && grouped && <> · {grouped.length} polic{grouped.length === 1 ? 'y area' : 'y areas'}</>}
           {ceremonialHidden > 0 ? (
-            <p className="text-xs text-[--text-muted] mt-1">
-              {ceremonialHidden.toLocaleString()} ceremonial resolution{ceremonialHidden !== 1 ? 's' : ''} (awareness
-              months, honors, anniversaries) not shown.{' '}
-              <Link href={`/bills?${ceremonialToggleQuery(true)}`} className="underline hover:text-[--text]">Show them</Link>
-            </p>
+            <span className="text-[--text-muted]" title="Awareness months, honors and anniversaries: resolutions that carry no policy.">
+              {' '}· {ceremonialHidden.toLocaleString()} ceremonial resolution{ceremonialHidden !== 1 ? 's' : ''} hidden (
+              <Link href={`/bills?${ceremonialToggleQuery(true)}`} className="underline hover:text-[--text]">show</Link>)
+            </span>
           ) : includeCeremonial && !params.search ? (
-            <p className="text-xs text-[--text-muted] mt-1">
-              Including ceremonial resolutions.{' '}
-              <Link href={`/bills?${ceremonialToggleQuery(false)}`} className="underline hover:text-[--text]">Hide them</Link>
-            </p>
+            <span className="text-[--text-muted]">
+              {' '}· including ceremonial resolutions (
+              <Link href={`/bills?${ceremonialToggleQuery(false)}`} className="underline hover:text-[--text]">hide</Link>)
+            </span>
           ) : null}
-        </div>
-
-        {/* View-mode segmented control */}
-        <div className="inline-flex rounded-lg border border-[--border] bg-[--surface] overflow-hidden text-xs font-semibold">
-          <Link
-            href={`/bills?${(() => { const q = new URLSearchParams(); ['search','status','stage','year','policyArea','affectsState','votedInState','voted'].forEach(k => { if ((params as any)[k]) q.set(k, (params as any)[k]) }); return q.toString() })()}`}
-            className={`px-3 py-1.5 transition-colors ${!groupByPolicy ? 'bg-[--accent] text-white' : 'text-[--text-secondary] hover:bg-[--surface-secondary]'}`}
-          >
-            List
-          </Link>
-          <Link
-            href={`/bills?${(() => { const q = new URLSearchParams(); ['search','status','stage','year','policyArea','affectsState','votedInState','voted'].forEach(k => { if ((params as any)[k]) q.set(k, (params as any)[k]) }); q.set('groupBy', 'policy'); return q.toString() })()}`}
-            className={`px-3 py-1.5 transition-colors border-l border-[--border] ${groupByPolicy ? 'bg-[--accent] text-white' : 'text-[--text-secondary] hover:bg-[--surface-secondary]'}`}
-          >
-            By policy area
-          </Link>
-        </div>
+        </p>
       </div>
 
       <BillFilters policyAreas={policyAreas} userState={userState} signedIn={!!userId} extraActive={params.stage ? 1 : 0}>
@@ -366,8 +361,9 @@ export default async function BillsPage({
         </div>
       </BillFilters>
 
-      {/* Quick-filter pill tabs */}
-      <div className="flex gap-2 flex-wrap mb-4">
+      {/* Quick-filter pill tabs: one row; on phones it scrolls sideways
+          rather than wrapping to a second row above the list. */}
+      <div className="flex gap-2 mb-4 overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap scrollbar-hide">
         {([
           { id: 'all',           label: 'All bills' },
           ...(userState ? [{ id: 'affects_state', label: `Affects ${userState}` }] : []),
@@ -379,7 +375,7 @@ export default async function BillsPage({
           <Link
             key={tab.id}
             href={quickFilterHref(tab.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               quickFilter === tab.id
                 ? 'bg-[--accent] text-white border-[--accent]'
                 : 'bg-[--surface] text-[--text-secondary] border-[--border] hover:border-[--accent] hover:text-[--accent]'

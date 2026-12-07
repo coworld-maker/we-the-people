@@ -213,8 +213,31 @@ export default function ScorecardDetailPage() {
         <ArrowLeft className="w-3.5 h-3.5" /> Back to Scorecards
       </Link>
 
+      {/* Placeholder with the header card's shape while the scorecard loads.
+          The card used to appear only once data arrived, pushing the tabs and
+          everything under them ~300px down (layout shift 0.38 on a phone). */}
+      {loading && (
+        <div className="card overflow-hidden mb-6" aria-hidden="true">
+          <div className="h-1.5 bg-[--surface-tertiary]" />
+          <div className="p-5 sm:p-6 animate-pulse">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[--surface-tertiary] shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-6 w-48 max-w-full rounded bg-[--surface-tertiary]" />
+                <div className="h-4 w-64 max-w-full rounded bg-[--surface-secondary]" />
+                <div className="h-6 w-56 max-w-full rounded bg-[--surface-secondary]" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-4 pt-4 border-t border-[--border]">
+              {[0, 1, 2, 3].map(i => <div key={i} className="h-[62px] rounded-lg bg-[--surface-secondary]" />)}
+            </div>
+            <div className="h-4 w-52 mt-3 rounded bg-[--surface-secondary]" />
+          </div>
+        </div>
+      )}
+
       {/* Rep header card */}
-      {hasRepInfo && (
+      {hasRepInfo && !loading && (
         <div className="card overflow-hidden mb-6">
           <div className={`h-1.5 ${partyColor}`} />
           <div className="p-5 sm:p-6">
@@ -304,6 +327,9 @@ export default function ScorecardDetailPage() {
                     <div className="text-2xs text-[--text-muted] mt-0.5">Independent: no party caucus</div>
                   )}
                 </div>
+                <Link href="/scorecards/how-we-score" className="col-span-2 sm:col-span-4 text-xs text-[--accent] hover:underline justify-self-start">
+                  How these numbers are calculated →
+                </Link>
               </div>
             )}
 

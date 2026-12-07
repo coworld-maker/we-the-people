@@ -1,8 +1,39 @@
 // app/(dashboard)/scorecards/[bioguideId]/page.tsx
+import type { Metadata } from 'next'
+import prisma from '@/lib/prisma'
+import { nameToAbbr } from '@/lib/utils/state-codes'
 import ScorecardDetailPage from '@/components/scorecards/ScorecardDetailPage'
 
-export const metadata = {
-  title: 'Official Scorecard',
+// Metadata is the only server work here (the scorecard itself loads in the
+// browser), so cache it like the bill pages do.
+export const revalidate = 3600
+
+// Every scorecard used to be titled "Official Scorecard": search results,
+// browser tabs and link previews didn't say whose it was.
+export async function generateMetadata({ params }: { params: Promise<{ bioguideId: string }> }): Promise<Metadata> {
+  const { bioguideId } = await params
+  const rep = await prisma.representative
+    .findUnique({
+      where: { bioguideId },
+      select: { fullName: true, party: true, state: true, district: true, chamber: true },
+    })
+    .catch(() => null)
+  if (!rep) return { title: 'Official Scorecard' }
+
+  // Representative.state is the full name ("Delaware"); at-large seats have no district.
+  const st = nameToAbbr(rep.state) ?? rep.state
+  const seat = rep.chamber === 'Senate' || !rep.district ? st : `${st}-${rep.district}`
+  const office = rep.chamber === 'Senate' ? 'Sen.' : 'Rep.'
+  const title = `${rep.fullName} (${rep.party}-${seat}) voting record`
+  const description =
+    `How ${office} ${rep.fullName} (${rep.party}-${seat}) voted on bills in Congress: Yea and Nay record, ` +
+    'attendance and party-line voting, from official roll calls.'
+  return {
+    title, // the root layout's template appends "| Democracy Unlocked"
+    description,
+    alternates: { canonical: `/scorecards/${bioguideId}` },
+    openGraph: { title, description, url: `/scorecards/${bioguideId}` },
+  }
 }
 
 export default async function Page() {

@@ -50,7 +50,7 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
             </div>
             <div className="space-y-4">
               {cons.map(c => (
-                <div key={c.id} className="pl-4 py-1 border-l-2 border-[--gold]">
+                <div key={c.id} className="pl-4 py-1 border-l-2 border-[#A87F2E]">
                   <div className="flex items-center gap-2 mb-1.5">
                     <h4 className="text-sm font-semibold text-[--text]">{c.title}</h4>
                     <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{c.category}</span>

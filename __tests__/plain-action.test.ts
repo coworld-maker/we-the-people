@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { plainAction } from '@/lib/utils/latestAction'
+import { plainAction, committeeShort } from '@/lib/utils/latestAction'
 import { foldAppointments, isAppointment } from '@/lib/data/appointments'
 
 // Phrasings are real Bill.latestActionText values from the 119th Congress.
@@ -55,4 +55,15 @@ describe('foldAppointments', () => {
   it('only matches the title opening', () => {
     expect(isAppointment('To require the appointment of an inspector general')).toBe(false)
   })
+})
+
+describe('committeeShort', () => {
+  it.each([
+    ['Referred to the House Committee on the Judiciary.', 'House Judiciary'],
+    ['Read twice and referred to the Committee on Finance.', 'Senate Finance'],
+    ['Referred to the House Committee on House Administration.', 'House Administration'],
+    ['Referred to the Subcommittee on Health.', 'Subcommittee on Health'],
+    ['Referred to the Committee on Energy and Commerce, and in addition to the Committee on Ways and Means, for a period to be subsequently determined by the Speaker.', '2 House committees'],
+  ])('%s', (t, expected) => expect(committeeShort(t)).toBe(expected))
+  it.each([null, 'Placed on the Union Calendar, Calendar No. 401.', 'Became Public Law No: 119-42.'])('null: %s', t => expect(committeeShort(t)).toBeNull())
 })

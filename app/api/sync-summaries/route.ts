@@ -79,8 +79,27 @@ export async function POST(req: NextRequest) {
   })
   const taken = thisWeek.map(b => b.id)
 
-  const legacy = thisWeek.length < limit ? await prisma.bill.findMany({
-    where: { ...legacyWhere, id: { notIn: taken } }, orderBy: prominenceOrder, take: limit - thisWeek.length, select: { id: true },
+  // 0b. RECENT bills still waiting on Congress for text or a summary — moved
+  //     in the last 30 days, last tried over a day ago. They sit at the top of
+  //     /bills, so a weekly retry left them as bare titles for up to a week
+  //     after the text appeared (50 of the week's bills on 2026-12-07). A retry
+  //     with still no source only asks Congress.gov; it makes no Claude call.
+  const monthAgo = new Date(Date.now() - 30 * 86_400_000)
+  const recentAwaiting = taken.length < limit ? await prisma.bill.findMany({
+    where: {
+      billType: { notIn: CEREMONIAL },
+      aiSummary: null,
+      aiAnalyzedAt: { lt: new Date(Date.now() - 86_400_000) },
+      latestActionDate: { gte: monthAgo },
+      id: { notIn: taken },
+    },
+    orderBy: [{ latestActionDate: { sort: 'desc' as const, nulls: 'last' as const } }],
+    take: limit - taken.length, select: { id: true },
+  }) : []
+  taken.push(...recentAwaiting.map(b => b.id))
+
+  const legacy = taken.length < limit ? await prisma.bill.findMany({
+    where: { ...legacyWhere, id: { notIn: taken } }, orderBy: prominenceOrder, take: limit - taken.length, select: { id: true },
   }) : []
   taken.push(...legacy.map(b => b.id))
   const fresh = taken.length < limit
@@ -101,6 +120,7 @@ export async function POST(req: NextRequest) {
   const candidates = [
     // force only when re-doing a legacy-format summary; a never-analyzed bill doesn't need it
     ...thisWeek.map(b => ({ id: b.id, force: b.aiAnalyzedAt !== null })),
+    ...recentAwaiting.map(b => ({ id: b.id, force: true })),
     ...legacy.map(b => ({ id: b.id, force: true })),
     ...fresh.map(b => ({ id: b.id, force: false })),
     ...awaiting.map(b => ({ id: b.id, force: true })),
@@ -123,8 +143,8 @@ export async function POST(req: NextRequest) {
       await AIService.analyzeAndSaveBill(bill.id, { force: bill.force })
       processed++
     } catch (e) {
-      // No published summary or text yet: handled (stamped for a retry next
-      // week), and counted as processed so the nightly loop doesn't stop on
+      // No published summary or text yet: handled (stamped for a retry —
+      // next day if it moved in the last 30 days, else next week), and counted as processed so the nightly loop doesn't stop on
       // a batch that happens to be all unpublished bills.
       if ((e as Error)?.name === 'NoBillSourceError') { noSource++; processed++; return }
       failed++

@@ -34,9 +34,12 @@ export const TONE = {
     text: 'text-[--gold-text]',
     soft: 'bg-[--gold-light]',
     pill: 'bg-[--gold-light] text-[--gold-text] border-[--gold-light]',
-    bar: 'bg-[--gold]',
-    border: 'border-[--gold]',
-    hex: '#C79A3E',
+    // Bars, borders and chart fills use a darker gold than --gold: #C79A3E was
+    // 2.6:1 on white, under the 3:1 WCAG asks of graphics; #A87F2E is 3.7:1
+    // (3.0:1 on the bar track). Text uses --gold-text (≥4.9:1 everywhere).
+    bar: 'bg-[#A87F2E]',
+    border: 'border-[#A87F2E]',
+    hex: '#A87F2E',
   },
   other: {
     text: 'text-[--text-muted]',

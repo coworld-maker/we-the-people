@@ -161,7 +161,8 @@ export default async function ScorecardsPage() {
       <section id="how-it-works" className="scroll-mt-20 mb-12">
         <h2 className="font-display text-xl font-extrabold text-[--text] mb-2">How Alignment Scoring Works</h2>
         <p className="text-sm text-[--text-secondary] mb-6">
-          Your alignment score is calculated automatically as you vote on bills.
+          Your alignment score is calculated automatically as you vote on bills.{' '}
+          <Link href="/scorecards/how-we-score" className="text-[--accent] hover:underline">How every scorecard number is calculated →</Link>
         </p>
         <div className="card p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

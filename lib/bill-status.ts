@@ -179,7 +179,9 @@ export const BILL_STATUS_LABELS: Record<BillStatus, { label: string; cls: string
   passed_chamber:        { label: 'Passed Chamber',  cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   reported:              { label: 'Reported',        cls: 'bg-blue-50 text-blue-700 border-blue-200' },
   failed:                { label: 'Failed',          cls: 'bg-red-50 text-red-700 border-red-200' },
-  in_committee:          { label: 'In Committee',    cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+  // Neutral: about 8 in 10 bills are here, so orange made most of every list
+  // look like a warning. /bills rows name the committee instead when they can.
+  in_committee:          { label: 'In Committee',    cls: 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]' },
   introduced:            { label: 'Introduced',      cls: 'bg-gray-50 text-gray-600 border-gray-200' },
 }
 

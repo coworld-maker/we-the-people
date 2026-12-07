@@ -61,7 +61,7 @@ interface StateFeature extends Feature<Geometry, { name?: string }> {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 // Strong oppose → strong support.
-const SCALE = ['#C79A3E', '#E3CB98', '#94a3b8', '#6B82B8', '#0A2463'] as const
+const SCALE = ['#A87F2E', '#E3CB98', '#94a3b8', '#6B82B8', '#0A2463'] as const
 
 /** Map yes-share to a color. Below 5 votes we treat as "low confidence". */
 function colorFor(b: StateBreakdown | undefined): { fill: string; opacity: number } {

@@ -288,10 +288,16 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
             <div id="vote" className="card overflow-hidden">
               <div className="px-5 py-4 border-b border-[--border]">
                 <h3 className="font-display text-sm font-bold text-[--text]">Add your voice</h3>
-                <p className="text-xs text-[--text-muted] mt-0.5">{totalVotes} citizen{totalVotes !== 1 ? 's' : ''} have already voted</p>
+                {/* At 0, "0 citizens have already voted" over three 0% bars made the
+                    site look empty; say it plainly and skip the bars. */}
+                <p className="text-xs text-[--text-muted] mt-0.5">
+                  {totalVotes > 0
+                    ? `${totalVotes.toLocaleString()} ${totalVotes === 1 ? 'citizen has' : 'citizens have'} voted`
+                    : 'No one has voted on this bill here yet. Yours would be the first.'}
+                </p>
               </div>
               <div className="p-5 space-y-3">
-                {[
+                {totalVotes > 0 && [
                   { label: 'Yes', pct: yesP, count: stats.yesCount, tone: TONE.yes },
                   { label: 'No',  pct: noP,  count: stats.noCount,  tone: TONE.no },
                   { label: 'Abstain', pct: absP, count: stats.abstainCount, tone: TONE.other },

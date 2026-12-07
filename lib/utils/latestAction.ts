@@ -55,20 +55,43 @@ export function plainAction(text: string | null | undefined): string | null {
     return `Approved in committee${v ? ` (${v[1]}–${v[2]})` : ''}, to go to the full chamber.`
   }
 
-  if (/referred to/i.test(t)) {
-    // Senate referrals read "Read twice and referred…" / "Received in the
-    // Senate and…"; House ones start "Referred to…". Anything else: no guess.
-    const chamber = /senate|^read twice/i.test(t) ? 'Senate' : /^referred to/i.test(t) ? 'House' : null
-    const committees = committeesFromReferral(t)
-    if (!chamber || committees.length === 0) return null
-    const lead = /^Received in the Senate/i.test(t) ? 'Passed the House; waiting in' : 'Waiting in'
-    if (committees.length === 1 && /^Subcommittee on /i.test(committees[0])) return `${lead} the ${committees[0]}.`
-    const cores = committees.map(committeeCore)
-    if (cores.some(c => !c)) return null
-    const named = (c: string) => (/^(House|Senate)\b/.test(c) ? c : `${chamber} ${c}`)
-    return cores.length === 1
-      ? `${lead} the ${named(cores[0]!)} Committee.`
-      : `${lead} ${cores.length} ${chamber} committees: ${joinList(cores as string[])}.`
+  const r = referral(t)
+  if (r) {
+    const lead = r.passedHouse ? 'Passed the House; waiting in' : 'Waiting in'
+    if (r.subcommittee) return `${lead} the ${r.subcommittee}.`
+    return r.cores.length === 1
+      ? `${lead} the ${r.named(r.cores[0])} Committee.`
+      : `${lead} ${r.cores.length} ${r.chamber} committees: ${joinList(r.cores)}.`
   }
   return null
+}
+
+/** A referral parsed for both wordings above; null when it isn't one we can name. */
+function referral(t: string) {
+  if (!/referred to/i.test(t)) return null
+  // Senate referrals read "Read twice and referred…" / "Received in the
+  // Senate and…"; House ones start "Referred to…". Anything else: no guess.
+  const chamber = /senate|^read twice/i.test(t) ? 'Senate' : /^referred to/i.test(t) ? 'House' : null
+  const committees = committeesFromReferral(t)
+  if (!chamber || committees.length === 0) return null
+  const passedHouse = /^Received in the Senate/i.test(t)
+  const named = (c: string) => (/^(House|Senate)\b/.test(c) ? c : `${chamber} ${c}`)
+  if (committees.length === 1 && /^Subcommittee on /i.test(committees[0])) {
+    return { chamber, passedHouse, named, cores: [] as string[], subcommittee: committees[0] }
+  }
+  const cores = committees.map(committeeCore)
+  if (cores.some(c => !c)) return null
+  return { chamber, passedHouse, named, cores: cores as string[], subcommittee: null as string | null }
+}
+
+/**
+ * Short "where" for a bill still in committee, for list rows: "House
+ * Judiciary", "3 House committees", "Subcommittee on Health". Null when the
+ * latest action isn't a referral we can read (callers show the stage instead).
+ */
+export function committeeShort(text: string | null | undefined): string | null {
+  const r = referral((text ?? '').trim())
+  if (!r) return null
+  if (r.subcommittee) return r.subcommittee
+  return r.cores.length === 1 ? r.named(r.cores[0]) : `${r.cores.length} ${r.chamber} committees`
 }

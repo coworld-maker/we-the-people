@@ -109,7 +109,7 @@ export default function CookieConsent() {
           Login and security always run; remembering your state and reading position needs your OK.
           No ads or third-party trackers.{' '}
           <Link href="/privacy#4-cookies-and-tracking" className="underline text-[--accent] hover:text-[--accent-hover]">
-            Read more
+            Read our cookie policy
           </Link>
         </p>
 

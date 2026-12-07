@@ -3,6 +3,15 @@ import { latestTerm, termHasEnded } from '@/lib/congressTerms'
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY
 
+/** Congress.gov lists "Cantwell, Maria" / "Smith, John, Jr."; the site shows
+ *  names first-name-first everywhere else, so flip them here. */
+function firstLast(name: string | null | undefined): string {
+  const parts = (name ?? '').split(',').map(p => p.trim()).filter(Boolean)
+  if (parts.length < 2) return (name ?? '').trim()
+  const [last, first, ...suffix] = parts
+  return [first, last, ...suffix].join(' ')
+}
+
 export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
@@ -40,7 +49,7 @@ export async function GET(request: Request) {
         const chamber = latestTerm(member.terms)?.chamber === 'Senate' ? 'Senate' : 'House'
 
         representatives.push({
-          name: member.name || `${member.firstName} ${member.lastName}`,
+          name: firstLast(member.name) || `${member.firstName} ${member.lastName}`,
           bioguideId: member.bioguideId || null,
           office: chamber === 'Senate'
             ? 'U.S. Senator'
