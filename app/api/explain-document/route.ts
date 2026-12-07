@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { FOUNDING_DOCUMENTS } from '@/lib/data/founding-documents'
 import { RateLimiter, clientIp } from '@/lib/rate-limit'
 import { callClaude } from '@/lib/services/aiService'
+import { stripMarkdown } from '@/lib/plain-text'
 
 // Explains passages of the founding documents, for everyone, signed in or not.
 // The client names a document and section; the text sent to Claude is the
@@ -28,7 +29,8 @@ Guidelines:
 - Be balanced and nonpartisan in your analysis
 - Keep explanations concise but thorough (2-4 short paragraphs)
 - Use concrete examples to illustrate abstract principles
-- If there are ongoing debates about interpretation, briefly acknowledge both perspectives`
+- If there are ongoing debates about interpretation, briefly acknowledge both perspectives
+- Plain text only: no Markdown, no headings, no bold or italics. Separate paragraphs with a blank line.`
 
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -36,7 +38,7 @@ const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 // model, which was retired on 2026-11-30 and broke explanations for everyone.
 // Errors throw, which keeps failures out of the cache.
 async function askClaude(userPrompt: string): Promise<string> {
-  const text = (await callClaude(userPrompt, SYSTEM_PROMPT, true, 800)).trim()
+  const text = stripMarkdown(await callClaude(userPrompt, SYSTEM_PROMPT, true, 800))
   if (!text) throw new Error('Empty explanation')
   return text
 }
@@ -55,7 +57,7 @@ Provide:
 2. The historical context — what problem were the founders trying to solve?
 3. Key phrases or concepts that are especially important
 4. How this section remains relevant today`),
-  ['explain-document-section-v1'],
+  ['explain-document-section-v2'],
   { revalidate: false },
 )
 
@@ -69,7 +71,7 @@ Explain what this passage means in plain English. Include:
 1. What it literally says in modern language
 2. Why the founders included this specific language
 3. How this has been applied or interpreted in practice`),
-  ['explain-document-passage-v1'],
+  ['explain-document-passage-v2'],
   { revalidate: false },
 )
 
