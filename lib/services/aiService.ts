@@ -193,7 +193,9 @@ JSON structure:
 
 Write tldr/problem/proposal/impact in plain 8th-grade English — short sentences, no jargon, respect the word caps strictly. Provide 3-4 pros, 3-4 cons, 4-5 impacts. Be balanced.
 
-Base every statement on the official summary and bill text above, not on the title: titles are often promotional and can misdescribe the bill. Don't invent provisions, numbers or effects the text doesn't support.`
+Base every statement on the official summary and bill text above, not on the title: titles are often promotional and can misdescribe the bill. Don't invent provisions, numbers or effects the text doesn't support.
+
+Describe what the bill does or would do, never what Congress did with it. Don't write "Congress rejects", "Congress approves", "the Senate passes" or similar: a bill can fail, and its votes and status are shown separately. Start tldr with the action itself. For a resolution of disapproval, write "Would overturn the EPA rule on …", not "Congress votes to reject …"; for a settlement bill, "Approves the water rights settlement for …".`
 
     const raw = await callClaude(prompt, systemPrompt)
 
