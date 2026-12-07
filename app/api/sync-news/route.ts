@@ -249,7 +249,10 @@ async function suggestLinks(deadline: number, unmatched: Article[], budget = AI_
     if (shortlist.length === 0) {
       report.noShortlist++
     } else {
-      const reply = await callClaude(buildLinkPrompt(a, shortlist), LINK_SYSTEM_PROMPT, true, 60)
+      // Room for a sentence of reasoning before the JSON: at 60 tokens Haiku's
+      // replies were cut off and thrown away (56 of 60 on 2026-12-07).
+      // parseLinkReply takes the first {...} wherever it appears.
+      const reply = await callClaude(buildLinkPrompt(a, shortlist), LINK_SYSTEM_PROMPT, true, 300)
       const pick = parseLinkReply(reply, shortlist)
       if (pick) {
         const checked = checkPick(pick, shortlist, a)
