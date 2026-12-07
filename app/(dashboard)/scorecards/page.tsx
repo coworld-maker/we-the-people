@@ -74,7 +74,8 @@ export default async function ScorecardsPage() {
       {/* Hero */}
       <div className="hero-gradient rounded-2xl px-8 py-10 mb-8">
         <div className="max-w-2xl">
-          <div className="badge bg-white/10 text-white/80 border border-white/10 mb-4">
+          {/* !h-auto: .badge is a fixed 22px, and this wraps on phones. */}
+          <div className="badge !h-auto py-1 leading-snug bg-white/10 text-white/80 border border-white/10 mb-4">
             {ordinal(congress)} Congress · serving until Jan 3, {congressEndYear(congress)}
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">

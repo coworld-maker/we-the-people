@@ -359,12 +359,13 @@ export default function ScorecardDetailPage() {
         </div>
       )}
 
-      {/* Tabs */}
+      {/* Tabs. shrink-0: on phones five tabs don't fit, and letting them shrink
+          below their labels made the labels overlap; now the strip scrolls. */}
       <div className="flex gap-1 p-1 bg-[--surface-secondary] rounded-xl mb-6 overflow-x-auto scrollbar-hide">
         {tabs.map(tab => (
           <button key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex-1 justify-center min-w-[52px] ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex-1 shrink-0 justify-center ${
               activeTab === tab.id
                 ? 'bg-white text-[--text] shadow-sm'
                 : 'text-[--text-secondary] hover:text-[--text]'

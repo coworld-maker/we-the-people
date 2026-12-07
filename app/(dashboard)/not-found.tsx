@@ -1,6 +1,8 @@
 import Link from 'next/link'
-import { ArrowLeft, FileQuestion } from 'lucide-react'
+import { FileQuestion } from 'lucide-react'
 
+// Most 404s are old or mistyped bill links, and most visitors are signed out:
+// "Back to dashboard" sent them to a sign-in wall. Offer bills and home instead.
 export default function NotFound() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-6">
@@ -10,11 +12,13 @@ export default function NotFound() {
         </div>
         <h1 className="font-display text-2xl font-extrabold text-[--text] mb-2">Page not found</h1>
         <p className="text-[--text-secondary] mb-6">
-          The page you&apos;re looking for doesn&apos;t exist or may have been moved.
+          This page doesn&apos;t exist or has moved. If you were looking for a bill, search for it by
+          number or name.
         </p>
-        <Link href="/dashboard" className="btn-primary">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to dashboard
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link href="/bills" className="btn-primary">Search bills</Link>
+          <Link href="/" className="btn-secondary">Home</Link>
+        </div>
       </div>
     </div>
   )
