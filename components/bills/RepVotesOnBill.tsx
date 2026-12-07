@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { TONE } from '@/components/ui/voteTone'
 import Link from 'next/link'
 import { CheckCircle2, XCircle, MinusCircle } from 'lucide-react'
 import RepAvatar from '@/components/ui/RepAvatar'
@@ -8,10 +9,10 @@ import { ON_THE_BILL, agrees, latestPerMemberBill, normalizeMemberPosition } fro
 // ('yea', 'not_voting'); the old 'Yea'/'Nay' keys never matched, so every
 // row fell through to the raw value and "Agrees with you" never showed.
 const POSITION_MAP: Record<string, { label: string; cls: string }> = {
-  yea:        { label: 'Voted YES',  cls: 'text-emerald-600' },
-  nay:        { label: 'Voted NO',   cls: 'text-red-600' },
+  yea:        { label: 'Voted YES',  cls: TONE.yes.text },
+  nay:        { label: 'Voted NO',   cls: TONE.no.text },
   not_voting: { label: 'Not voting', cls: 'text-[--text-muted]' },
-  present:    { label: 'Present',    cls: 'text-amber-600' },
+  present:    { label: 'Present',    cls: 'text-[--text-muted]' },
 }
 
 export default async function RepVotesOnBill({
@@ -82,12 +83,12 @@ export default async function RepVotesOnBill({
                   <p className="text-2xs text-[--text-muted]">{cv!.question}</p>
                 )}
                 {isMatch && (
-                  <p className="text-2xs font-medium text-emerald-600 flex items-center justify-end gap-0.5 mt-0.5">
+                  <p className={`text-2xs font-medium ${TONE.yes.text} flex items-center justify-end gap-0.5 mt-0.5`}>
                     <CheckCircle2 className="w-3 h-3" /> Agrees with you
                   </p>
                 )}
                 {isMismatch && (
-                  <p className="text-2xs font-medium text-red-500 flex items-center justify-end gap-0.5 mt-0.5">
+                  <p className={`text-2xs font-medium ${TONE.no.text} flex items-center justify-end gap-0.5 mt-0.5`}>
                     <XCircle className="w-3 h-3" /> Disagrees
                   </p>
                 )}

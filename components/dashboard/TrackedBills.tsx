@@ -1,5 +1,6 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import CollapsibleCard from '@/components/ui/CollapsibleCard'
@@ -33,8 +34,8 @@ const STATUS_TEXT: Record<string, string> = Object.fromEntries(
 )
 
 const VOTE_DISPLAY: Record<string, { label: string; cls: string }> = {
-  yes: { label: 'YES', cls: 'text-emerald-600 font-bold' },
-  no: { label: 'NO', cls: 'text-red-600 font-bold' },
+  yes: { label: 'YES', cls: `${TONE.yes.text} font-bold` },
+  no: { label: 'NO', cls: `${TONE.no.text} font-bold` },
   abstain: { label: 'ABSTAIN', cls: 'text-gray-500 font-bold' },
 }
 

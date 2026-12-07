@@ -1,4 +1,5 @@
 // app/api/scorecard/[bioguideId]/route.ts
+import { billTldr } from '@/lib/data/billTldr'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
@@ -51,7 +52,7 @@ export async function GET(
           select: {
             id: true, congress: true, title: true, shortTitle: true, billType: true,
             billNumber: true, policyArea: true, status: true,
-            introducedDate: true, latestActionText: true,
+            introducedDate: true, latestActionText: true, aiSummary: true,
           },
         })
       : Promise.resolve([]),
@@ -71,7 +72,8 @@ export async function GET(
     `,
   ])
 
-  const billMap = new Map(bills.map(b => [b.id, b]))
+  // The AI one-liner rides along as `tldr`; the full analysis stays server-side.
+  const billMap = new Map(bills.map(({ aiSummary, ...b }) => [b.id, { ...b, tldr: billTldr(aiSummary) }]))
 
   const votingRecords = congressVotes
     .map(v => ({

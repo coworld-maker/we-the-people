@@ -24,7 +24,7 @@ export async function GET(req: Request) {
         select: {
           bioguideId: true, billId: true, position: true, votedAt: true, chamber: true,
           rollNumber: true, congress: true, session: true, question: true,
-          bill: { select: { congress: true, billType: true, billNumber: true, title: true, shortTitle: true } },
+          bill: { select: { congress: true, billType: true, billNumber: true, title: true, shortTitle: true, aiSummary: true } },
         },
       })))
     const votes = pickLatestVotes(ids, perMember.flat())

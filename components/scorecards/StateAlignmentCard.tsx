@@ -1,5 +1,7 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
+
 import { useEffect, useState } from 'react'
 import { MapPin, Check, X, Minus, Users } from 'lucide-react'
 import Link from 'next/link'
@@ -60,10 +62,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
 
   // Color the score ring
   const ringColor =
-    alignmentPct === null ? 'text-[--text-muted]'
-    : alignmentPct >= 70 ? 'text-emerald-600'
-    : alignmentPct >= 40 ? 'text-amber-600'
-    : 'text-red-500'
+    alignmentPct === null ? 'text-[--text-muted]' : SCORE_TEXT
 
   return (
     <div className="card overflow-hidden">
@@ -108,9 +107,9 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
                 : 0
               const Icon = d.aligned === true ? Check : d.aligned === false ? X : Minus
               const iconColor = d.aligned === true
-                ? 'text-emerald-600 bg-emerald-50'
+                ? `${TONE.yes.text} ${TONE.yes.soft}`
                 : d.aligned === false
-                ? 'text-red-600 bg-red-50'
+                ? `${TONE.no.text} ${TONE.no.soft}`
                 : 'text-[--text-muted] bg-[--surface-secondary]'
 
               return (
@@ -127,7 +126,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
                         Rep: <span className="font-semibold uppercase">{d.memberPosition === 'yea' ? 'Yea' : 'Nay'}</span>
                       </span>
                       <span className="text-2xs text-[--text-muted]">·</span>
-                      <span className="text-2xs text-emerald-600 font-semibold">{yesPct}% yes</span>
+                      <span className={`text-2xs ${TONE.yes.text} font-semibold`}>{yesPct}% yes</span>
                     </div>
                     <p className="text-xs font-medium text-[--text] group-hover:text-[--accent] transition-colors line-clamp-1">
                       {d.billTitle}

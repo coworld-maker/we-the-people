@@ -9,6 +9,10 @@ interface Props {
   userState: string | null
   // /bills is public; "voted by me" and the state filters need an account.
   signedIn: boolean
+  /** Server-rendered controls (the stage pills) shown inside the Filters panel. */
+  children?: React.ReactNode
+  /** Filters set outside this component (e.g. stage) that count as active. */
+  extraActive?: number
 }
 
 const VOTED_OPTIONS = [
@@ -17,7 +21,7 @@ const VOTED_OPTIONS = [
   { value: 'no',  label: 'Not voted yet' },
 ] as const
 
-export default function BillFilters({ policyAreas, userState, signedIn }: Props) {
+export default function BillFilters({ policyAreas, userState, signedIn, children, extraActive = 0 }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -54,18 +58,19 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
 
   const hasFilters = search || status || year || policyArea || affectsState || votedInState || voted
 
-  // On a phone the dropdowns and state chips pushed the first bill off the
-  // screen — three rows of controls before any content. They collapse behind
-  // one button on mobile and stay open on desktop, where there's room.
+  // Dropdowns, state chips and stage pills were four rows of controls before
+  // the first bill (it started 434px down on desktop). They sit behind one
+  // button on every screen; the count says how many are on.
   const [showFilters, setShowFilters] = useState(false)
   const activeCount =
     [status, year, policyArea, voted].filter(Boolean).length +
     (affectsState ? 1 : 0) +
-    (votedInState ? 1 : 0)
+    (votedInState ? 1 : 0) +
+    extraActive
   const years = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i)
 
   return (
-    <form onSubmit={e => { e.preventDefault(); apply() }} className="mb-6 space-y-3">
+    <form onSubmit={e => { e.preventDefault(); apply() }} className="mb-3 space-y-3">
       {/* Row 1 — Search */}
       <div className="flex flex-wrap gap-2">
         <div className="flex-1 min-w-[200px] relative">
@@ -79,6 +84,25 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
           />
         </div>
         <button type="submit" className="btn-primary text-xs px-4 py-2">Search</button>
+        <button
+          type="button"
+          onClick={() => setShowFilters(v => !v)}
+          aria-expanded={showFilters}
+          aria-controls="bill-filter-controls"
+          className="min-h-[38px] flex items-center gap-2 px-3 py-2 border border-[--border] rounded-lg text-sm font-medium text-[--text] bg-[--surface] hover:border-[--accent]"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-[--text-muted]" aria-hidden="true" />
+          Filters
+          {activeCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-[--accent] text-white text-2xs font-bold">
+              {activeCount}
+            </span>
+          )}
+          <ChevronDown
+            className={`w-4 h-4 text-[--text-muted] transition-transform ${showFilters ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
         {hasFilters && (
           <button
             type="button"
@@ -94,33 +118,11 @@ export default function BillFilters({ policyAreas, userState, signedIn }: Props)
         )}
       </div>
 
-      {/* Mobile only: one button instead of three rows of controls. */}
-      <button
-        type="button"
-        onClick={() => setShowFilters(v => !v)}
-        aria-expanded={showFilters}
-        aria-controls="bill-filter-controls"
-        className="sm:hidden w-full min-h-[44px] flex items-center justify-between px-3 py-2 border border-[--border] rounded-lg text-sm font-medium text-[--text] bg-[--surface]"
-      >
-        <span className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[--text-muted]" aria-hidden="true" />
-          Filters
-          {activeCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[--accent] text-white text-2xs font-bold">
-              {activeCount}
-            </span>
-          )}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-[--text-muted] transition-transform ${showFilters ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        />
-      </button>
-
       <div
         id="bill-filter-controls"
-        className={`${showFilters ? 'block' : 'hidden'} sm:block space-y-3`}
+        className={`${showFilters ? 'block' : 'hidden'} space-y-3 p-4 rounded-lg border border-[--border] bg-[--surface]`}
       >
+      {children}
       {/* Row 2 — Dropdowns */}
       <div className="flex flex-wrap gap-2">
         <select

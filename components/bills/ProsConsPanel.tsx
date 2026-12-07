@@ -25,12 +25,13 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[--border]">
           <div className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <ThumbsUp className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-display text-sm font-semibold text-emerald-700">In favor</h3>
+              <ThumbsUp className="w-4 h-4 text-[--accent]" />
+              <h3 className="font-display text-sm font-semibold text-[--accent]">In favor</h3>
             </div>
-            <div className="space-y-3">
+            {/* Navy/gold rules instead of green/red boxes: no side reads as the "good" one. */}
+            <div className="space-y-4">
               {pros.map(p => (
-                <div key={p.id} className="p-4 bg-emerald-50/60 rounded-lg border border-emerald-100">
+                <div key={p.id} className="pl-4 py-1 border-l-2 border-[--accent]">
                   <div className="flex items-center gap-2 mb-1.5">
                     <h4 className="text-sm font-semibold text-[--text]">{p.title}</h4>
                     <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{p.category}</span>
@@ -44,12 +45,12 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
 
           <div className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <ThumbsDown className="w-4 h-4 text-red-500" />
-              <h3 className="font-display text-sm font-semibold text-red-600">Against</h3>
+              <ThumbsDown className="w-4 h-4 text-[--gold-text]" />
+              <h3 className="font-display text-sm font-semibold text-[--gold-text]">Against</h3>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {cons.map(c => (
-                <div key={c.id} className="p-4 bg-red-50/60 rounded-lg border border-red-100">
+                <div key={c.id} className="pl-4 py-1 border-l-2 border-[--gold]">
                   <div className="flex items-center gap-2 mb-1.5">
                     <h4 className="text-sm font-semibold text-[--text]">{c.title}</h4>
                     <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{c.category}</span>

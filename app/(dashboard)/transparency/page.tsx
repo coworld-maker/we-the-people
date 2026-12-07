@@ -1,3 +1,4 @@
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
 import prisma from '@/lib/prisma'
 import {
   BarChart3, Users, Vote, MessageSquare, FileText, TrendingUp,
@@ -96,14 +97,14 @@ export default async function TransparencyPage() {
           </div>
           <div className="p-6 space-y-4">
             {[
-              { label: 'Yes', count: yesVotes, pct: totalVotes > 0 ? Math.round((yesVotes / totalVotes) * 100) : 0, color: '#22C55E' },
-              { label: 'No', count: noVotes, pct: totalVotes > 0 ? Math.round((noVotes / totalVotes) * 100) : 0, color: '#E5484D' },
-              { label: 'Abstain', count: abstainVotes, pct: totalVotes > 0 ? Math.round((abstainVotes / totalVotes) * 100) : 0, color: '#8A8F98' },
+              { label: 'Yes', count: yesVotes, pct: totalVotes > 0 ? Math.round((yesVotes / totalVotes) * 100) : 0, color: TONE.yes.hex, text: TONE.yes.text },
+              { label: 'No', count: noVotes, pct: totalVotes > 0 ? Math.round((noVotes / totalVotes) * 100) : 0, color: TONE.no.hex, text: TONE.no.text },
+              { label: 'Abstain', count: abstainVotes, pct: totalVotes > 0 ? Math.round((abstainVotes / totalVotes) * 100) : 0, color: TONE.other.hex, text: TONE.other.text },
             ].map(v => (
               <div key={v.label}>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-sm font-medium text-[--text]">{v.label}</span>
-                  <span className="text-sm font-semibold" style={{ color: v.color }}>
+                  <span className={`text-sm font-semibold ${v.text}`}>
                     {v.pct}% <span className="text-[--text-muted] font-normal">({v.count.toLocaleString()})</span>
                   </span>
                 </div>

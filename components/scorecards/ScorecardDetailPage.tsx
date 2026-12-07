@@ -1,5 +1,6 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
 import Election2026Badge from '@/components/scorecards/Election2026Badge'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
@@ -9,6 +10,7 @@ import {
   Check, X, Minus, ChevronDown, ChevronUp,
   Vote, AlertCircle, Loader2, Building2,
   CalendarDays, Activity,
+  Sparkles,
 } from 'lucide-react'
 import StateAlignmentCard from './StateAlignmentCard'
 import RepAvatar from '@/components/ui/RepAvatar'
@@ -68,7 +70,7 @@ function AlignmentMeter({ score }: { score: number | null }) {
     </div>
   )
 
-  const color = score >= 70 ? '#22C55E' : score >= 40 ? '#F5A623' : '#E5484D'
+  const color = SCORE_HEX
   const label = score >= 70 ? 'Strong alignment' : score >= 40 ? 'Moderate alignment' : 'Low alignment'
 
   return (
@@ -100,13 +102,13 @@ function PositionBar({ label, yeaPct, nayPct, totalVotes }: any) {
         <span className="text-2xs text-[--text-muted] shrink-0">{totalVotes} vote{totalVotes !== 1 ? 's' : ''}</span>
       </div>
       <div className="flex h-1.5 rounded-full overflow-hidden gap-0.5">
-        <div className="bg-emerald-500 rounded-full transition-all duration-700" style={{ width: `${yeaPct}%` }} />
-        <div className="bg-red-500 rounded-full transition-all duration-700" style={{ width: `${nayPct}%` }} />
+        <div className={`${TONE.yes.bar} rounded-full transition-all duration-700`} style={{ width: `${yeaPct}%` }} />
+        <div className={`${TONE.no.bar} rounded-full transition-all duration-700`} style={{ width: `${nayPct}%` }} />
         <div className="bg-[--surface-tertiary] rounded-full flex-1" />
       </div>
       <div className="flex items-center gap-3 mt-1">
-        <span className="text-2xs text-emerald-600 font-medium">{yeaPct}% yea</span>
-        <span className="text-2xs text-red-600 font-medium">{nayPct}% nay</span>
+        <span className={`text-2xs ${TONE.yes.text} font-medium`}>{yeaPct}% yea</span>
+        <span className={`text-2xs ${TONE.no.text} font-medium`}>{nayPct}% nay</span>
       </div>
     </div>
   )
@@ -267,13 +269,13 @@ export default function ScorecardDetailPage() {
             {data && data.stats.totalVotesTracked > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-4 pt-4 border-t border-[--border]">
                 <div className="text-center p-2 rounded-lg bg-[--surface-secondary]">
-                  <div className="text-lg font-display font-extrabold text-emerald-600">
+                  <div className={`text-lg font-display font-extrabold ${TONE.yes.text}`}>
                     {Math.round((data.stats.yeaCount / data.stats.totalVotesTracked) * 100)}%
                   </div>
                   <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Yea</div>
                 </div>
                 <div className="text-center p-2 rounded-lg bg-[--surface-secondary]">
-                  <div className="text-lg font-display font-extrabold text-red-600">
+                  <div className={`text-lg font-display font-extrabold ${TONE.no.text}`}>
                     {Math.round((data.stats.nayCount / data.stats.totalVotesTracked) * 100)}%
                   </div>
                   <div className="text-2xs text-[--text-muted] mt-0.5 uppercase tracking-wide">Nay</div>
@@ -293,11 +295,7 @@ export default function ScorecardDetailPage() {
                 </div>
                 <div className="text-center p-2 rounded-lg bg-[--surface-secondary]">
                   <div className={`text-lg font-display font-extrabold ${
-                    data.stats.partyLinePct != null
-                      ? data.stats.partyLinePct >= 90 ? 'text-purple-600'
-                      : data.stats.partyLinePct >= 70 ? 'text-amber-600'
-                      : 'text-emerald-600'
-                      : 'text-[--text-muted]'
+                    data.stats.partyLinePct != null ? SCORE_TEXT : 'text-[--text-muted]'
                   }`}>
                     {data.stats.partyLinePct != null ? `${data.stats.partyLinePct}%` : '—'}
                   </div>
@@ -398,27 +396,27 @@ export default function ScorecardDetailPage() {
                       className="group flex items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                     >
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                        v.position === 'yea' ? 'bg-emerald-50'
-                        : v.position === 'nay' ? 'bg-red-50' : 'bg-[--surface-secondary]'
+                        TONE[toneOf(v.position)].soft
                       }`}>
-                        {v.position === 'yea' ? <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        : v.position === 'nay' ? <X className="w-3.5 h-3.5 text-red-600" />
+                        {v.position === 'yea' ? <Check className={`w-3.5 h-3.5 ${TONE.yes.text}`} />
+                        : v.position === 'nay' ? <X className={`w-3.5 h-3.5 ${TONE.no.text}`} />
                         : <Minus className="w-3.5 h-3.5 text-[--text-muted]" />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-[--text] font-medium group-hover:text-[--accent] transition-colors truncate">
-                          {v.bill?.shortTitle || v.bill?.title}
+                        {/* Plain-language headline (AI one-liner, marked) over the
+                            official title, which is often legal boilerplate. */}
+                        <p className="text-sm text-[--text] font-medium group-hover:text-[--accent] transition-colors line-clamp-2">
+                          {v.bill?.tldr && <Sparkles className="inline w-3.5 h-3.5 mr-1 -mt-0.5 text-[--gold-text]" aria-label="Summary written by AI" />}
+                          {v.bill?.tldr || v.bill?.shortTitle || v.bill?.title}
                         </p>
-                        <p className="text-xs text-[--text-muted]">
+                        <p className="text-xs text-[--text-muted] truncate">
                           {v.bill?.billType} {v.bill?.billNumber}
-                          {v.bill?.policyArea && ` · ${v.bill.policyArea}`}
-                          {v.votedAt && ` · ${new Date(v.votedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`}
+                          {v.votedAt && ` · ${new Date(v.votedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`}
+                          {v.bill?.tldr ? ` · ${v.bill.shortTitle || v.bill.title}` : v.bill?.policyArea ? ` · ${v.bill.policyArea}` : ''}
                         </p>
                       </div>
                       <span className={`badge border text-2xs shrink-0 ${
-                        v.position === 'yea' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : v.position === 'nay' ? 'bg-red-50 text-red-700 border-red-200'
-                        : 'bg-[--surface-secondary] text-[--text-muted] border-[--border]'
+                        TONE[toneOf(v.position)].pill
                       }`}>
                         {v.position.replace('_', ' ')}
                       </span>
@@ -488,11 +486,11 @@ export default function ScorecardDetailPage() {
                       <div className="space-y-1.5">
                         {data.alignment.details.map((d: any, i: number) => (
                           <div key={i} className={`flex items-center gap-3 p-3 rounded-lg border text-xs ${
-                            d.aligned ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'
+                            d.aligned ? `${TONE.yes.soft} border-[--accent-light]` : `${TONE.no.soft} border-[--gold-light]`
                           }`}>
                             {d.aligned
-                              ? <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              : <X className="w-3.5 h-3.5 text-red-600 shrink-0" />}
+                              ? <Check className={`w-3.5 h-3.5 ${TONE.yes.text} shrink-0`} />
+                              : <X className={`w-3.5 h-3.5 ${TONE.no.text} shrink-0`} />}
                             <span className="text-[--text] font-medium truncate flex-1">{d.billTitle}</span>
                             <span className="text-[--text-muted] shrink-0 hidden sm:inline">
                               You: {d.userPosition} · Rep: {d.memberPosition}
@@ -542,9 +540,7 @@ export default function ScorecardDetailPage() {
                           </p>
                         </div>
                         <span className={`badge border text-2xs shrink-0 ${
-                          c.memberAlignedWithCommunity
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-red-50 text-red-700 border-red-200'
+                          c.memberAlignedWithCommunity ? TONE.yes.pill : TONE.no.pill
                         }`}>
                           {c.memberAlignedWithCommunity ? '✓ Aligned' : '✗ Opposed'}
                         </span>
@@ -562,9 +558,7 @@ export default function ScorecardDetailPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-2xs text-[--text-muted]">Member voted:</span>
                           <span className={`badge border text-2xs ${
-                            c.memberPosition === 'yea'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-red-50 text-red-700 border-red-200'
+                            TONE[toneOf(c.memberPosition)].pill
                           }`}>
                             {c.memberPosition}
                           </span>

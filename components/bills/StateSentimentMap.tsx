@@ -1,5 +1,7 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
+
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { geoAlbersUsa, geoPath } from 'd3-geo'
@@ -58,6 +60,9 @@ interface StateFeature extends Feature<Geometry, { name?: string }> {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// Strong oppose → strong support.
+const SCALE = ['#C79A3E', '#E3CB98', '#94a3b8', '#6B82B8', '#0A2463'] as const
+
 /** Map yes-share to a color. Below 5 votes we treat as "low confidence". */
 function colorFor(b: StateBreakdown | undefined): { fill: string; opacity: number } {
   if (!b || b.total === 0) return { fill: 'var(--surface-tertiary)', opacity: 0.5 }
@@ -65,11 +70,13 @@ function colorFor(b: StateBreakdown | undefined): { fill: string; opacity: numbe
   const lowConf = b.total < 5
   const opacity = lowConf ? 0.5 : 1
 
-  if (yesShare >= 0.7) return { fill: '#059669', opacity }   // emerald-600
-  if (yesShare >= 0.55) return { fill: '#34d399', opacity }  // emerald-400
-  if (yesShare >= 0.45) return { fill: '#94a3b8', opacity }  // slate-400 (split)
-  if (yesShare >= 0.3) return { fill: '#fca5a5', opacity }   // red-300
-  return { fill: '#dc2626', opacity }                         // red-600
+  // Navy (support) through grey (split) to gold (oppose); green/red read as
+  // good/bad, and red as Republican, on a nonpartisan map.
+  if (yesShare >= 0.7) return { fill: SCALE[4], opacity }
+  if (yesShare >= 0.55) return { fill: SCALE[3], opacity }
+  if (yesShare >= 0.45) return { fill: SCALE[2], opacity }  // split
+  if (yesShare >= 0.3) return { fill: SCALE[1], opacity }
+  return { fill: SCALE[0], opacity }
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -175,9 +182,9 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
             <span className="font-bold text-[--text]">{STATE_NAMES[hovered!]}</span>
             <span className="text-[--text-muted]"> · {active.total} {active.total === 1 ? 'vote' : 'votes'}</span>
             <span className="mx-2 text-[--text-muted]">·</span>
-            <span className="text-emerald-600 font-semibold">{activeYesPct}% yes</span>
+            <span className={`${TONE.yes.text} font-semibold`}>{activeYesPct}% yes</span>
             <span className="mx-1.5 text-[--text-muted]">/</span>
-            <span className="text-red-600 font-semibold">{activeNoPct}% no</span>
+            <span className={`${TONE.no.text} font-semibold`}>{activeNoPct}% no</span>
             {active.total < 5 && (
               <span className="ml-2 text-2xs text-[--text-muted] italic">low sample</span>
             )}
@@ -193,11 +200,7 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
       <div className="flex items-center justify-center gap-1 mt-2 text-2xs text-[--text-muted]">
         <span>Strong oppose</span>
         <div className="flex h-2">
-          <span style={{ background: '#dc2626' }} className="w-5 h-2" />
-          <span style={{ background: '#fca5a5' }} className="w-5 h-2" />
-          <span style={{ background: '#94a3b8' }} className="w-5 h-2" />
-          <span style={{ background: '#34d399' }} className="w-5 h-2" />
-          <span style={{ background: '#059669' }} className="w-5 h-2" />
+          {SCALE.map(c => <span key={c} style={{ background: c }} className="w-5 h-2" />)}
         </div>
         <span>Strong support</span>
       </div>

@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { Sparkles } from 'lucide-react'
 import { voteSentence, type RepVote } from '@/lib/data/repVotes'
 
 export type VotesState =
@@ -76,7 +77,18 @@ export function RepVoteList({ state, bioguideId, fullName, tone }: {
             <p className={`text-xs font-semibold ${t.strong}`}>{voteSentence(v.position, v.question)}</p>
             <Link href={v.href ?? `/bills/${v.billId}`} className={`block min-h-[44px] py-1 ${t.muted} ${t.hover}`}>
               <span className={`font-mono text-xs ${t.strong}`}>{v.code}</span>
-              {v.title && <span className="block line-clamp-2">{v.title}</span>}
+              {/* Plain-language headline (AI one-liner, marked) over the official
+                  title. `tldr` is absent on CDN-cached responses from before it
+                  existed, so the title alone is the fallback. */}
+              {v.tldr ? (
+                <>
+                  <span className={`block line-clamp-2 ${t.strong}`}>
+                    <Sparkles className="inline w-3.5 h-3.5 mr-1 -mt-0.5 opacity-70" aria-label="Summary written by AI" />
+                    {v.tldr}
+                  </span>
+                  {v.title && <span className="block text-xs line-clamp-1">{v.title}</span>}
+                </>
+              ) : v.title && <span className="block line-clamp-2">{v.title}</span>}
             </Link>
             <div className={`flex flex-wrap items-center gap-x-3 text-xs ${t.muted}`}>
               {date && <span>{date}</span>}

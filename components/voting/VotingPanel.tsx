@@ -1,5 +1,6 @@
 'use client'
 
+import { TONE } from '@/components/ui/voteTone'
 import { useState, useEffect } from 'react'
 import { Check, X, MinusCircle, Phone, Copy, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import Confetti from '@/components/ui/Confetti'
@@ -25,19 +26,21 @@ const OPTIONS = [
     value: 'yes',
     label: 'Support',
     icon: Check,
-    selectedCard: 'border-emerald-500 bg-emerald-50',
-    submitBtn: 'bg-emerald-600 hover:bg-emerald-700',
-    iconColor: 'text-emerald-600',
-    barColor: 'bg-emerald-500',
+    // Navy/gold, not green/red: see components/ui/voteTone.ts
+    selectedCard: `${TONE.yes.border} ${TONE.yes.soft}`,
+    submitBtn: 'bg-[--accent] hover:bg-[--accent-hover]',
+    iconColor: TONE.yes.text,
+    barColor: TONE.yes.bar,
   },
   {
     value: 'no',
     label: 'Oppose',
     icon: X,
-    selectedCard: 'border-red-500 bg-red-50',
-    submitBtn: 'bg-red-600 hover:bg-red-700',
-    iconColor: 'text-red-600',
-    barColor: 'bg-red-500',
+    selectedCard: `${TONE.no.border} ${TONE.no.soft}`,
+    // Dark gold: white on the brand gold is under 3:1.
+    submitBtn: 'bg-[--gold-text] hover:opacity-90',
+    iconColor: TONE.no.text,
+    barColor: TONE.no.bar,
   },
   {
     value: 'abstain',
@@ -215,7 +218,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
               {/* Chosen position */}
               <div className={`flex items-center gap-3 p-3.5 rounded-xl border-2 mb-4 ${chosenOption?.selectedCard ?? 'border-[--border]'}`}>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                  position === 'yes' ? 'bg-emerald-100' : position === 'no' ? 'bg-red-100' : 'bg-[--surface-tertiary]'
+                  position === 'yes' ? 'bg-[--accent-light]' : position === 'no' ? 'bg-[--gold-light]' : 'bg-[--surface-tertiary]'
                 }`}>
                   {chosenOption && <chosenOption.icon className={`w-4 h-4 ${chosenOption.iconColor}`} />}
                 </div>
@@ -223,7 +226,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
                   <p className="text-xs text-[--text-muted] font-medium uppercase tracking-wide">Your vote</p>
                   <p className="text-sm font-bold text-[--text] capitalize">{chosenOption?.label ?? position}</p>
                 </div>
-                <Check className="w-4 h-4 text-emerald-500 ml-auto shrink-0" />
+                <Check className="w-4 h-4 text-[--accent] ml-auto shrink-0" />
               </div>
 
               {/* Community breakdown */}

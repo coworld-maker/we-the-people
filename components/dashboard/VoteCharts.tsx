@@ -1,5 +1,7 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
+
 interface Props {
   stats: { totalVotes: number; yesVotes: number; noVotes: number; abstainVotes: number; policyAreas: number; favoritePolicy: string | null }
   votesByPolicy: Array<{ policy: string; count: number }>
@@ -12,8 +14,8 @@ function DonutChart({ yes, no, abstain, total }: { yes: number; no: number; abst
   const circ = 2 * Math.PI * r
 
   const segments = [
-    { value: yes, color: '#22C55E', label: 'Yes' },
-    { value: no, color: '#E5484D', label: 'No' },
+    { value: yes, color: TONE.yes.hex, label: 'Yes' },
+    { value: no, color: TONE.no.hex, label: 'No' },
     { value: abstain, color: '#8A8F98', label: 'Abstain' },
   ].filter(s => s.value > 0)
 
@@ -40,8 +42,8 @@ function DonutChart({ yes, no, abstain, total }: { yes: number; no: number; abst
       </div>
       <div className="space-y-3">
         {[
-          { label: 'Yes', v: yes, color: '#22C55E' },
-          { label: 'No', v: no, color: '#E5484D' },
+          { label: 'Yes', v: yes, color: TONE.yes.hex },
+          { label: 'No', v: no, color: TONE.no.hex },
           { label: 'Abstain', v: abstain, color: '#8A8F98' },
         ].map(item => (
           <div key={item.label} className="flex items-center gap-3">

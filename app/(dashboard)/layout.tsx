@@ -1,17 +1,11 @@
-import { UserButton } from '@clerk/nextjs'
 // Browser-side SignedIn: Clerk's server one calls auth() and made every page
 // under this layout render on demand (see components/auth/ClientAuth.tsx).
 import { SignedIn } from '@/components/auth/ClientAuth'
 import Link from 'next/link'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
-import NavBar from '@/components/ui/NavBar'
-import Logo from '@/components/ui/Logo'
-import HomeLink from '@/components/ui/HomeLink'
 import CookieConsent from '@/components/legal/CookieConsent'
-import NotificationBell from '@/components/ui/NotificationBell'
-import CommandPalette from '@/components/ui/CommandPalette'
-import SearchButton from '@/components/ui/SearchButton'
 import MobileTabBar from '@/components/ui/MobileTabBar'
+import SiteHeader from '@/components/ui/SiteHeader'
 import MobileSectionNav from '@/components/ui/MobileSectionNav'
 
 export default function DashboardLayout({
@@ -21,45 +15,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="min-h-screen bg-[--surface-secondary] flex flex-col">
-      <nav className="sticky top-0 z-50 bg-[--surface] border-b border-[--border] shadow-sm">
-        <div className="max-w-6xl mx-auto px-5">
-          <div className="flex items-center h-14 gap-3">
-            {/* Logo */}
-            <HomeLink className="flex items-center gap-2 shrink-0">
-              <Logo className="w-7 h-7 text-[--accent]" />
-              <span className="font-display text-sm font-bold text-[--text] hidden sm:block">
-                Democracy Unlocked<span className="align-super text-2xs font-semibold ml-0.5">™</span>
-              </span>
-              <span
-                className="text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
-                title="This site is in beta — expect rough edges and incomplete data while we keep building."
-              >
-                Beta
-              </span>
-            </HomeLink>
-
-            {/* Nav links — flex-1 so it's bounded between logo and avatar */}
-            <NavBar />
-
-            {/* Spacer on mobile (NavBar is hidden < md; tab bar handles nav) */}
-            <div className="flex-1 md:hidden" />
-
-            {/* Search + Notification bell + Avatar */}
-            <div className="shrink-0 flex items-center gap-2">
-              <SearchButton />
-              {/* Signed-in only: /api/notifications is protected, so for a
-                  signed-out visitor on a public page the fetch just 404s. */}
-              <SignedIn>
-                <NotificationBell />
-              </SignedIn>
-              <UserButton
-                afterSignOutUrl="/"
-                appearance={{ elements: { avatarBox: 'w-8 h-8' } }}
-              />
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <main className="flex-1 max-w-6xl mx-auto px-5 pt-4 pb-24 md:py-8 md:pb-8 w-full">
         <MobileSectionNav />
@@ -95,8 +51,7 @@ export default function DashboardLayout({
         </div>
       </footer>
 
-      {/* Global search palette (Cmd+K) + mobile bottom tabs */}
-      <CommandPalette />
+      {/* Mobile bottom tabs (the search palette mounts with SiteHeader) */}
       <MobileTabBar />
 
       {/* GDPR cookie banner — renders only when the user hasn't decided yet */}

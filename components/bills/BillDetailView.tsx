@@ -8,6 +8,7 @@
  * the ~5,000 bill pages in the sitemap was re-rendered on each crawler visit.
  */
 
+import { TONE } from '@/components/ui/voteTone'
 import { cache } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { billPath, billSlug } from '@/lib/data/billSlug'
@@ -281,17 +282,17 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
               </div>
               <div className="p-5 space-y-3">
                 {[
-                  { label: 'Yes', pct: yesP, count: stats.yesCount, color: '#22C55E' },
-                  { label: 'No',  pct: noP,  count: stats.noCount,  color: '#E5484D' },
-                  { label: 'Abstain', pct: absP, count: stats.abstainCount, color: '#8A8F98' },
+                  { label: 'Yes', pct: yesP, count: stats.yesCount, tone: TONE.yes },
+                  { label: 'No',  pct: noP,  count: stats.noCount,  tone: TONE.no },
+                  { label: 'Abstain', pct: absP, count: stats.abstainCount, tone: TONE.other },
                 ].map(v => (
                   <div key={v.label}>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium text-[--text]">{v.label}</span>
-                      <span className="text-sm font-semibold" style={{ color: v.color }}>{v.pct}%</span>
+                      <span className={`text-sm font-semibold ${v.tone.text}`}>{v.pct}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-[--surface-tertiary] overflow-hidden">
-                      <div className="h-2 rounded-full" style={{ width: `${v.pct}%`, backgroundColor: v.color }} />
+                      <div className={`h-2 rounded-full ${v.tone.bar}`} style={{ width: `${v.pct}%` }} />
                     </div>
                   </div>
                 ))}

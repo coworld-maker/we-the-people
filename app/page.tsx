@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { Vote, ArrowRight, Landmark, Scale } from 'lucide-react'
 import CivicHero from '@/components/landing/CivicHero'
-import { HeaderAuthLinks, StartLink } from '@/components/landing/AuthAwareLinks'
+import { StartLink } from '@/components/landing/AuthAwareLinks'
+import SiteHeader from '@/components/ui/SiteHeader'
 import MoneyStrip, { type MoneyStripData } from '@/components/landing/MoneyStrip'
 import { getLobbyingForBill } from '@/lib/api/lda'
 import prisma from '@/lib/prisma'
@@ -110,33 +111,8 @@ export default async function LandingPage() {
   return (
     <main className="min-h-screen bg-[--bg] text-[--text] selection:bg-[--accent] selection:text-white">
 
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
-      {/* Navy to run straight into the key hero below it. */}
-      <header className="sticky top-0 z-50 px-4 sm:px-6 py-3 border-b border-white/15 bg-[#0A2463]/95 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-h-[44px] min-w-0 group hover:opacity-90 transition-opacity">
-            <Logo className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 text-[#F4F6FA]" decorative />
-            <span className="font-serif text-base sm:text-lg text-white tracking-tight whitespace-nowrap">
-              Democracy Unlocked<span className="align-super text-2xs ml-0.5">™</span>
-            </span>
-            {/* Hidden on phones: with it, the wordmark and the CTA both wrapped at 375px. */}
-            <span
-              className="hidden sm:inline text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
-              title="This site is in beta — expect rough edges and incomplete data while we keep building."
-            >
-              Beta
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            {/* Hidden on phones with Log in, for the same 375px wrapping reason; the footer links About there. */}
-            <Link href="/about" className="hidden sm:inline-flex items-center min-h-[44px] px-4 text-sm font-medium text-[#B7C1D8] hover:text-white transition-colors">
-              About
-            </Link>
-            <HeaderAuthLinks />
-          </div>
-        </div>
-      </header>
+      {/* The same header as every other page (components/ui/SiteHeader). */}
+      <SiteHeader />
 
       <CivicHero billCount={billCount} />
 

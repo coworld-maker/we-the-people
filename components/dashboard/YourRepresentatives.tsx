@@ -1,5 +1,7 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
+
 import { useState, useEffect } from 'react'
 import { MapPin, Edit3, Search, X, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
@@ -18,9 +20,7 @@ interface AlignmentData {
 }
 
 function AgreementBadge({ pct }: { pct: number }) {
-  const bg = pct >= 70 ? 'bg-emerald-50 text-emerald-700'
-    : pct >= 40 ? 'bg-amber-50 text-amber-700'
-    : 'bg-red-50 text-red-700'
+  const bg = `bg-[--accent-lighter] ${SCORE_TEXT}` // no good/bad thresholds
   return (
     <div className={`px-3 py-1.5 rounded-md ${bg}`}>
       <span className="text-lg font-bold">{pct}%</span>

@@ -1,3 +1,4 @@
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -192,8 +193,8 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                         {b && (
                           <div className="flex items-center gap-3 mt-1.5 text-2xs text-[--text-muted]">
                             <span>{bill.voteCount} votes from {code}</span>
-                            <span className="text-emerald-600 font-semibold">{yesPct}% yes</span>
-                            <span className="text-red-600 font-semibold">{noPct}% no</span>
+                            <span className={`${TONE.yes.text} font-semibold`}>{yesPct}% yes</span>
+                            <span className={`${TONE.no.text} font-semibold`}>{noPct}% no</span>
                           </div>
                         )}
                       </div>
@@ -257,9 +258,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                 {repActivity.slice(0, 8).map((item: any, i: number) => {
                   const pos = item.position
                   const Icon = pos === 'yea' ? Check : pos === 'nay' ? X : Minus
-                  const color = pos === 'yea' ? 'text-emerald-600 bg-emerald-50'
-                              : pos === 'nay' ? 'text-red-600 bg-red-50'
-                              : 'text-[--text-muted] bg-[--surface-secondary]'
+                  const color = `${TONE[toneOf(pos)].text} ${TONE[toneOf(pos)].soft}`
                   const partyColor = item.rep.party === 'R' ? 'text-red-700' : item.rep.party === 'D' ? 'text-blue-700' : 'text-gray-600'
                   return (
                     <Link key={i} href={`/scorecards/${item.rep.bioguideId}`}

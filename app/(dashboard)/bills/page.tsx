@@ -2,7 +2,8 @@ import { auth } from '@clerk/nextjs/server'
 import { BillService } from '@/lib/services/billService'
 import prisma from '@/lib/prisma'
 import Link from 'next/link'
-import { ChevronRight, FileText, Calendar, Vote as VoteIcon, MapPin, Users } from 'lucide-react'
+import { ChevronRight, FileText, Calendar, Vote as VoteIcon, MapPin, Users, Sparkles } from 'lucide-react'
+import { billTldr } from '@/lib/data/billTldr'
 import BillFilters from '@/components/bills/BillFilters'
 import BillTypeBadge from '@/components/bills/BillTypeBadge'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
@@ -47,9 +48,19 @@ const AREA_COLORS: Record<string, { color: string; bg: string; border: string }>
 const DEFAULT_AREA_COLOR = { color: 'text-gray-700', bg: 'bg-gray-50', border: 'border-gray-200' }
 
 
-// ── Bill card (shared by flat + grouped views) ───────────────────────────────
+// ── Bill row (shared by flat + grouped views) ────────────────────────────────
+// A two-line row, not a card: the old cards were 113px tall for one line of
+// title, so a desktop screen showed four bills. The headline is the AI one-liner
+// when there is one (official titles are often legal boilerplate), marked as
+// AI-written, with the official title on the second line.
 
-function BillCard({ bill, userState, showPolicyBadge = true }: {
+function fmtDay(d: Date | string | null | undefined): string {
+  if (!d) return ''
+  const dt = new Date(d)
+  return isNaN(dt.getTime()) ? '' : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}
+
+function BillRow({ bill, userState, showPolicyBadge = true }: {
   bill: any
   userState: string | null
   showPolicyBadge?: boolean
@@ -57,46 +68,45 @@ function BillCard({ bill, userState, showPolicyBadge = true }: {
   // An unpassed bill from an ended Congress shows "Expired", not its last stage.
   const st = displayStatusLabel(bill.status, bill.congress)
   const stateImpact = getStateImpact(bill.stateImpacts, userState)
+  const official = bill.shortTitle || bill.title
+  const tldr = billTldr(bill.aiSummary)
 
   return (
-    <Link href={billPath(bill)} className="group card-interactive flex items-center gap-4 p-5">
+    <Link href={billPath(bill)} className="group flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-[--surface-secondary] transition-colors">
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+        <h2 className="font-sans text-sm font-semibold text-[--text] group-hover:text-[--accent] transition-colors leading-snug line-clamp-2">
+          {tldr && (
+            <Sparkles className="inline w-3.5 h-3.5 mr-1 -mt-0.5 text-[--gold-text]" aria-label="Summary written by AI" />
+          )}
+          {tldr ?? official}
+        </h2>
+        <div className="flex items-center gap-1.5 mt-1 text-xs text-[--text-muted] min-w-0">
           <BillTypeBadge billType={bill.billType} billNumber={bill.billNumber} />
-          <span className={`badge border ${st.cls}`}>{st.label}</span>
+          <span className={`badge border shrink-0 ${st.cls}`}>{st.label}</span>
           {showPolicyBadge && bill.policyArea && (
-            <span className="badge bg-[--accent-light] text-[--accent]">{bill.policyArea}</span>
+            <span className="hidden md:inline shrink-0">{bill.policyArea} ·</span>
           )}
           {/* Only a state the bill's text names gets a flat claim ("Names GA");
               sector exposure is inferred from public data, so it's hedged. The
               stored reason is the tooltip, so a reader can judge it. */}
           {stateImpact?.notable && userState && (
-            <span
-              title={stateImpact.reason || undefined}
-              className={`badge border flex items-center gap-1 ${stateImpact.tier === 'named'
-                ? 'bg-orange-50 text-orange-700 border-orange-200'
-                : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border]'}`}
-            >
-              <MapPin className="w-2.5 h-2.5" /> {impactBadgeLabel(stateImpact.tier, userState)}
+            <span title={stateImpact.reason || undefined} className="flex items-center gap-0.5 shrink-0 text-[--text-secondary]">
+              <MapPin className="w-3 h-3" /> {impactBadgeLabel(stateImpact.tier, userState)} ·
             </span>
           )}
-        </div>
-        <h2 className="text-sm font-semibold text-[--text] group-hover:text-[--accent] transition-colors leading-snug mb-1">
-          {bill.shortTitle || bill.title}
-        </h2>
-        {bill.summary && (
-          <p className="text-xs text-[--text-muted] line-clamp-1">{bill.summary.replace(/<[^>]+>/g, '')}</p>
-        )}
-        <div className="flex items-center gap-4 mt-2 text-xs text-[--text-muted]">
-          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(bill.introducedDate).toLocaleDateString()}</span>
-          {/* Hidden at 0: a column of "0 votes" made the site look empty. */}
-          {(bill._count?.votes ?? 0) > 0 && (
-            <span className="flex items-center gap-1"><VoteIcon className="w-3 h-3" />{bill._count.votes} {bill._count.votes === 1 ? 'vote' : 'votes'}</span>
-          )}
-          {bill.lobbyingFirmCount > 0 && (
-            <span className="flex items-center gap-1 text-purple-600"><Users className="w-3 h-3" />{lobbyingRegistrationsLabel(bill.lobbyingFirmCount, bill.lobbyingCountPartial)}</span>
-          )}
-          {bill.aiSummary && <span className="text-[--accent] font-medium">AI analyzed</span>}
+          <span className="truncate">{tldr ? official : ''}</span>
+          <span className="shrink-0 ml-auto pl-2 hidden sm:flex items-center gap-3">
+            {/* Hidden at 0: a column of "0 votes" made the site look empty. */}
+            {(bill._count?.votes ?? 0) > 0 && (
+              <span className="flex items-center gap-1"><VoteIcon className="w-3 h-3" />{bill._count.votes}</span>
+            )}
+            {bill.lobbyingFirmCount > 0 && (
+              <span className="flex items-center gap-1" title={lobbyingRegistrationsLabel(bill.lobbyingFirmCount, bill.lobbyingCountPartial)}>
+                <Users className="w-3 h-3" />{bill.lobbyingFirmCount}
+              </span>
+            )}
+            <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{fmtDay(bill.introducedDate)}</span>
+          </span>
         </div>
       </div>
       <ChevronRight className="w-4 h-4 text-[--text-muted] group-hover:text-[--accent] transition-colors shrink-0" />
@@ -282,45 +292,45 @@ export default async function BillsPage({
         </div>
       </div>
 
-      <BillFilters policyAreas={policyAreas} userState={userState} signedIn={!!userId} />
-
-      {/* Legislative stage — the split that matters most to a reader. Most bills
-          never leave committee, so "introduced" and "passed the House" sitting
-          in one undifferentiated list hides the real signal. */}
-      <div className="flex gap-2 flex-wrap mt-4" role="group" aria-label="Filter by legislative stage">
-        {([
-          { id: '',        label: 'All stages' },
-          { id: 'pending', label: 'Not yet passed' },
-          { id: 'passed',  label: 'Passed a chamber' },
-          { id: 'law',     label: 'Signed into law' },
-          { id: 'failed',  label: 'Failed' },
-          { id: 'expired', label: 'Expired' },
-        ]).map(t => {
-          const q = new URLSearchParams()
-          ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent','ceremonial'].forEach(k => {
-            if ((params as any)[k]) q.set(k, (params as any)[k])
-          })
-          if (t.id) q.set('stage', t.id)
-          const active = (params.stage || '') === t.id
-          return (
-            <Link
-              key={t.id || 'all'}
-              href={`/bills?${q.toString()}`}
-              aria-current={active ? 'true' : undefined}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                active
-                  ? 'bg-[--accent] text-white border-[--accent]'
-                  : 'bg-[--surface] text-[--text-secondary] border-[--border] hover:border-[--accent] hover:text-[--accent]'
-              }`}
-            >
-              {t.label}
-            </Link>
-          )
-        })}
-      </div>
+      <BillFilters policyAreas={policyAreas} userState={userState} signedIn={!!userId} extraActive={params.stage ? 1 : 0}>
+        {/* Legislative stage — the split that matters most to a reader. Most bills
+            never leave committee, so "introduced" and "passed the House" sitting
+            in one undifferentiated list hides the real signal. */}
+        <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter by legislative stage">
+          {([
+            { id: '',        label: 'All stages' },
+            { id: 'pending', label: 'Not yet passed' },
+            { id: 'passed',  label: 'Passed a chamber' },
+            { id: 'law',     label: 'Signed into law' },
+            { id: 'failed',  label: 'Failed' },
+            { id: 'expired', label: 'Expired' },
+          ]).map(t => {
+            const q = new URLSearchParams()
+            ;['search','status','year','policyArea','affectsState','votedInState','voted','groupBy','sort','recent','ceremonial'].forEach(k => {
+              if ((params as any)[k]) q.set(k, (params as any)[k])
+            })
+            if (t.id) q.set('stage', t.id)
+            const active = (params.stage || '') === t.id
+            return (
+              <Link
+                key={t.id || 'all'}
+                href={`/bills?${q.toString()}`}
+                aria-current={active ? 'true' : undefined}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-[--accent] text-white border-[--accent]'
+                    : 'bg-[--surface] text-[--text-secondary] border-[--border] hover:border-[--accent] hover:text-[--accent]'
+                }`}
+              >
+                {t.label}
+              </Link>
+            )
+          })}
+        </div>
+      </BillFilters>
 
       {/* Quick-filter pill tabs */}
-      <div className="flex gap-2 flex-wrap mb-4 mt-4">
+      <div className="flex gap-2 flex-wrap mb-4">
         {([
           { id: 'all',           label: 'All bills' },
           ...(userState ? [{ id: 'affects_state', label: `Affects ${userState}` }] : []),
@@ -376,9 +386,9 @@ export default async function BillsPage({
                     Filter to this area →
                   </Link>
                 </div>
-                <div className="space-y-3">
+                <div className="card divide-y divide-[--border] overflow-hidden">
                   {group.bills.map((bill: any) => (
-                    <BillCard key={bill.id} bill={bill} userState={userState} showPolicyBadge={false} />
+                    <BillRow key={bill.id} bill={bill} userState={userState} showPolicyBadge={false} />
                   ))}
                 </div>
               </section>
@@ -387,8 +397,8 @@ export default async function BillsPage({
         </div>
       ) : (
         /* ── Flat list view ─────────────────────────────────────────────────── */
-        <div className="space-y-3">
-          {bills.map((bill: any) => <BillCard key={bill.id} bill={bill} userState={userState} />)}
+        <div className="card divide-y divide-[--border] overflow-hidden">
+          {bills.map((bill: any) => <BillRow key={bill.id} bill={bill} userState={userState} />)}
         </div>
       )}
 

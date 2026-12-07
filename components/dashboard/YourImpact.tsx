@@ -1,5 +1,7 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
+
 import { useEffect, useState, useRef } from 'react'
 
 interface ImpactStats {
@@ -41,7 +43,7 @@ function AnimatedDonut({ percentage }: { percentage: number }) {
   const offset = circumference - (animPct / 100) * circumference
 
   // Color based on percentage
-  const color = animPct >= 70 ? '#22C55E' : animPct >= 40 ? '#F5A623' : '#E5484D'
+  const color = SCORE_HEX
 
   return (
     <div className="relative w-[160px] h-[160px] mx-auto">

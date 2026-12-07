@@ -3,6 +3,7 @@
  * (GET /api/landing/rep-votes). No DB access here — unit-tested directly.
  */
 import { billHref } from '@/lib/data/billSlug'
+import { billTldr } from '@/lib/data/billTldr'
 import { latestPerMemberBill, normalizeMemberPosition, type MemberPosition } from '@/lib/data/voteKinds'
 
 export const BIOGUIDE_ID = /^[A-Z]\d{6}$/
@@ -64,7 +65,11 @@ export interface VoteRow {
   congress: string | null
   session: number | null
   question: string | null
-  bill: { congress: string; billType: string; billNumber: string; title: string | null; shortTitle: string | null } | null
+  bill: {
+    congress: string; billType: string; billNumber: string; title: string | null; shortTitle: string | null
+    /** Optional: only callers that select it get a plain-language `tldr`. */
+    aiSummary?: string | null
+  } | null
 }
 
 export interface RepVote {
@@ -73,6 +78,8 @@ export interface RepVote {
   href: string
   code: string
   title: string
+  /** AI one-liner (see billTldr); null when there isn't one. Mark it as AI where shown. */
+  tldr: string | null
   position: MemberPosition | null
   question: string | null
   votedAt: string | null
@@ -96,6 +103,7 @@ export function pickLatestVotes(ids: string[], rows: VoteRow[], limit = VOTES_PE
       href: r.bill ? billHref({ id: r.billId, ...r.bill }) : `/bills/${r.billId}`,
       code: r.bill ? formatBillCode(r.bill.billType, r.bill.billNumber) : '',
       title: r.bill?.shortTitle || r.bill?.title || '',
+      tldr: billTldr(r.bill?.aiSummary),
       position: normalizeMemberPosition(r.position),
       question: r.question,
       votedAt: r.votedAt ? r.votedAt.toISOString() : null,

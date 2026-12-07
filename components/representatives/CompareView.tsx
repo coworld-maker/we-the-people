@@ -1,5 +1,6 @@
 'use client'
 
+import { TONE, toneOf, SCORE_TEXT, SCORE_HEX } from '@/components/ui/voteTone'
 import { useState, useEffect } from 'react'
 import { CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronUp, Users } from 'lucide-react'
 import Link from 'next/link'
@@ -42,7 +43,7 @@ interface Rep {
 }
 
 function AlignmentRing({ pct }: { pct: number }) {
-  const color = pct >= 70 ? 'text-emerald-600' : pct >= 40 ? 'text-amber-600' : 'text-red-500'
+  const color = SCORE_TEXT
   return (
     <div className={`text-center ${color}`}>
       <div className="text-3xl font-display font-extrabold leading-none">{pct}%</div>
@@ -58,11 +59,7 @@ function PositionBadge({ position, userSide }: { position: string; userSide?: bo
   const label = userSide
     ? (isYes ? 'Yes' : isNo ? 'No' : 'Abstain')
     : (isYes ? 'Yea' : isNo ? 'Nay' : position === 'not_voting' ? 'Not Voting' : 'Present')
-  const cls = isYes
-    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-    : isNo
-    ? 'bg-red-50 text-red-700 border-red-200'
-    : 'bg-gray-50 text-gray-500 border-gray-200'
+  const cls = TONE[isYes ? 'yes' : isNo ? 'no' : 'other'].pill
   return <span className={`badge border text-2xs ${cls}`}>{label}</span>
 }
 
@@ -173,8 +170,8 @@ function RepCard({ rep }: { rep: Rep }) {
                     className="flex items-start gap-2.5 group/vote"
                   >
                     <span className={`mt-0.5 shrink-0 text-2xs font-bold px-1.5 py-0.5 rounded ${
-                      yes ? 'bg-emerald-50 text-emerald-700'
-                      : no ? 'bg-red-50 text-red-700'
+                      yes ? `${TONE.yes.soft} ${TONE.yes.text}`
+                      : no ? `${TONE.no.soft} ${TONE.no.text}`
                       : 'bg-[--surface-tertiary] text-[--text-muted]'
                     }`}>
                       {yes ? 'YES' : no ? 'NO' : other}
@@ -202,10 +199,10 @@ function RepCard({ rep }: { rep: Rep }) {
                 {/* Match icon */}
                 <div className="shrink-0">
                   {c.match
-                    ? <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    ? <CheckCircle2 className={`w-4 h-4 ${TONE.yes.text}`} />
                     : c.repPosition === 'not_voting' || c.repPosition === 'present'
                     ? <MinusCircle className="w-4 h-4 text-gray-400" />
-                    : <XCircle className="w-4 h-4 text-red-400" />
+                    : <XCircle className={`w-4 h-4 ${TONE.no.text}`} />
                   }
                 </div>
 
