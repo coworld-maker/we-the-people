@@ -6,6 +6,13 @@
 // additionally linked to a specific bill when the article text cites a bill
 // code (e.g. "HR 1234"). The /news page shows the full pool; bill-page cards
 // show only the linked ones. Page renders read the DB; never hit feeds live.
+//
+// AI linking (SHADOW MODE, Dec 2026): most coverage describes a bill ("the
+// permitting reform bill") without citing it, so stories with no exact match
+// get a second pass: a keyword shortlist of recently-active bills, then Claude
+// picks one or none, then rule checks (lib/news-bill-link.ts). The pick is
+// stored in suggestedBillId, which nothing displays, until a review of the
+// suggestions shows they're accurate enough to publish into billId.
 
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
@@ -13,6 +20,22 @@ import { getCongressionalNewsFromRss } from '@/lib/api/rss'
 import { getNewsdataCongressional } from '@/lib/api/news'
 import { billCodeKeys } from '@/lib/news-match'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
+import { callClaude } from '@/lib/services/aiService'
+import { billTldr } from '@/lib/data/billTldr'
+import { plainAction } from '@/lib/utils/latestAction'
+import { formatBillCode } from '@/lib/data/repVotes'
+import {
+  shortlistBills, buildLinkPrompt, parseLinkReply, checkPick,
+  LINK_SYSTEM_PROMPT, type LinkCandidate,
+} from '@/lib/news-bill-link'
+
+// Per run: stories checked by the AI pass, and the time it may use (the route
+// has 60s in all). Unchecked stories wait for the next nightly run.
+const AI_LINK_BUDGET = 60
+// Counted from the start of the request, so feed fetching and storing come first
+// and the whole run stays inside maxDuration.
+const AI_LINK_DEADLINE_MS = 45_000
+const AI_CONCURRENCY = 5
 
 export const maxDuration = 60
 
@@ -21,6 +44,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const started = Date.now()
   if (!checkSyncAuth(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -86,21 +110,28 @@ export async function POST(req: NextRequest) {
       billId = byTitle.find(t => lower.includes(t.title))?.id ?? null
     }
     if (billId) linked++
+    const linkMethod = billId ? (codes.length > 0 && codes.some(c => byCode.get(c) === billId) ? 'code' : 'title') : null
 
     try {
       await (prisma as any).billNewsArticle.upsert({
         where: { url: a.url },
         create: {
-          billId, url: a.url, title: a.title,
+          billId, linkMethod, url: a.url, title: a.title,
           source: a.source, lean: a.lean, publishedAt: new Date(a.publishedAt),
         },
-        update: { billId, title: a.title, source: a.source, lean: a.lean },
+        update: { billId, linkMethod, title: a.title, source: a.source, lean: a.lean },
       })
       stored++
     } catch {
       errors++
     }
   }
+
+  const ai = await suggestLinks(started + AI_LINK_DEADLINE_MS, articles.filter(a => {
+    const haystack = `${a.title} ${a.description ?? ''}`
+    return !billCodeKeys(haystack).some(c => byCode.has(c)) &&
+      !byTitle.some(t => haystack.toLowerCase().includes(t.title))
+  }))
 
   // Prune coverage older than 30 days (RSS is a rolling window)
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -118,5 +149,84 @@ export async function POST(req: NextRequest) {
     linkedToBills: linked,
     pruned: pruned.count,
     errors,
+    aiLinking: ai,
   })
+}
+
+type Article = Awaited<ReturnType<typeof getCongressionalNewsFromRss>>[number]
+
+/**
+ * Shadow-mode AI pass over stories with no exact bill match that haven't been
+ * checked before. Writes suggestedBillId (null = checked, no bill) and
+ * linkCheckedAt; never touches billId. Failures leave a story unchecked so the
+ * next run retries it.
+ */
+async function suggestLinks(deadline: number, unmatched: Article[]) {
+  const report = { checked: 0, suggested: 0, noShortlist: 0, droppedLookAlike: 0, droppedDate: 0, failed: 0, skipped: '' }
+  if (!process.env.ANTHROPIC_API_KEY) { report.skipped = 'no ANTHROPIC_API_KEY'; return report }
+  if (unmatched.length === 0) return report
+
+  const done = await (prisma as any).billNewsArticle.findMany({
+    where: { url: { in: unmatched.map(a => a.url) }, linkCheckedAt: { not: null } },
+    select: { url: true },
+  })
+  const doneUrls = new Set(done.map((d: { url: string }) => d.url))
+  const todo = unmatched.filter(a => !doneUrls.has(a.url)).slice(0, AI_LINK_BUDGET)
+  if (todo.length === 0) return report
+
+  // Bills with action in the last 30 days: what current coverage is about.
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  const rows = await prisma.bill.findMany({
+    where: { latestActionDate: { gte: since }, NOT: { title: { startsWith: 'Providing for the appointment' } } },
+    select: {
+      id: true, billType: true, billNumber: true, title: true, shortTitle: true, aiSummary: true,
+      status: true, latestActionText: true, latestActionDate: true, introducedDate: true,
+    },
+  })
+  const candidates: LinkCandidate[] = rows.map(b => ({
+    id: b.id,
+    code: `${b.billType}${b.billNumber}`.toUpperCase(),
+    label: formatBillCode(b.billType, b.billNumber),
+    name: b.shortTitle || b.title,
+    summary: billTldr(b.aiSummary),
+    status: b.status,
+    latestAction: plainAction(b.latestActionText) ?? b.latestActionText,
+    latestActionDate: b.latestActionDate ? b.latestActionDate.toISOString().slice(0, 10) : null,
+    introducedDate: b.introducedDate.toISOString(),
+  }))
+
+  const checkOne = async (a: Article) => {
+    const shortlist = shortlistBills(`${a.title} ${a.description ?? ''}`, candidates)
+    let suggested: string | null = null
+    if (shortlist.length === 0) {
+      report.noShortlist++
+    } else {
+      const reply = await callClaude(buildLinkPrompt(a, shortlist), LINK_SYSTEM_PROMPT, true, 60)
+      const pick = parseLinkReply(reply, shortlist)
+      if (pick) {
+        const checked = checkPick(pick, shortlist, a)
+        if (checked.dropped === 'look-alike') report.droppedLookAlike++
+        if (checked.dropped === 'date') report.droppedDate++
+        suggested = checked.pick?.id ?? null
+      }
+    }
+    await (prisma as any).billNewsArticle.update({
+      where: { url: a.url },
+      data: { suggestedBillId: suggested, linkCheckedAt: new Date() },
+    })
+    report.checked++
+    if (suggested) report.suggested++
+  }
+
+  for (let i = 0; i < todo.length && Date.now() < deadline; i += AI_CONCURRENCY) {
+    const batch = todo.slice(i, i + AI_CONCURRENCY)
+    const results = await Promise.allSettled(batch.map(checkOne))
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        report.failed++
+        console.error('[sync-news] AI link check failed:', r.reason)
+      }
+    }
+  }
+  return report
 }

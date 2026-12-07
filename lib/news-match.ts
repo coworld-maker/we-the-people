@@ -10,7 +10,9 @@
  */
 export function billCodeKeys(text: string): string[] {
   const keys = new Set<string>()
-  const re = /\b(h\.?\s?j\.?\s?res|s\.?\s?j\.?\s?res|h\.?\s?con\.?\s?res|s\.?\s?con\.?\s?res|h\.?\s?res|s\.?\s?res|h\.?\s?r|s)\.?\s*(\d{1,5})\b/gi
+  // (?<![\w'’]): an apostrophe counts as a word boundary, so "the Senate's 2027
+  // calendar" read as "S 2027" and linked a scheduling story to S. 2027.
+  const re = /(?<![\w'’])(h\.?\s?j\.?\s?res|s\.?\s?j\.?\s?res|h\.?\s?con\.?\s?res|s\.?\s?con\.?\s?res|h\.?\s?res|s\.?\s?res|h\.?\s?r|s)\.?\s*(\d{1,5})\b/gi
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
     const prefix = m[1].replace(/[^a-z]/gi, '').toUpperCase()

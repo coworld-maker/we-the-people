@@ -60,6 +60,13 @@ model BillNewsArticle {
   lean        String   // 'left' | 'center' | 'right'
   publishedAt DateTime
   createdAt   DateTime @default(now())
+  // How billId was set: 'code' (story cites the bill number), 'title' (story
+  // names the bill), later 'ai'. Null = not linked.
+  linkMethod      String?
+  // AI linking, shadow mode: the AI's pick (null = no bill), not displayed
+  // anywhere until reviewed. linkCheckedAt null = not checked yet.
+  suggestedBillId String?
+  linkCheckedAt   DateTime?
 
   @@index([billId, publishedAt])
   @@index([publishedAt])

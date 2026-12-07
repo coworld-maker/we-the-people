@@ -23,6 +23,13 @@ describe('billCodeKeys', () => {
     expect(billCodeKeys('A bill about healthcare reform')).toEqual([])
   })
 
+  it("ignores a possessive 's before a number", () => {
+    expect(billCodeKeys("The Senate's 2027 calendar is here")).toEqual([])
+    expect(billCodeKeys('Congress’s 2026 session')).toEqual([])
+    expect(billCodeKeys('Lawmakers’ 1990s rules')).toEqual([])
+    expect(billCodeKeys('(S. 2027) advances')).toEqual(['S2027'])
+  })
+
   it('distinguishes HRES from HR', () => {
     const keys = billCodeKeys('HRES 5')
     expect(keys).toContain('HRES5')

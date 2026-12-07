@@ -63,7 +63,7 @@ interface AIAnalysis {
  * the system-prompt input tokens. Big win when the same prompt analyzes
  * many bills in a row.
  */
-async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 3000): Promise<string> {
+export async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 3000): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY environment variable is not set')
 
