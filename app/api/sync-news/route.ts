@@ -126,6 +126,19 @@ export async function POST(req: NextRequest) {
   let linked = 0
   let errors = 0
 
+  // Store in bulk. Upserting ~400 stories one by one used most of the run's
+  // time, leaving the AI pass seconds for 5-7 stories a night. Now: one read of
+  // what's stored, one insert for new stories, and writes only for stored
+  // stories whose link or headline actually changed (usually none).
+  const existing: Array<{ url: string; billId: string | null; linkMethod: string | null; title: string; source: string; lean: string }> =
+    await (prisma as any).billNewsArticle.findMany({
+      where: { url: { in: articles.map(a => a.url) } },
+      select: { url: true, billId: true, linkMethod: true, title: true, source: true, lean: true },
+    })
+  const byUrl = new Map(existing.map(e => [e.url, e]))
+  const fresh: any[] = []
+  const changed: Array<{ url: string; data: Record<string, unknown> }> = []
+
   for (const a of articles) {
     // Link to the first cited bill we recognize, else store as general (null).
     // Bill code is the stronger signal, so try it before the title match.
@@ -139,19 +152,31 @@ export async function POST(req: NextRequest) {
     if (billId) linked++
     const linkMethod = billId ? (codes.length > 0 && codes.some(c => byCode.get(c) === billId) ? 'code' : 'title') : null
 
-    try {
-      await (prisma as any).billNewsArticle.upsert({
-        where: { url: a.url },
-        create: {
-          billId, linkMethod, url: a.url, title: a.title,
-          source: a.source, lean: a.lean, publishedAt: new Date(a.publishedAt),
-        },
-        update: { billId, linkMethod, title: a.title, source: a.source, lean: a.lean },
-      })
-      stored++
-    } catch {
-      errors++
+    const row = { billId, linkMethod, title: a.title, source: a.source, lean: a.lean }
+    const prev = byUrl.get(a.url)
+    if (!prev) {
+      fresh.push({ ...row, url: a.url, publishedAt: new Date(a.publishedAt) })
+    } else if (prev.billId !== billId || prev.linkMethod !== linkMethod || prev.title !== a.title ||
+               prev.source !== a.source || prev.lean !== a.lean) {
+      changed.push({ url: a.url, data: row })
+    } else {
+      stored++ // already stored as-is
     }
+  }
+
+  if (fresh.length > 0) {
+    try {
+      const r = await (prisma as any).billNewsArticle.createMany({ data: fresh, skipDuplicates: true })
+      stored += r.count
+    } catch (e) {
+      errors += fresh.length
+      console.error('[sync-news] insert failed:', e)
+    }
+  }
+  for (let i = 0; i < changed.length; i += 10) {
+    const results = await Promise.allSettled(changed.slice(i, i + 10).map(c =>
+      (prisma as any).billNewsArticle.update({ where: { url: c.url }, data: c.data })))
+    for (const r of results) r.status === 'fulfilled' ? stored++ : errors++
   }
 
   const ai = await suggestLinks(started + AI_LINK_DEADLINE_MS, articles.filter(isUnmatched))
