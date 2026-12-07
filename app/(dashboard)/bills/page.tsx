@@ -106,7 +106,9 @@ function BillRow({ bill, userState, showPolicyBadge = true }: {
               <MapPin className="w-3 h-3" /> {impactBadgeLabel(stateImpact.tier, userState)} ·
             </span>
           )}
-          <span className="truncate">{tldr ? official : ''}</span>
+          {/* basis-0: the official title only gets the space left over, so the
+              committee badge isn't cut to "In 3 Hou…" to make room for it. */}
+          <span className="truncate min-w-0 flex-1 basis-0">{tldr ? official : ''}</span>
           <span className="shrink-0 ml-auto pl-2 hidden sm:flex items-center gap-3">
             {/* Hidden at 0: a column of "0 votes" made the site look empty. */}
             {(bill._count?.votes ?? 0) > 0 && (
