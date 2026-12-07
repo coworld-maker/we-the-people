@@ -30,10 +30,11 @@ export default function SiteHeader() {
               <span className="font-serif text-sm sm:text-lg font-semibold text-[--text] tracking-tight whitespace-nowrap">
                 Democracy Unlocked<span className="align-super text-2xs font-semibold ml-0.5">™</span>
               </span>
-              {/* Hidden on phones; with it (or a larger name or gap) the row is wider
-                than 375px once Sign up shows. Measured: 21px spare as is. */}
+              {/* Shown from xl only. The row is measured to fit with ~20px spare at
+                375, 1024 and 1280px signed out (Log in also hides below xl);
+                a wider name, gap or button here makes the nav links overlap. */}
               <span
-                className="hidden sm:inline text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
+                className="hidden xl:inline text-2xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200"
                 title="This site is in beta — expect rough edges and incomplete data while we keep building."
               >
                 Beta

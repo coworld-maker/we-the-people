@@ -9,7 +9,6 @@
 
 import Link from 'next/link'
 import { useAuth } from '@clerk/nextjs'
-import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /**
@@ -23,14 +22,14 @@ export function SiteAuthLinks() {
   if (isSignedIn) return null
   return (
     <>
-      <Link href="/sign-in" className="hidden sm:inline-flex items-center min-h-[40px] px-3 text-sm font-medium text-[--text-secondary] hover:text-[--accent] transition-colors">
+      <Link href="/sign-in" className="hidden xl:inline-flex items-center min-h-[40px] px-3 text-sm font-medium text-[--text-secondary] hover:text-[--accent] transition-colors">
         Log in
       </Link>
       <Link href="/sign-up" className="inline-flex items-center min-h-[40px] px-3 sm:px-4 text-sm font-semibold whitespace-nowrap rounded-[--radius] bg-[--accent] text-white hover:bg-[--accent-hover] transition-colors">
-        {/* Shorter on phones so the name, search and this fit in 375px. */}
-        <span className="sm:hidden">Sign up</span>
-        <span className="hidden sm:inline">Get started</span>
-        <ArrowRight className="hidden sm:block w-4 h-4 ml-1.5" />
+        {/* "Sign up", not "Get started": the nav already has a Get Started
+            link (the /get-started guide), and the shorter label is what lets
+            the header fit at 375px and 1024px. */}
+        Sign up
       </Link>
     </>
   )

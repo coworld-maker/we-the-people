@@ -27,15 +27,15 @@ export default function BillTypeBadge({ billType, billNumber, className = '' }: 
 
   if (!info) {
     return (
-      <span className={`badge bg-[--dark] text-white ${className}`}>
+      <span className={`badge bg-[--dark] text-white whitespace-nowrap shrink-0 ${className}`}>
         {formatBillCode(billType, billNumber)}
       </span>
     )
   }
 
   return (
-    <span className="relative inline-flex items-center">
-      <span className={`badge bg-[--dark] text-white flex items-center gap-1 ${className}`}>
+    <span className="relative inline-flex items-center shrink-0">
+      <span className={`badge bg-[--dark] text-white flex items-center gap-1 whitespace-nowrap ${className}`}>
         {formatBillCode(billType, billNumber)}
         <button
           onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(o => !o) }}

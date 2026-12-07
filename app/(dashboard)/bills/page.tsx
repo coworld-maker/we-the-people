@@ -386,7 +386,7 @@ export default async function BillsPage({
                     Filter to this area →
                   </Link>
                 </div>
-                <div className="card divide-y divide-[--border] overflow-hidden">
+                <div className="card !p-0 divide-y divide-[--border] overflow-hidden">
                   {group.bills.map((bill: any) => (
                     <BillRow key={bill.id} bill={bill} userState={userState} showPolicyBadge={false} />
                   ))}
@@ -397,7 +397,7 @@ export default async function BillsPage({
         </div>
       ) : (
         /* ── Flat list view ─────────────────────────────────────────────────── */
-        <div className="card divide-y divide-[--border] overflow-hidden">
+        <div className="card !p-0 divide-y divide-[--border] overflow-hidden">
           {bills.map((bill: any) => <BillRow key={bill.id} bill={bill} userState={userState} />)}
         </div>
       )}

@@ -24,11 +24,12 @@ export default function SearchButton() {
       {/* Desktop: field-style button */}
       <button
         onClick={openPalette}
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[--border] bg-[--surface-secondary]/60 text-[--text-muted] hover:border-[--accent]/40 hover:text-[--text] transition-colors text-xs min-w-[180px] focus-visible:outline-2 focus-visible:outline-[--accent]"
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[--border] bg-[--surface-secondary]/60 text-[--text-muted] hover:border-[--accent]/40 hover:text-[--text] transition-colors text-xs focus-visible:outline-2 focus-visible:outline-[--accent]"
         aria-label="Search bills, representatives, and topics"
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
-        <span className="flex-1 text-left">Search…</span>
+        {/* Icon + shortcut only: a 180px field pushed the nav links into it. */}
+        <span className="sr-only">Search</span>
         <kbd className="text-2xs font-semibold border border-[--border] rounded px-1 py-px bg-[--surface]">
           {isMac ? '⌘' : 'Ctrl+'}K
         </kbd>
