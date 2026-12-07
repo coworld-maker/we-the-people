@@ -76,6 +76,15 @@ const isPublicRoute = createRouteMatcher([
   '/api/webhooks/(.*)',         // inbound mail forwarder (verified by Svix signature, not a session)
 ]);
 
+// The pages that need an account. Signed out, these go to sign-in; every
+// other non-public path is a URL that doesn't exist and gets the 404 page.
+const isSignedInSection = createRouteMatcher([
+  '/dashboard(.*)',
+  '/account(.*)',
+  '/moderation(.*)',
+  '/sync-admin(.*)',
+]);
+
 /** The readable slug for an old /bills/<cuid> link, or null (unknown id, lookup failed). */
 async function slugForBillId(id: string, base: string): Promise<string | null> {
   try {
@@ -125,9 +134,16 @@ export default clerkMiddleware(async (auth, req) => {
     return;
   }
 
-  // A signed-out person opening a signed-in page (e.g. /dashboard, /states/GA)
-  // got a bare 404 from auth.protect(), which reads as "this page doesn't
-  // exist". Send them to sign in and back to where they were going instead.
+  // Any other path isn't a page at all ("/foo"): let Next render the real 404
+  // (app/not-found.tsx) instead of asking a visitor to sign in for nothing.
+  // Not a security boundary: each signed-in section also checks for itself
+  // (dashboard and account redirect, moderation's API returns 403, sync-admin
+  // needs the sync secret). Add a new signed-in section here too.
+  if (!isSignedInSection(req)) return;
+
+  // A signed-out person opening a signed-in page (e.g. /dashboard) got a bare
+  // 404 from auth.protect(), which reads as "this page doesn't exist". Send
+  // them to sign in and back to where they were going instead.
   // Path + query only (never a full URL), so this can't become an open redirect.
   const signIn = new URL('/sign-in', req.url);
   signIn.searchParams.set('redirect_url', req.nextUrl.pathname + req.nextUrl.search);
