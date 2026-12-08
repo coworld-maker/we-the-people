@@ -1,7 +1,9 @@
 /**
  * Weekly digest — Mondays 12:00 UTC = 7 AM Eastern, sent by the GitHub workflow
- * .github/workflows/weekly-digest.yml (the Vercel cron never fired on
- * 2026-12-07). Re-runs skip anyone sent in the last 6 days. It used
+ * .github/workflows/weekly-digest.yml (moved off the Vercel cron so runs are
+ * visible and re-runnable; on 2026-12-07 that cron ran but Resend's rate limit
+ * stopped it after 10 of 24 — sendEmail now paces and retries). Re-runs skip
+ * anyone sent in the last 6 days. It used
  * to run at 08:00 UTC, i.e. 3 AM Eastern, and sank under the morning's mail. One template
  * (lib/digest/template.ts) for both audiences:
  *   - account holders with emailNotifications: their state's senators' votes,

@@ -1,9 +1,11 @@
 name: Weekly digest email
 
 # Sends the weekly "what your delegation did" email. Mondays 12:00 UTC
-# (7 AM Eastern). Moved here from a Vercel cron job, which never fired on
-# 2026-12-07. Safe to re-run: the route skips anyone already sent in the last
-# 6 days (User.digestSentAt / DigestSubscriber.lastSentAt).
+# (7 AM Eastern). Moved here from a Vercel cron job so each run's result is
+# visible and can be re-run by hand. On 2026-12-07 the Vercel cron did run
+# (12:03 UTC) but Resend's 10-emails-a-second limit cut it off after 10 of 24;
+# lib/email.ts now paces and retries. Safe to re-run: the route skips anyone
+# already sent in the last 6 days (User.digestSentAt / DigestSubscriber.lastSentAt).
 on:
   schedule:
     - cron: '0 12 * * 1'
