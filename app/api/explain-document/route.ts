@@ -38,7 +38,9 @@ const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 // model, which was retired on 2026-11-30 and broke explanations for everyone.
 // Errors throw, which keeps failures out of the cache.
 async function askClaude(userPrompt: string): Promise<string> {
-  const text = stripMarkdown(await callClaude(userPrompt, SYSTEM_PROMPT, true, 800))
+  // The prompt sets the length (2-4 short paragraphs); the cap also has to
+  // hold any thinking.
+  const text = stripMarkdown(await callClaude(userPrompt, SYSTEM_PROMPT, true, 3000))
   if (!text) throw new Error('Empty explanation')
   return text
 }

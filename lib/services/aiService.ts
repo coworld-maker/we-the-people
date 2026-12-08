@@ -19,7 +19,12 @@ const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
  * Deprecation schedule:        https://platform.claude.com/docs/en/about-claude/model-deprecations
  * Current models list:         https://platform.claude.com/docs/en/about-claude/models/overview
  */
-export const CLAUDE_MODEL = 'claude-haiku-4-5'
+export const CLAUDE_MODEL = 'claude-sonnet-5-5'
+
+// Sonnet 5.5 thinks before answering unless told otherwise, and that thinking
+// counts toward max_tokens. These calls summarize or pick from text we hand
+// it, so 'low' (usually no thinking on a simple request) is enough.
+const CLAUDE_EFFORT = 'low'
 
 // Skip AI regen when an analysis is fresher than this AND the bill's status
 // hasn't changed since (status change is what actually matters substantively).
@@ -63,13 +68,18 @@ interface AIAnalysis {
  * the system-prompt input tokens. Big win when the same prompt analyzes
  * many bills in a row.
  */
-export async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 3000): Promise<string> {
+export async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 8000): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY environment variable is not set')
 
   const body: any = {
     model: CLAUDE_MODEL,
+    // A ceiling, not a target: it has to fit any thinking plus the reply.
     max_tokens: maxTokens,
+    output_config: { effort: CLAUDE_EFFORT },
+    // If a safety check declines the request, the API retries it on an
+    // earlier model itself (Anthropic's default routing), when it can.
+    fallbacks: 'default',
     system: cacheSystemPrompt
       ? [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }]
       : systemPrompt,
@@ -82,6 +92,7 @@ export async function callClaude(prompt: string, systemPrompt: string, cacheSyst
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
     },
     body: JSON.stringify(body),
   })
@@ -105,6 +116,11 @@ export async function callClaude(prompt: string, systemPrompt: string, cacheSyst
   const data = await response.json()
   console.log('Claude API responded, content blocks:', data.content?.length)
 
+  // Declined by a safety check (and not rescued by the fallback): any text is
+  // partial or absent, so never store it.
+  if (data.stop_reason === 'refusal') {
+    throw new Error(`Claude declined the request (${data.stop_details?.category ?? 'no category'})`)
+  }
   if (!data.content || data.content.length === 0) {
     throw new Error('Claude returned empty response')
   }
@@ -435,7 +451,7 @@ Return ONLY minified JSON on one line, no prose, no code fences:
 
     // Minified, exceptions only: 51 pretty-printed entries once overran the
     // token limit and came back cut off.
-    const raw = await callClaude(userPrompt, systemPrompt, true, 6000)
+    const raw = await callClaude(userPrompt, systemPrompt, true, 12000)
 
     // Take the outermost object, ignoring any code fence or stray prose.
     const start = raw.indexOf('{')
