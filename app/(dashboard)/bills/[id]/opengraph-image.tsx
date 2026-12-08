@@ -5,9 +5,9 @@ import { billWhere } from '@/lib/data/billSlug'
 import { BillOgCard, SiteOgCard, OG_SIZE, ogImageOptions } from '@/lib/seo/ogCard'
 
 // The link-preview image for one bill (og:image / twitter:image). Built from
-// the bill's stored facts only — see lib/seo/ogCard.tsx. Refreshed hourly,
+// the bill's stored facts only — see lib/seo/ogCard.tsx. Refreshed daily,
 // like the page.
-export const revalidate = 3600
+export const revalidate = 86400
 export const size = OG_SIZE
 export const contentType = 'image/png'
 export const alt = 'Bill summary card from Democracy Unlocked'

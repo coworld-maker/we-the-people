@@ -30,6 +30,10 @@ export default function robots(): MetadataRoute.Robots {
           '/my-representatives',
           '/action-center',
           '/get-started',
+          // Filtered / paged bill lists: every filter x page combination is a
+          // fresh server render, and crawlers walked them (~870 renders a day
+          // in Dec 2026, most of the site's CPU). Bill pages are in the sitemap.
+          '/bills?',
         ],
       },
     ],

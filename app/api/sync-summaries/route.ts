@@ -54,10 +54,12 @@ export async function POST(req: NextRequest) {
   }
   const unanalyzedWhere = { aiAnalyzedAt: null, billType: { notIn: CEREMONIAL } }
   // 3. Bills tried before Congress had published a summary or text (the
-  //    attempt is stamped with no summary). Retried weekly, lowest priority.
+  //    attempt is stamped with no summary). Retried monthly, lowest priority:
+  //    ~2,000 old bills that rarely get text, and a weekly sweep of them cost
+  //    real free-tier CPU. Recently moved ones are retried daily (0b below).
   const awaitingSourceWhere = {
     aiSummary: null,
-    aiAnalyzedAt: { lt: new Date(Date.now() - 7 * 86_400_000) },
+    aiAnalyzedAt: { lt: new Date(Date.now() - 30 * 86_400_000) },
     billType: { notIn: CEREMONIAL },
   }
 
@@ -146,7 +148,7 @@ export async function POST(req: NextRequest) {
       processed++
     } catch (e) {
       // No published summary or text yet: handled (stamped for a retry —
-      // next day if it moved in the last 30 days, else next week), and counted as processed so the nightly loop doesn't stop on
+      // next day if it moved in the last 30 days, else next month), and counted as processed so the nightly loop doesn't stop on
       // a batch that happens to be all unpublished bills.
       if ((e as Error)?.name === 'NoBillSourceError') { noSource++; processed++; return }
       failed++

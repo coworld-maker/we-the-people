@@ -5,8 +5,8 @@ import { nameToAbbr } from '@/lib/utils/state-codes'
 import ScorecardDetailPage from '@/components/scorecards/ScorecardDetailPage'
 
 // Metadata is the only server work here (the scorecard itself loads in the
-// browser), so cache it like the bill pages do.
-export const revalidate = 3600
+// browser), so cache it like the bill pages do (daily).
+export const revalidate = 86400
 
 // Every scorecard used to be titled "Official Scorecard": search results,
 // browser tabs and link previews didn't say whose it was.

@@ -2,8 +2,10 @@ import BillDetailView, { generateBillMetadata, resolveBillPage } from '@/compone
 
 // The public, cached bill page: what crawlers and signed-out visitors get.
 // Signed-in visitors are rewritten by the middleware to ./signed-in, which
-// renders the same view with their vote. Rebuilt at most hourly per bill.
-export const revalidate = 3600
+// renders the same view with their vote. Rebuilt at most daily per bill: the
+// data changes once a night, and hourly rebuilds for crawlers used most of
+// the free tier's page writes and CPU.
+export const revalidate = 86400
 
 // Build none at deploy time; each bill is rendered on its first visit and
 // then served from the cache.
