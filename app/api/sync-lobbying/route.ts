@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getLobbyingFirmCount } from '@/lib/api/lda'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
+import { refreshBillPage } from '@/lib/data/refreshBillPages'
 
 const LDA_API_KEY = process.env.LDA_API_KEY
 
@@ -126,6 +127,7 @@ export async function POST(req: NextRequest) {
             where: { id: bill.id },
             data: { lobbyingFirmCount: result.count, lobbyingCountPartial: result.partial },
           })
+          refreshBillPage(bill)
           updated++
           if (result.partial) partial++
         }

@@ -10,6 +10,7 @@ import { classifyVote, isBillType, parseLegisNum } from '@/lib/data/voteKinds';
 import { senateVoteBillRef } from '@/lib/data/senateVoteRef';
 import { importMissingBill } from '@/lib/data/billImport';
 import { congressForDate, sessionForDate } from '@/lib/bill-status';
+import { refreshBillPagesById } from '@/lib/data/refreshBillPages';
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY;
 const BASE_URL = 'https://api.congress.gov/v3';
@@ -204,6 +205,8 @@ async function upsertRollCallVotes(rows: VoteRow[]): Promise<number> {
        kind = COALESCE(EXCLUDED.kind, "CongressVote".kind)`,
     ...params,
   );
+  // The bill pages list how each member voted.
+  await refreshBillPagesById(unique.map(r => r.billId));
   return unique.length;
 }
 

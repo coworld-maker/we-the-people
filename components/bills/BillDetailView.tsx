@@ -226,7 +226,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
             <BillStateSentiment billId={bill.id} />
             <BillImpactMap billId={bill.id} userState={viewer?.state ?? null} />
           </div>
-          <BillFullText billId={bill.id} initialText={(bill as any).fullText || null} congressGovUrl={congressGovUrl} />
+          <BillFullText billId={bill.id} congressGovUrl={congressGovUrl} />
 
           {Array.isArray(bill.sponsors) && bill.sponsors.length > 0 && (
             <div className="card overflow-hidden">

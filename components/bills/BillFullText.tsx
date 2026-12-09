@@ -3,10 +3,14 @@
 import { useState } from 'react'
 import { FileText, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react'
 
-interface Props { billId: string; initialText: string | null; congressGovUrl: string }
+interface Props { billId: string; congressGovUrl: string }
 
-export default function BillFullText({ billId, initialText, congressGovUrl }: Props) {
-  const [text, setText] = useState(initialText)
+// The text loads on the first click, never with the page: passed in as a prop
+// it was serialized into the cached page, making some bill pages 1-4 MB (S.
+// 2296: 3.7 MB) and each rebuild hundreds of Vercel ISR write units. The text
+// route returns the stored copy when there is one.
+export default function BillFullText({ billId, congressGovUrl }: Props) {
+  const [text, setText] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [loading, setLoading] = useState(false)
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)

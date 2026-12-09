@@ -5,6 +5,7 @@ import { checkSyncAuth } from '@/lib/auth/syncAuth'
 import { maxStatus } from '@/lib/bill-status'
 import { fetchBillDetails, buildBillData } from '@/lib/data/billImport'
 import { congressForDate } from '@/lib/bill-status'
+import { refreshBillPage } from '@/lib/data/refreshBillPages'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 const API_KEY = process.env.CONGRESS_API_KEY
@@ -96,6 +97,8 @@ export async function POST(req: NextRequest) {
         await prisma.bill.create({ data })
         created++
       }
+      // Only bills Congress.gov changed since fromDateTime get here.
+      refreshBillPage(data)
 
       await new Promise(r => setTimeout(r, 150))
     } catch (err: any) {

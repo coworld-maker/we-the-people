@@ -20,6 +20,7 @@ import { getCongressionalNewsFromRss } from '@/lib/api/rss'
 import { getNewsdataCongressional } from '@/lib/api/news'
 import { billCodeKeys } from '@/lib/news-match'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
+import { refreshBillPagesById } from '@/lib/data/refreshBillPages'
 import { callClaude } from '@/lib/services/aiService'
 import { billTldr } from '@/lib/data/billTldr'
 import { plainAction } from '@/lib/utils/latestAction'
@@ -178,6 +179,13 @@ export async function POST(req: NextRequest) {
       (prisma as any).billNewsArticle.update({ where: { url: c.url }, data: c.data })))
     for (const r of results) r.status === 'fulfilled' ? stored++ : errors++
   }
+
+  // Bill pages list their linked coverage. (suggestLinks below only stores
+  // suggestions, which no page shows yet.)
+  await refreshBillPagesById([
+    ...fresh.map(f => f.billId),
+    ...changed.flatMap(c => [c.data.billId, byUrl.get(c.url)?.billId]),
+  ])
 
   const ai = await suggestLinks(started + AI_LINK_DEADLINE_MS, articles.filter(isUnmatched))
 

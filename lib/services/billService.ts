@@ -3,6 +3,7 @@ import { CongressAPI } from '@/lib/api/congress'
 import { normalizeBillStatus, maxStatus, statusesForStage, congressForDate, LIVE_STAGES } from '@/lib/bill-status'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billWhere } from '@/lib/data/billSlug'
+import { refreshBillPagesById } from '@/lib/data/refreshBillPages'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
 
 function parseSubjects(subjects: any): string[] {
@@ -262,6 +263,9 @@ export class BillService {
   static async getBillByParam(param: string) {
     return await prisma.bill.findUnique({
       where: billWhere(param),
+      // The bill page loads the full text on click (/api/bills/[id]/text);
+      // some texts are megabytes, read here on every render for nothing.
+      omit: { fullText: true },
       include: {
         prosCons: true,
         impacts: true,
@@ -305,6 +309,8 @@ export class BillService {
       create: { billId, ...stats, lastVoteAt: new Date() },
       update: { ...stats, lastVoteAt: new Date() }
     })
+    // The cached public page shows these counts.
+    await refreshBillPagesById([billId])
     return stats
   }
 }

@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
+import { refreshBillPagesById } from '@/lib/data/refreshBillPages'
 
 export const maxDuration = 60
 
@@ -145,6 +146,7 @@ export async function POST(req: NextRequest) {
   await Promise.all(candidates.map(async bill => {
     try {
       await AIService.analyzeAndSaveBill(bill.id, { force: bill.force })
+      await refreshBillPagesById([bill.id])
       processed++
     } catch (e) {
       // No published summary or text yet: handled (stamped for a retry —

@@ -16,6 +16,8 @@ export async function POST(
 
     const { AIService } = await import('@/lib/services/aiService')
     await AIService.analyzeAndSaveBill(id)
+    const { refreshBillPagesById } = await import('@/lib/data/refreshBillPages')
+    await refreshBillPagesById([id])
 
     // Return the generated summary so the client can render it immediately,
     // instead of relying on a router.refresh() that the AISummary component's
