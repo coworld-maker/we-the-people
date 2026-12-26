@@ -162,9 +162,9 @@ export default function PrivacyControlsClient() {
         <div className="p-5">
           <p className="text-xs text-[--text-secondary] mb-4 leading-relaxed">
             Permanently delete your account and all associated personal data
-            (votes, discussions, preferences, audit logs). Aggregate, anonymized
-            sentiment counts are retained for civic transparency but can no
-            longer be linked back to you. Cannot be undone.
+            (votes, discussions, preferences, audit logs, and any weekly digest
+            subscription under the same email). Your votes are also taken out of
+            the bill totals. Cannot be undone.
           </p>
 
           {!deleteOpen ? (

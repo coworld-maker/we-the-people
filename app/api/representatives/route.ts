@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { latestTerm, termHasEnded } from '@/lib/congressTerms'
+import { stateParam } from '@/lib/utils/params'
+import { httpUrl } from '@/lib/utils/http-url'
 
 const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY
 
@@ -15,10 +17,12 @@ function firstLast(name: string | null | undefined): string {
 export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
-  const state = searchParams.get('state')
+  // Goes into the Congress.gov address below, next to our API key: only a real
+  // state code gets that far, never "../bill" or "GA?limit=250".
+  const state = stateParam(searchParams.get('state'))
   const districtFilter = searchParams.get('district') // optional — filters House members to specific district
 
-  if (!state) return NextResponse.json({ error: 'State is required' }, { status: 400 })
+  if (!state) return NextResponse.json({ error: 'A valid state is required' }, { status: 400 })
 
   try {
     const representatives: any[] = []
@@ -60,13 +64,16 @@ export async function GET(request: Request) {
           state: member.state || state,
           district: member.district ? String(member.district) : null,
           phone: null,
-          website: member.officialWebsiteUrl || member.url || null,
+          // Not member.url: that is Congress.gov's API address, not a website.
+          website: httpUrl(member.officialWebsiteUrl),
           chamber,
           depiction: member.depiction?.imageUrl || null,
         })
       }
     } else {
+      // An empty list here read as "your state has no members of Congress".
       console.error('Congress API error:', res.status)
+      return NextResponse.json({ error: 'Congress.gov isn’t responding right now. Try again in a few minutes.' }, { status: 502 })
     }
 
     // If a district filter was provided, keep both senators + only the matching

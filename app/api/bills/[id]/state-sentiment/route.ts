@@ -1,22 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-
-interface StateBreakdown {
-  yes: number
-  no: number
-  abstain: number
-  total: number
-}
+import { publishableSplits } from '@/lib/data/votePrivacy'
 
 /**
- * Aggregate citizen votes on a bill, grouped by the voter's home state.
+ * Citizen votes on a bill, grouped by the voter's home state.
  * Returns { byState: { CA: {yes, no, abstain, total}, ... }, totalVotes, statesWithVotes }
+ *
+ * Public, so only states where enough people voted are included
+ * (lib/data/votePrivacy.ts); both totals count those states only.
  */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // Public: totals per state only — no voter identities leave this handler.
   const { id } = await params
 
   // Pull all votes on this bill that have a state attached via the user
@@ -25,21 +21,10 @@ export async function GET(
     select: { position: true, user: { select: { state: true } } },
   })
 
-  const byState: Record<string, StateBreakdown> = {}
-  for (const v of votes) {
-    const code = v.user?.state
-    if (!code) continue
-    const entry = byState[code] ?? { yes: 0, no: 0, abstain: 0, total: 0 }
-    if (v.position === 'yes') entry.yes++
-    else if (v.position === 'no') entry.no++
-    else entry.abstain++
-    entry.total++
-    byState[code] = entry
-  }
-
+  const { splits } = publishableSplits(votes, v => v.user?.state, v => v.position)
   return NextResponse.json({
-    byState,
-    totalVotes: votes.length,
-    statesWithVotes: Object.keys(byState).length,
+    byState: Object.fromEntries(splits),
+    totalVotes: [...splits.values()].reduce((n, s) => n + s.total, 0),
+    statesWithVotes: splits.size,
   })
 }

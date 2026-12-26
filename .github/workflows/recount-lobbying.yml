@@ -24,6 +24,8 @@ on:
         required: false
         default: ''
 
+permissions: {} # only calls our own site
+
 concurrency:
   group: recount-lobbying
   cancel-in-progress: false

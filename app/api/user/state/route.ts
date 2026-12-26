@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
+import { UserService } from '@/lib/services/userService'
 
 const VALID_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA',
@@ -20,10 +21,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid state code' }, { status: 400 })
   }
 
-  await prisma.user.update({
-    where: { clerkId: userId },
-    data: { state },
-  })
+  // Creates the row for a brand-new member; a bare update failed for them.
+  const user = await UserService.getCurrentUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (user.state !== state) await prisma.user.update({ where: { id: user.id }, data: { state } })
 
   return NextResponse.json({ ok: true, state })
 }

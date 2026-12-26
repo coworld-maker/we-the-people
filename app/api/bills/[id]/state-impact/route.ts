@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 import { AIService } from '@/lib/services/aiService'
-import { RateLimiter, clientIp } from '@/lib/rate-limit'
+import { LIMITS, takeShared, clientIp } from '@/lib/rate-limit'
 
 /**
  * GET — return the bill's stored stateImpacts (or null if not yet generated).
- * POST — generate impacts via Claude from the bill's text and official
- * summary. Signed in, it regenerates; signed out, it only fills in a missing
- * map (rate-limited). Requires ANTHROPIC_API_KEY on the server.
+ * POST — fill in a missing map via Claude from the bill's text and official
+ * summary (rate-limited). A stored map is returned as is, signed in or not:
+ * members used to be able to rewrite it, and pay for it, without limit.
+ * Requires ANTHROPIC_API_KEY on the server.
  */
 
 // Reading the bill text and scoring 51 states takes one Claude call of ~20-30s.
@@ -33,11 +34,14 @@ export async function GET(
 }
 
 // Signed-out visitors can generate a map too (the site is open to everyone),
-// but only for a bill that has none: a stored map is returned as is, so the
-// cost is at most one Claude call per bill. A visitor gets a few an hour, and
-// all signed-out visitors together a fixed number per instance.
-const perVisitor = new RateLimiter(3, 3_600_000)
-const allSignedOut = new RateLimiter(30, 3_600_000)
+// but only for a bill that has none, so the cost is at most one Claude call
+// per bill. Limits are in lib/rate-limit.ts.
+async function withinLimits(userId: string | null, req: NextRequest): Promise<boolean> {
+  const own = userId
+    ? await takeShared(LIMITS.aiMapUser, userId)
+    : await takeShared(LIMITS.aiMapVisitor, clientIp(req.headers)) && await takeShared(LIMITS.aiMapAllVisitors)
+  return own && takeShared(LIMITS.aiAll)
+}
 // Two visitors opening the same new bill at once share one call.
 const inFlight = new Map<string, Promise<Awaited<ReturnType<typeof AIService.analyzeStateImpact>>>>()
 
@@ -56,21 +60,19 @@ export async function POST(
 
   const { id } = await params
   try {
-    if (!userId) {
-      const stored = await prisma.bill.findUnique({
-        where: { id },
-        select: { stateImpacts: true, stateImpactsAt: true },
-      })
-      if (!stored) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
-      if (stored.stateImpacts) {
-        return NextResponse.json({ stateImpacts: stored.stateImpacts, generatedAt: stored.stateImpactsAt })
-      }
-      if (!inFlight.has(id) && (!perVisitor.take(clientIp(req.headers)) || !allSignedOut.take('all'))) {
-        return NextResponse.json(
-          { error: 'Too many impact maps requested right now. Try again later, or sign in.' },
-          { status: 429 },
-        )
-      }
+    const stored = await prisma.bill.findUnique({
+      where: { id },
+      select: { stateImpacts: true, stateImpactsAt: true },
+    })
+    if (!stored) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
+    if (stored.stateImpacts) {
+      return NextResponse.json({ stateImpacts: stored.stateImpacts, generatedAt: stored.stateImpactsAt })
+    }
+    if (!inFlight.has(id) && !(await withinLimits(userId, req))) {
+      return NextResponse.json(
+        { error: `Too many impact maps requested right now. Try again later${userId ? '' : ', or sign in'}.` },
+        { status: 429 },
+      )
     }
 
     let job = inFlight.get(id)

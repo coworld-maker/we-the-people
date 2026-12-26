@@ -63,12 +63,11 @@ interface StateFeature extends Feature<Geometry, { name?: string }> {
 // Strong oppose → strong support.
 const SCALE = ['#A87F2E', '#E3CB98', '#94a3b8', '#6B82B8', '#0A2463'] as const
 
-/** Map yes-share to a color. Below 5 votes we treat as "low confidence". */
+/** Map yes-share to a color. States with too few votes are never sent (lib/data/votePrivacy.ts). */
 function colorFor(b: StateBreakdown | undefined): { fill: string; opacity: number } {
   if (!b || b.total === 0) return { fill: 'var(--surface-tertiary)', opacity: 0.5 }
   const yesShare = b.yes / b.total
-  const lowConf = b.total < 5
-  const opacity = lowConf ? 0.5 : 1
+  const opacity = 1
 
   // Navy (support) through grey (split) to gold (oppose); green/red read as
   // good/bad, and red as Republican, on a nonpartisan map.
@@ -119,8 +118,8 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
       <div className="p-5 bg-[--surface-secondary] rounded-lg text-center">
         <Users className="w-6 h-6 text-[--text-muted] mx-auto mb-2 opacity-50" />
         <p className="text-xs text-[--text-muted]">
-          No citizen votes yet from any state. Once enough people weigh in,
-          a sentiment map will appear here.
+          Not enough votes to show yet. A state appears here once at least five
+          people from it have voted, so no one’s vote can be singled out.
         </p>
       </div>
     )
@@ -168,7 +167,7 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
               style={{ cursor: 'pointer', transition: 'opacity 100ms' }}
             >
               <title>
-                {STATE_NAMES[code]}: {data ? `${data.yes}–${data.no}–${data.abstain} (${data.total} votes)` : 'No votes yet'} — click for state page
+                {STATE_NAMES[code]}: {data ? `${data.yes}–${data.no}–${data.abstain} (${data.total} votes)` : 'Not enough votes to show'} — click for state page
               </title>
             </path>
           )
@@ -185,9 +184,6 @@ export default function StateSentimentMap({ byState, totalVotes }: Props) {
             <span className={`${TONE.yes.text} font-semibold`}>{activeYesPct}% yes</span>
             <span className="mx-1.5 text-[--text-muted]">/</span>
             <span className={`${TONE.no.text} font-semibold`}>{activeNoPct}% no</span>
-            {active.total < 5 && (
-              <span className="ml-2 text-2xs text-[--text-muted] italic">low sample</span>
-            )}
           </p>
         ) : (
           <p className="text-2xs text-[--text-muted] flex items-center justify-center gap-1">

@@ -17,7 +17,7 @@ export default function Error({
         </div>
         <h1 className="font-display text-2xl font-extrabold text-[--text] mb-2">Something went wrong</h1>
         <p className="text-[--text-secondary] mb-6">
-          An unexpected error occurred. This has been logged and we&apos;ll look into it.
+          An unexpected error occurred. Please try again in a moment.
         </p>
         <button onClick={reset} className="btn-primary">
           <RefreshCw className="w-3.5 h-3.5" /> Try again

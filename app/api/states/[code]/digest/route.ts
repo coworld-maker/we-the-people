@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { AIService } from '@/lib/services/aiService'
 import { abbrToName } from '@/lib/utils/state-codes'
+import { LIMITS, takeShared } from '@/lib/rate-limit'
+import { MIN_GROUP } from '@/lib/data/votePrivacy'
 
 const VALID_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA',
@@ -10,48 +13,19 @@ const VALID_STATES = new Set([
   'VA','WA','WV','WI','WY',
 ])
 
+interface Digest { summary: string; generatedAt: string; empty?: true }
+
 /**
  * AI-generated digest of what citizens in this state are paying attention to.
  *
- * Caching strategy: this is an expensive call (~1.5 KB output, Haiku) but the
- * underlying data only meaningfully changes day-to-day. So we cache per-state
- * in-memory at the module level with a 24-hour TTL. On Vercel each lambda
- * instance maintains its own cache — not perfect cross-instance sharing, but
- * good enough to keep AI cost under a few cents/day per state even at scale.
+ * Public, and each one is a paid call, so the result is kept a day in the
+ * shared cache. (It was kept in each server instance's memory, so every new
+ * instance paid again.) Failures throw, which keeps them out of the cache;
+ * the daily limits cap what retries can cost.
  */
+const digestFor = unstable_cache(buildDigest, ['state-digest-v1'], { revalidate: 24 * 3600 })
 
-interface CacheEntry {
-  summary: string
-  generatedAt: string
-}
-const cache = new Map<string, CacheEntry>()
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000
-
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ code: string }> }
-) {
-
-  const { code: raw } = await params
-  const code = raw.toUpperCase()
-  if (!VALID_STATES.has(code)) {
-    return NextResponse.json({ error: 'Invalid state code' }, { status: 400 })
-  }
-
-  // Cache hit?
-  const cached = cache.get(code)
-  if (cached && Date.now() - new Date(cached.generatedAt).getTime() < CACHE_TTL_MS) {
-    return NextResponse.json({ ...cached, cached: true })
-  }
-
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json(
-      { error: 'AI digest unavailable (ANTHROPIC_API_KEY not configured)' },
-      { status: 503 },
-    )
-  }
-
-  // Gather inputs the AI digest needs
+async function buildDigest(code: string): Promise<Digest> {
   const stateName = abbrToName(code) ?? code
 
   // CongressVote stores bioguideId as a plain column (no Prisma relation back to
@@ -64,21 +38,31 @@ export async function GET(
   const repByBioguide = new Map(stateReps.map(r => [r.bioguideId, r]))
   const stateBioguides = stateReps.map(r => r.bioguideId)
 
+  // What a handful of people voted on isn't a trend, and describing it would
+  // say what those few did (lib/data/votePrivacy.ts).
+  const voters = await prisma.user.count({ where: { state: code, votes: { some: {} } } })
+  const enoughVoters = voters >= MIN_GROUP
+
   const [topPolicyAreaRaw, topBillsRaw, recentRepVotesRaw] = await Promise.all([
     // Top policy areas by citizen-vote count
-    prisma.vote.findMany({
-      where: { user: { state: code } },
-      select: { bill: { select: { policyArea: true } } },
-      take: 500,
-    }),
+    enoughVoters
+      ? prisma.vote.findMany({
+          where: { user: { state: code } },
+          select: { bill: { select: { policyArea: true } } },
+          take: 500,
+        })
+      : Promise.resolve([]),
     // Top 5 bills by citizen-vote count in this state
-    prisma.vote.groupBy({
-      by: ['billId'],
-      where: { user: { state: code } },
-      _count: { billId: true },
-      orderBy: { _count: { billId: 'desc' } },
-      take: 5,
-    }),
+    enoughVoters
+      ? prisma.vote.groupBy({
+          by: ['billId'],
+          where: { user: { state: code } },
+          _count: { billId: true },
+          having: { billId: { _count: { gte: MIN_GROUP } } },
+          orderBy: { _count: { billId: 'desc' } },
+          take: 5,
+        })
+      : Promise.resolve([]),
     // Recent congressional votes by anyone in this state's delegation
     stateBioguides.length > 0
       ? prisma.congressVote.findMany({
@@ -92,19 +76,8 @@ export async function GET(
             bill: { select: { billType: true, billNumber: true } },
           },
         })
-      : Promise.resolve([] as Array<{
-          position: string
-          bioguideId: string
-          bill: { billType: string; billNumber: string } | null
-        }>),
+      : Promise.resolve([]),
   ])
-
-  // Hydrate rep info onto each vote for the prompt formatting below
-  const recentRepVotes = recentRepVotesRaw.map(v => ({
-    position: v.position,
-    bill: v.bill,
-    representative: repByBioguide.get(v.bioguideId) ?? null,
-  })).filter(v => v.representative !== null && v.bill !== null)
 
   // Aggregate top policy areas
   const counts: Record<string, number> = {}
@@ -124,35 +97,54 @@ export async function GET(
   })
 
   // Format rep activity into a short prompt line
-  const repActivitySummary = recentRepVotes.length === 0
-    ? ''
-    : recentRepVotes.slice(0, 5).map(v =>
-        `${v.representative?.fullName ?? 'A rep'} (${v.representative?.party ?? '?'}) voted ${v.position} on ${v.bill?.billType ?? ''} ${v.bill?.billNumber ?? ''}`.trim(),
-      ).join('; ')
+  const repActivitySummary = recentRepVotesRaw
+    .filter(v => v.bill && repByBioguide.has(v.bioguideId))
+    .slice(0, 5)
+    .map(v => {
+      const rep = repByBioguide.get(v.bioguideId)!
+      return `${rep.fullName} (${rep.party}) voted ${v.position} on ${v.bill.billType} ${v.bill.billNumber}`
+    })
+    .join('; ')
 
   // If there's truly nothing to write about, return a static no-data message
-  if (topBills.length === 0 && topPolicyAreas.length === 0 && recentRepVotes.length === 0) {
-    return NextResponse.json({
+  if (topBills.length === 0 && topPolicyAreas.length === 0 && !repActivitySummary) {
+    return {
       summary: `No citizen activity recorded yet in ${stateName}. Once people in the state vote on bills and discussions get going, a digest of trends will appear here.`,
       generatedAt: new Date().toISOString(),
       empty: true,
-    })
+    }
   }
 
-  // Call Claude
+  if (!(await takeShared(LIMITS.aiStateDigest)) || !(await takeShared(LIMITS.aiAll))) {
+    throw new Error('Daily AI limit reached')
+  }
+  const summary = await AIService.generateStateDigest({
+    stateCode: code,
+    stateName,
+    topPolicyAreas,
+    topBills,
+    repActivitySummary,
+  })
+  if (!summary.trim()) throw new Error('Empty digest')
+  return { summary: summary.trim(), generatedAt: new Date().toISOString() }
+}
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ code: string }> }
+) {
+  const code = (await params).code.toUpperCase()
+  if (!VALID_STATES.has(code)) {
+    return NextResponse.json({ error: 'Invalid state code' }, { status: 400 })
+  }
+  // The page shows this text to visitors, so the cause goes to the log only.
+  const unavailable = () => NextResponse.json({ error: 'This digest isn’t available right now.' }, { status: 503 })
+  if (!process.env.ANTHROPIC_API_KEY) return unavailable()
+
   try {
-    const summary = await AIService.generateStateDigest({
-      stateCode: code,
-      stateName,
-      topPolicyAreas,
-      topBills,
-      repActivitySummary,
-    })
-    const result = { summary: summary.trim(), generatedAt: new Date().toISOString() }
-    cache.set(code, result)
-    return NextResponse.json(result)
-  } catch (e: any) {
+    return NextResponse.json(await digestFor(code))
+  } catch (e) {
     console.error('State digest generation failed:', e)
-    return NextResponse.json({ error: e.message || 'Failed to generate digest' }, { status: 500 })
+    return unavailable()
   }
 }

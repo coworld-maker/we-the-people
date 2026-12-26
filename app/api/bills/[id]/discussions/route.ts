@@ -2,39 +2,15 @@ import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { UserService } from '@/lib/services/userService'
-import { isAdminUserId, isModerator } from '@/lib/admin'
+import { isModerator } from '@/lib/admin'
 import { publicThread } from '@/lib/data/discussionAuthor'
+import { moderateContent } from '@/lib/moderation'
+import { LIMITS, takeShared } from '@/lib/rate-limit'
 
-// Content moderation (inline — if you have lib/moderation.ts, import from there instead)
-function moderateContent(content: string): { ok: boolean; reason?: string } {
-  const lower = content.toLowerCase()
-
-  // Block all-caps screaming (more than 70% uppercase and > 20 chars)
-  const letters = content.replace(/[^a-zA-Z]/g, '')
-  if (letters.length > 20) {
-    const upperCount = (content.match(/[A-Z]/g) || []).length
-    if (upperCount / letters.length > 0.7) {
-      return { ok: false, reason: 'Please avoid writing in all capitals.' }
-    }
-  }
-
-  // Block spam patterns
-  const spamPatterns = [
-    /(.)\1{6,}/i,           // Same character 7+ times
-    /(buy|sell|free|click|subscribe|follow)\s+(now|here|me)/i,
-    /https?:\/\/\S+/i,      // Links (basic)
-  ]
-  for (const p of spamPatterns) {
-    if (p.test(content)) return { ok: false, reason: 'This content was flagged as spam. Please revise.' }
-  }
-
-  // Must have some substance
-  if (content.trim().length < 3) {
-    return { ok: false, reason: 'Comment is too short.' }
-  }
-
-  return { ok: true }
-}
+// Newest threads shown, and replies under each comment. Public and uncached,
+// so one very long thread must not make every view expensive.
+const MAX_THREADS = 200
+const MAX_REPLIES = 100
 
 export async function GET(
   request: Request,
@@ -57,12 +33,15 @@ export async function GET(
               user: { select: { username: true } },
             },
             orderBy: { createdAt: 'asc' },
+            take: MAX_REPLIES,
           },
         },
         orderBy: { createdAt: 'asc' },
+        take: MAX_REPLIES,
       },
     },
     orderBy: { createdAt: 'desc' },
+    take: MAX_THREADS,
   })
 
   // Moderator = env admin OR DB isModerator flag (only possible when signed in)
@@ -81,7 +60,7 @@ export async function POST(
 
   const user = await UserService.getCurrentUser()
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
-  if ((user as any).isBanned) {
+  if (user.isBanned) {
     return NextResponse.json({ error: 'Your account is suspended from posting.' }, { status: 403 })
   }
   // Comments are anonymous: the author is shown only by the username they
@@ -91,38 +70,43 @@ export async function POST(
   }
 
   const { id: billId } = await params
-  const body = await request.json()
-  const { content, parentId } = body
+  const body = await request.json().catch(() => null)
+  const content = body?.content
+  const parentId = body?.parentId ?? null
 
   if (!content || typeof content !== 'string') {
     return NextResponse.json({ error: 'Content is required' }, { status: 400 })
   }
-
-  if (content.length > 2000) {
-    return NextResponse.json({ error: 'Comment is too long (max 2000 characters)' }, { status: 400 })
+  if (parentId !== null && typeof parentId !== 'string') {
+    return NextResponse.json({ error: 'Invalid reply' }, { status: 400 })
   }
 
-  // Moderate
-  const modResult = moderateContent(content)
-  if (!modResult.ok) {
-    return NextResponse.json({ error: modResult.reason }, { status: 400 })
+  const verdict = moderateContent(content)
+  if (!verdict.allowed) {
+    return NextResponse.json({ error: verdict.reason }, { status: 400 })
   }
 
   // Verify bill exists
-  const bill = await prisma.bill.findUnique({ where: { id: billId } })
+  const bill = await prisma.bill.findUnique({ where: { id: billId }, select: { id: true } })
   if (!bill) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
 
-  // If reply, verify parent exists and limit depth
+  // If reply, verify the parent is on this bill and limit depth
   if (parentId) {
     const parent = await prisma.discussion.findUnique({
       where: { id: parentId },
       include: { parent: true },
     })
-    if (!parent) return NextResponse.json({ error: 'Parent comment not found' }, { status: 404 })
+    if (!parent || parent.billId !== billId) {
+      return NextResponse.json({ error: 'Parent comment not found' }, { status: 404 })
+    }
     // Allow max 2 levels of nesting
     if (parent.parent?.parentId) {
       return NextResponse.json({ error: 'Maximum reply depth reached' }, { status: 400 })
     }
+  }
+
+  if (!(await takeShared(LIMITS.comment, user.id)) || !(await takeShared(LIMITS.commentDay, user.id))) {
+    return NextResponse.json({ error: 'You’re posting very quickly. Please wait a while and try again.' }, { status: 429 })
   }
 
   const discussion = await prisma.discussion.create({
@@ -130,7 +114,7 @@ export async function POST(
       content: content.trim(),
       billId,
       userId: user.id,
-      parentId: parentId || null,
+      parentId,
     },
     include: {
       user: { select: { username: true } },
@@ -153,20 +137,37 @@ export async function DELETE(
     return NextResponse.json({ error: 'Moderator access required' }, { status: 403 })
   }
 
-  const { searchParams } = new URL(request.url)
-  const commentId = searchParams.get('commentId')
+  const { id: billId } = await params
+  const commentId = new URL(request.url).searchParams.get('commentId')
 
   if (!commentId) {
     return NextResponse.json({ error: 'commentId is required' }, { status: 400 })
   }
 
-  // Resolve any open reports against this comment, then delete replies + comment
-  await (prisma as any).contentReport.updateMany({
-    where: { discussionId: commentId, status: 'open' },
-    data: { status: 'actioned', reviewedAt: new Date() },
+  const deleted = await prisma.$transaction(async tx => {
+    const comment = await tx.discussion.findFirst({ where: { id: commentId, billId }, select: { id: true } })
+    if (!comment) return false
+
+    // Every level under the comment. Deleting only direct replies left replies
+    // to those behind, and they reappeared as comments of their own.
+    const levels: string[][] = [[comment.id]]
+    for (;;) {
+      const next = await tx.discussion.findMany({
+        where: { parentId: { in: levels[levels.length - 1] } },
+        select: { id: true },
+      })
+      if (next.length === 0) break
+      levels.push(next.map(d => d.id))
+    }
+
+    await tx.contentReport.updateMany({
+      where: { discussionId: { in: levels.flat() }, status: 'open' },
+      data: { status: 'actioned', reviewedAt: new Date() },
+    })
+    for (const ids of levels.reverse()) await tx.discussion.deleteMany({ where: { id: { in: ids } } })
+    return true
   })
-  await prisma.discussion.deleteMany({ where: { parentId: commentId } })
-  await prisma.discussion.delete({ where: { id: commentId } })
+  if (!deleted) return NextResponse.json({ error: 'Comment not found' }, { status: 404 })
 
   return NextResponse.json({ deleted: true })
 }

@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server'
 import { isAdminUserId } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
 import { AIService } from '@/lib/services/aiService'
+import { intParam } from '@/lib/utils/params'
 
 /**
  * POST /api/bills/categorize-uncategorized?limit=10
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   }
 
   const url = new URL(req.url)
-  const limit = Math.min(parseInt(url.searchParams.get('limit') || '10'), 20)
+  const limit = intParam(url.searchParams.get('limit'), { def: 10, max: 20 })
 
   const uncategorized = await prisma.bill.findMany({
     where: { policyArea: null },

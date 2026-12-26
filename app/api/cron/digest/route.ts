@@ -11,7 +11,7 @@
  *   - confirmed ZIP-only subscribers (DigestSubscriber): their senators' and
  *     House member's votes, plus the shared sections.
  *
- * Auth: Vercel cron header OR Authorization: Bearer <CRON_SECRET>.
+ * Auth: Authorization: Bearer <CRON_SECRET>.
  * ?preview=1 (same auth) renders a sample for a delegation instead of sending:
  *   &state=GA&district=3
  */
@@ -72,7 +72,7 @@ const generalLinks = [
 ]
 
 export async function GET(req: NextRequest) {
-  if (!checkSyncAuth(req, { allowVercelCron: true })) {
+  if (!checkSyncAuth(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const params = new URL(req.url).searchParams

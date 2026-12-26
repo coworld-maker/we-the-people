@@ -1,6 +1,19 @@
 import { NextResponse } from 'next/server'
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
+import { EncryptionService } from '@/lib/security/encryption'
+import { LIMITS, takeShared } from '@/lib/rate-limit'
+
+/** A stored encrypted value as text; null if none was saved. */
+function readable(encrypted: string | null, iv: string | null, tag: string | null): string | null {
+  if (!encrypted || !iv || !tag) return null
+  try {
+    return EncryptionService.decrypt({ encrypted, iv, tag })
+  } catch {
+    // Say so rather than leave it out: the person is entitled to know we hold it.
+    return '[stored, but could not be read — email privacy@democracyunlocked.com]'
+  }
+}
 
 /**
  * GDPR Article 20 — Right to Data Portability.
@@ -24,10 +37,20 @@ export async function GET() {
       votes:        { include: { bill: { select: { billType: true, billNumber: true, title: true } } } },
       discussions:  { include: { bill: { select: { billType: true, billNumber: true, title: true } } } },
       notifications:true,
-      auditLogs:    { orderBy: { timestamp: 'desc' }, take: 100 },
+      auditLogs:    { orderBy: { timestamp: 'desc' } },
+      billFollows:  { include: { bill: { select: { billType: true, billNumber: true, title: true } } } },
+      reportsFiled: true,
     },
   })
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+  if (!(await takeShared(LIMITS.exportData, user.id))) {
+    return NextResponse.json({ error: 'You’ve exported your data several times today. Try again tomorrow.' }, { status: 429 })
+  }
+
+  const email = readable(user.emailEncrypted, user.emailIv, user.emailTag)
+  const digest = email && !email.startsWith('[')
+    ? await prisma.digestSubscriber.findFirst({ where: { emailHash: { in: EncryptionService.emailHashCandidates(email) } } })
+    : null
 
   // Pull profile info from Clerk (email isn't stored plaintext on our side)
   let clerkProfile: any = null
@@ -72,6 +95,9 @@ export async function GET() {
       clerkId: user.clerkId,
       firstName: user.firstName,
       lastName: user.lastName,
+      username: user.username,
+      email,
+      zipCode: readable(user.zipCodeEncrypted, user.zipCodeIv, user.zipCodeTag),
       state: user.state,
       profilePublic: user.profilePublic,
       votesPublic: user.votesPublic,
@@ -79,18 +105,12 @@ export async function GET() {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
-      // Encrypted fields included as a reference but not decrypted in the export
-      _note: 'Email and ZIP code are stored encrypted; current plaintext values are in `clerkProfile.emailAddresses` and excluded from ZIP for security.',
     },
     clerkProfile,
     votes: user.votes.map(v => ({
       bill: v.bill ? `${v.bill.billType} ${v.bill.billNumber} — ${v.bill.title}` : null,
       position: v.position,
-      // Reasoning text is stored encrypted (reasoningEncrypted/Iv/Tag). We
-      // don't decrypt it in the export to avoid surfacing the raw cipher
-      // metadata; if you need it decrypted, request via email and we will
-      // verify identity then provide it within 30 days.
-      reasoningPresent: !!v.reasoningEncrypted,
+      reasoning: readable(v.reasoningEncrypted, v.reasoningIv, v.reasoningTag),
       isAnonymous: v.isAnonymous,
       confidence: v.confidence,
       castAt: v.createdAt,
@@ -113,11 +133,27 @@ export async function GET() {
       severity: a.severity,
       message: a.message,
       metadata: a.metadata,
-      // ipAddressHash is a one-way hash so it can't be reversed to your IP;
-      // included for completeness only.
-      ipAddressHash: a.ipAddressHash,
       timestamp: a.timestamp,
     })),
+    billsFollowed: user.billFollows.map(f => ({
+      bill: `${f.bill.billType} ${f.bill.billNumber} — ${f.bill.title}`,
+      followedAt: f.createdAt,
+    })),
+    reportsFiled: user.reportsFiled.map(r => ({
+      commentId: r.discussionId,
+      reason: r.reason,
+      detail: r.detail,
+      status: r.status,
+      createdAt: r.createdAt,
+    })),
+    weeklyDigestSubscription: digest && {
+      zip: digest.zip,
+      state: digest.state,
+      district: digest.district,
+      confirmedAt: digest.confirmedAt,
+      lastSentAt: digest.lastSentAt,
+      createdAt: digest.createdAt,
+    },
   }
 
   const filename = `democracy-unlocked-export-${new Date().toISOString().split('T')[0]}.json`

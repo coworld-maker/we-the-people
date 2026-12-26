@@ -11,6 +11,8 @@ on:
     - cron: '0 12 * * 1'
   workflow_dispatch:
 
+permissions: {} # only calls our own site
+
 concurrency:
   group: weekly-digest
   cancel-in-progress: false

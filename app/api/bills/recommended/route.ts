@@ -2,14 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 import { congressForDate } from '@/lib/bill-status'
+import { intParam } from '@/lib/utils/params'
 
 export async function GET(req: NextRequest) {
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const raw = req.nextUrl.searchParams.get('areas') ?? ''
-  const areas = raw.split(',').map(s => s.trim()).filter(Boolean)
-  const limit = Math.min(parseInt(req.nextUrl.searchParams.get('limit') ?? '6'), 20)
+  const areas = raw.split(',').map(s => s.trim()).filter(Boolean).slice(0, 40)
+  const limit = intParam(req.nextUrl.searchParams.get('limit'), { def: 6, max: 20 })
 
   if (areas.length === 0) return NextResponse.json({ bills: [] })
 

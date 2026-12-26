@@ -35,24 +35,17 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
-  if (!billId) return NextResponse.json({ error: 'billId required' }, { status: 400 })
+  if (typeof billId !== 'string' || !billId) return NextResponse.json({ error: 'billId required' }, { status: 400 })
 
   try {
-    const existing = await (prisma as any).billFollow.findUnique({
-      where: { userId_billId: { userId: user.id, billId } },
-    })
+    const bill = await prisma.bill.findUnique({ where: { id: billId }, select: { id: true } })
+    if (!bill) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
 
-    if (existing) {
-      await (prisma as any).billFollow.delete({
-        where: { userId_billId: { userId: user.id, billId } },
-      })
-      return NextResponse.json({ following: false })
-    } else {
-      await (prisma as any).billFollow.create({
-        data: { userId: user.id, billId },
-      })
-      return NextResponse.json({ following: true })
-    }
+    const { count } = await prisma.billFollow.deleteMany({ where: { userId: user.id, billId } })
+    if (count > 0) return NextResponse.json({ following: false })
+    // skipDuplicates: two quick clicks must not fail on the second insert.
+    await prisma.billFollow.createMany({ data: [{ userId: user.id, billId }], skipDuplicates: true })
+    return NextResponse.json({ following: true })
   } catch (e) {
     console.error('[follow] DB error:', e)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

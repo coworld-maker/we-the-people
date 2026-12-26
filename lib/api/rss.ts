@@ -10,6 +10,7 @@
  */
 
 import { type Lean, type NewsArticle } from './news'
+import { httpUrl } from '@/lib/utils/http-url'
 
 interface Feed { url: string; name: string; lean: Lean }
 
@@ -113,7 +114,7 @@ export function parseRssDocument(xml: string, feed: { name: string; lean: Lean }
   for (const raw of items.slice(0, 40)) {
     const block = raw.split(/<\/(item|entry)>/i)[0]
     const title = firstTag(block, ['title'])
-    const url = extractLink(block)
+    const url = httpUrl(extractLink(block))
     const desc = firstTag(block, ['description', 'summary', 'content:encoded'])
     const dateStr = firstTag(block, ['pubDate', 'published', 'updated', 'dc:date'])
     if (!title || !url) continue

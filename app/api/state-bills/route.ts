@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { OpenStatesService } from '@/lib/services/openStatesService'
+import { intParam } from '@/lib/utils/params'
 
 const VALID_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA',
@@ -11,7 +12,7 @@ const VALID_STATES = new Set([
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const raw = (searchParams.get('state') ?? '').toUpperCase()
-  const limit = Math.min(Number(searchParams.get('limit') ?? 12), 20)
+  const limit = intParam(searchParams.get('limit'), { def: 12, max: 20 })
 
   if (!raw || !VALID_STATES.has(raw)) {
     return NextResponse.json({ error: 'Invalid or missing state code' }, { status: 400 })

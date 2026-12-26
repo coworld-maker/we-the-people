@@ -383,6 +383,18 @@ model AnalyticsEvent {
 }
 
 // ---------------------------------------------------------------------------
+// RateLimit — shared usage counters (lib/rate-limit.ts). Keys hold a keyed
+// hash, never an IP, email or account id. Safe to empty at any time.
+// ---------------------------------------------------------------------------
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}
+
+// ---------------------------------------------------------------------------
 // DigestSubscriber — weekly "what your delegation did" email, no account.
 // Email is AES-GCM encrypted like User.email; emailHash dedupes. Delegation is
 // stored as state + district (not member ids) so the Jan 3 changeover picks up

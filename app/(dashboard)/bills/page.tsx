@@ -12,6 +12,7 @@ import { getStateImpact, impactBadgeLabel, ALL_STATES } from '@/lib/data/state-i
 import { displayStatusLabel, congressForDate } from '@/lib/bill-status'
 import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
 import { billPath } from '@/lib/data/billSlug'
+import { intParam } from '@/lib/utils/params'
 
 // The root layout's template appends "| Democracy Unlocked".
 export const metadata = { title: 'Bills' }
@@ -193,7 +194,7 @@ export default async function BillsPage({
   const { userId } = await auth()
 
   const params = await searchParams
-  const page = parseInt(params.page || '1')
+  const page = intParam(params.page, { def: 1, max: 5000 })
   const limit = 20
   const offset = (page - 1) * limit
   const groupByPolicy = params.groupBy === 'policy'

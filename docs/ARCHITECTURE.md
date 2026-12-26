@@ -175,9 +175,17 @@ public/
 - `User.emailEncrypted` + `User.emailIv` + `User.emailTag` — email never stored plaintext (Clerk holds the canonical address)
 - `User.zipCodeEncrypted` + corresponding IV/Tag — only if user volunteers it
 - `Vote.reasoningEncrypted` + IV/Tag — vote reasoning is sensitive (political opinion)
-- `AuditLog.ipAddressHash` — one-way hash, never raw IP
+- `DigestSubscriber.emailEncrypted` + IV/Tag — subscribers without an account
+- `emailHash` (users, subscribers) — a keyed hash, so an address can be looked up but not guessed from a database copy
+- IP addresses are not stored, hashed or otherwise, except inside short-lived usage-counter keys (keyed hash, table `RateLimit`). `Vote.ipHash` and `AuditLog.ipAddressHash` are unused and emptied nightly
 
-Helpers live in `lib/encryption.ts` (TBC — check for exact path).
+Helpers live in `lib/security/encryption.ts`. To change the key, see [`RUNBOOK.md`](./RUNBOOK.md#changing-encryption_key).
+
+### Vote privacy
+Nothing that splits votes by state is published until five people in that state have voted (`lib/data/votePrivacy.ts`). Use `MIN_GROUP` in anything new that groups members' votes.
+
+### Usage limits
+`lib/rate-limit.ts` lists every limit. Anything that costs money or reaches other people (AI calls, emails, comments) uses `takeShared()`, which counts in the database.
 
 ### AI cost control
 Four layers stack on every Claude call (`lib/services/aiService.ts`):

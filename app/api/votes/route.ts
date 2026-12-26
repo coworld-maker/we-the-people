@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
+import prisma from '@/lib/prisma'
 import { VoteService } from '@/lib/services/voteService'
 import { UserService } from '@/lib/services/userService'
 import { validateRequest, schemas } from '@/lib/security/validation'
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const validation = validateRequest(body, schemas.vote)
 
     if (!validation.success) {
@@ -34,8 +35,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { billId, position, reasoning, confidence, isAnonymous } = validation.data
-    const ipAddress = request.headers.get('x-forwarded-for') || 
-                     request.headers.get('x-real-ip')
+    const bill = await prisma.bill.findUnique({ where: { id: billId }, select: { id: true } })
+    if (!bill) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
 
     const vote = await VoteService.castVote(
       user.id,
@@ -44,7 +45,6 @@ export async function POST(request: NextRequest) {
       reasoning,
       confidence,
       isAnonymous,
-      ipAddress || undefined
     )
 
     return NextResponse.json({ 
@@ -124,9 +124,9 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const { billId } = await request.json()
+    const billId = (await request.json().catch(() => null))?.billId
 
-    if (!billId) {
+    if (typeof billId !== 'string' || !billId) {
       return NextResponse.json(
         { error: 'billId required' },
         { status: 400 }

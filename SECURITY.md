@@ -61,7 +61,9 @@ would have the most impact:
 - **Authentication / session handling** — `app/api/account/*`, Clerk integration
 - **Privacy data flows** — `app/api/account/export`, `app/api/account/delete`
 - **Encryption at rest** — `User.emailEncrypted`, `User.zipCodeEncrypted`,
-  `Vote.reasoningEncrypted`, `AuditLog.ipAddressHash`
+  `Vote.reasoningEncrypted`, `DigestSubscriber.emailEncrypted`
+- **Vote privacy** — `lib/data/votePrivacy.ts`: no state's votes are published
+  below five voters
 - **Sync endpoints** — `app/api/sync-*`, `app/api/cron/*` (CRON_SECRET-gated)
 - **AI prompt injection** — `lib/services/aiService.ts`, especially anywhere
   user content could reach a Claude system prompt

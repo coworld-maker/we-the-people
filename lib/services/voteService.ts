@@ -10,11 +10,14 @@ export class VoteService {
     reasoning?: string,
     confidence?: number,
     isAnonymous: boolean = true,
-    ipAddress?: string
   ) {
-    let reasoningData = {}
-    
-    if (reasoning) {
+    // undefined = not sent, keep what's stored. Empty = the member cleared it,
+    // so erase it (it used to be silently kept).
+    let reasoningData: { reasoningEncrypted?: string | null; reasoningIv?: string | null; reasoningTag?: string | null } = {}
+
+    if (reasoning !== undefined && !reasoning.trim()) {
+      reasoningData = { reasoningEncrypted: null, reasoningIv: null, reasoningTag: null }
+    } else if (reasoning) {
       const encrypted = EncryptionService.encrypt(reasoning)
       reasoningData = {
         reasoningEncrypted: encrypted.encrypted,
@@ -23,8 +26,8 @@ export class VoteService {
       }
     }
 
-    const ipHash = ipAddress ? EncryptionService.hash(ipAddress) : null
-
+    // No IP address, hashed or not, is stored with a vote: nothing ever used
+    // it, and a plain hash of an IP can be reversed by trying them all.
     const vote = await prisma.vote.upsert({
       where: {
         userId_billId: { userId, billId }
@@ -36,16 +39,16 @@ export class VoteService {
         ...reasoningData,
         confidence,
         isAnonymous,
-        ipHash,
       },
       update: {
         position,
         ...reasoningData,
         confidence,
         isAnonymous,
+        ipHash: null,
         updatedAt: new Date(),
       },
-      include: { bill: true }
+      select: { id: true, position: true, confidence: true, createdAt: true },
     })
 
     // Update aggregates
@@ -57,8 +60,8 @@ export class VoteService {
         eventType: 'VOTE_CAST',
         severity: 'INFO',
         userId,
-        ipAddressHash: ipHash,
-        metadata: { billId, position, isAnonymous },
+        // Not the position: the log outlives a changed or deleted vote.
+        metadata: { billId },
         message: `Vote cast on bill ${billId}`
       }
     })
@@ -88,24 +91,28 @@ export class VoteService {
       }
     }
 
-    return { ...vote, reasoning }
+    // Only what the member's own page shows; no ciphertext or hashes.
+    return {
+      id: vote.id, billId: vote.billId, position: vote.position, confidence: vote.confidence,
+      isAnonymous: vote.isAnonymous, createdAt: vote.createdAt, updatedAt: vote.updatedAt, reasoning,
+    }
   }
 
   static async getUserVotes(userId: string, limit: number = 50) {
     return await prisma.vote.findMany({
       where: { userId },
-      include: { bill: true },
+      select: {
+        id: true, billId: true, position: true, confidence: true, isAnonymous: true, createdAt: true,
+        bill: { select: { id: true, congress: true, billType: true, billNumber: true, title: true, shortTitle: true, status: true, policyArea: true } },
+      },
       orderBy: { createdAt: 'desc' },
       take: limit
     })
   }
 
   static async deleteVote(userId: string, billId: string) {
-    await prisma.vote.delete({
-      where: {
-        userId_billId: { userId, billId }
-      }
-    })
+    const { count } = await prisma.vote.deleteMany({ where: { userId, billId } })
+    if (count === 0) return // already gone: a double click is not an error
 
     // Update aggregates
     await BillService.updateVoteAggregate(billId)

@@ -29,6 +29,7 @@ const CLAUDE_EFFORT = 'low'
 // Skip AI regen when an analysis is fresher than this AND the bill's status
 // hasn't changed since (status change is what actually matters substantively).
 const ANALYSIS_STALENESS_DAYS = 30
+const NO_SOURCE_RETRY_MS = 20 * 3600 * 1000 // under a day, so a nightly run isn't skipped
 
 /**
  * Thrown when a bill has neither an official summary nor published text, so
@@ -251,9 +252,9 @@ Describe what the bill does or would do, never what Congress did with it. Don't 
   /**
    * Analyze + persist. Skips regeneration when:
    *   - aiAnalyzedAt is within ANALYSIS_STALENESS_DAYS, AND
-   *   - bill.status hasn't changed since last analysis
-   * Status change is the substantive trigger — same bill in the same status
-   * isn't worth re-analyzing.
+   *   - Congress hasn't acted on the bill since
+   * If the last attempt found nothing published to read, it is retried at most
+   * once a day.
    *
    * Pass `force: true` to bypass the freshness check.
    */
@@ -261,17 +262,19 @@ Describe what the bill does or would do, never what Congress did with it. Don't 
     if (!opts.force) {
       const existing = await prisma.bill.findUnique({
         where: { id: billId },
-        select: { aiAnalyzedAt: true, status: true, updatedAt: true },
+        select: { aiSummary: true, aiAnalyzedAt: true, latestActionDate: true },
       })
       if (existing?.aiAnalyzedAt) {
-        const ageMs = Date.now() - new Date(existing.aiAnalyzedAt).getTime()
-        const fresh = ageMs < ANALYSIS_STALENESS_DAYS * 24 * 3600 * 1000
-        // Heuristic: if the bill row hasn't been touched since the analysis,
-        // status definitely hasn't changed — skip outright.
-        const statusUnchanged = new Date(existing.updatedAt).getTime() <= new Date(existing.aiAnalyzedAt).getTime()
-        if (fresh && statusUnchanged) {
-          console.log(`Skipping analysis for ${billId} — fresh + status unchanged`)
-          return
+        const analyzedAt = existing.aiAnalyzedAt.getTime()
+        const ageMs = Date.now() - analyzedAt
+        // Not the row's updatedAt: the nightly sync moves that without the bill
+        // having changed, and each time the analysis was paid for again.
+        if (existing.aiSummary) {
+          const fresh = ageMs < ANALYSIS_STALENESS_DAYS * 24 * 3600 * 1000
+          const noNewAction = (existing.latestActionDate?.getTime() ?? 0) <= analyzedAt
+          if (fresh && noNewAction) return
+        } else if (ageMs < NO_SOURCE_RETRY_MS) {
+          throw new NoBillSourceError(billId)
         }
       }
     }
@@ -284,21 +287,14 @@ Describe what the bill does or would do, never what Congress did with it. Don't 
         // Nothing to analyze yet. Remove any earlier analysis (it can only
         // have come from the title) and stamp the attempt, so the nightly job
         // retries this bill later instead of every run.
-        await prisma.bill.update({ where: { id: billId }, data: { aiSummary: null, aiAnalyzedAt: new Date() } })
-        await prisma.proCon.deleteMany({ where: { billId, source: 'ai' } })
-        await prisma.impact.deleteMany({ where: { billId } })
+        await prisma.$transaction([
+          prisma.bill.update({ where: { id: billId }, data: { aiSummary: null, aiAnalyzedAt: new Date() } }),
+          prisma.proCon.deleteMany({ where: { billId, source: 'ai' } }),
+          prisma.impact.deleteMany({ where: { billId } }),
+        ])
       }
       throw e
     }
-
-    await prisma.bill.update({
-      where: { id: billId },
-      data: { aiSummary: analysis.summary, aiAnalyzedAt: new Date() },
-    })
-
-    // Clear old AI data
-    await prisma.proCon.deleteMany({ where: { billId, source: 'ai' } })
-    await prisma.impact.deleteMany({ where: { billId } })
 
     // Save pros & cons + impacts in two batched writes rather than a create()
     // per row in a loop — fewer round-trips, less time spent after the LLM call.
@@ -324,9 +320,17 @@ Describe what the bill does or would do, never what Congress did with it. Don't 
       confidence: typeof impact.confidence === 'number' ? impact.confidence : null,
     }))
 
-    await Promise.all([
-      proConRows.length ? prisma.proCon.createMany({ data: proConRows }) : Promise.resolve(),
-      impactRows.length ? prisma.impact.createMany({ data: impactRows }) : Promise.resolve(),
+    // All or nothing: a failure partway used to leave a new summary with no
+    // pros and cons, and two runs at once left two sets.
+    await prisma.$transaction([
+      prisma.bill.update({
+        where: { id: billId },
+        data: { aiSummary: analysis.summary, aiAnalyzedAt: new Date() },
+      }),
+      prisma.proCon.deleteMany({ where: { billId, source: 'ai' } }),
+      prisma.impact.deleteMany({ where: { billId } }),
+      prisma.proCon.createMany({ data: proConRows }),
+      prisma.impact.createMany({ data: impactRows }),
     ])
 
     console.log(`✓ Saved analysis for bill ${billId}: ${analysis.pros.length} pros, ${analysis.cons.length} cons, ${analysis.impacts?.length || 0} impacts`)

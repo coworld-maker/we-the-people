@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { ON_THE_BILL, latestPerMemberBill } from '@/lib/data/voteKinds'
 import { tallyAgreement } from '@/lib/data/agreement'
+import { abbrToName } from '@/lib/utils/state-codes'
 
 interface AlignmentResult {
   memberName: string
@@ -121,7 +122,8 @@ export class AlignmentService {
         select: { billId: true, position: true },
       }),
       prisma.representative.findMany({
-        where: { state, currentTerm: true },
+        // Members are stored under the full state name, people under the code.
+        where: { state: abbrToName(state) ?? state, currentTerm: true },
         select: { bioguideId: true },
       }),
     ])

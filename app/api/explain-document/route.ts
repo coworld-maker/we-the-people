@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { unstable_cache } from 'next/cache'
 import { FOUNDING_DOCUMENTS } from '@/lib/data/founding-documents'
-import { RateLimiter, clientIp } from '@/lib/rate-limit'
+import { LIMITS, takeShared, clientIp } from '@/lib/rate-limit'
 import { callClaude } from '@/lib/services/aiService'
 import { stripMarkdown } from '@/lib/plain-text'
 
@@ -16,9 +16,6 @@ import { stripMarkdown } from '@/lib/plain-text'
 //  - Highlighted passages: cached by passage too, and rate-limited per
 //    account or, signed out, per visitor.
 const MAX_SELECTION = 1000
-const perUser = new RateLimiter(20, 3_600_000)
-const perVisitor = new RateLimiter(10, 3_600_000)
-const allSignedOut = new RateLimiter(60, 3_600_000)
 
 const SYSTEM_PROMPT = `You are a constitutional scholar and educator helping everyday Americans understand the founding documents of the United States. Your goal is to make complex 18th-century legal language accessible and interesting.
 
@@ -102,9 +99,9 @@ export async function POST(request: NextRequest) {
 
     const { userId } = await auth()
     const allowed = userId
-      ? perUser.take(userId)
-      : perVisitor.take(clientIp(request.headers)) && allSignedOut.take('all')
-    if (!allowed) {
+      ? await takeShared(LIMITS.aiExplainUser, userId)
+      : await takeShared(LIMITS.aiExplainVisitor, clientIp(request.headers)) && await takeShared(LIMITS.aiExplainAllVisitors)
+    if (!allowed || !(await takeShared(LIMITS.aiAll))) {
       return NextResponse.json({ error: 'You have reached the hourly limit for explanations. Try again later.' }, { status: 429 })
     }
 

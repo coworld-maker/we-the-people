@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { UserService } from '@/lib/services/userService'
 import { isModerator } from '@/lib/admin'
+import { LIMITS, takeShared } from '@/lib/rate-limit'
 
 const REASONS = new Set(['spam', 'harassment', 'misinfo', 'offensive', 'other'])
 
@@ -30,6 +31,9 @@ export async function POST(req: Request) {
     select: { id: true },
   })
   if (!comment) return NextResponse.json({ error: 'Comment not found' }, { status: 404 })
+  if (!(await takeShared(LIMITS.report, user.id))) {
+    return NextResponse.json({ error: 'You have reached the hourly limit for reports. Try again later.' }, { status: 429 })
+  }
 
   try {
     await (prisma as any).contentReport.upsert({
@@ -59,10 +63,11 @@ export async function PATCH(req: Request) {
   const status = body?.status === 'dismissed' || body?.status === 'reviewed' ? body.status : null
   if (!id || !status) return NextResponse.json({ error: 'Invalid update' }, { status: 400 })
 
-  await (prisma as any).contentReport.update({
+  const { count } = await prisma.contentReport.updateMany({
     where: { id },
     data: { status, reviewedAt: new Date() },
   })
+  if (count === 0) return NextResponse.json({ error: 'Report not found' }, { status: 404 })
   return NextResponse.json({ ok: true })
 }
 
@@ -77,6 +82,7 @@ export async function GET() {
     where: { status: 'open' },
     orderBy: { createdAt: 'desc' },
     take: 100,
+    omit: { reporterId: true }, // moderators act on the comment, not on who reported it
   })
 
   // Attach the reported comment text + author for the queue

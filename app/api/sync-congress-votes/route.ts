@@ -290,10 +290,10 @@ export async function POST(req: NextRequest) {
       // every run, because Congress.gov's list endpoint doesn't reliably
       // return newest-first for the House vote API (sort=startDate desc had
       // no observable effect).
-      const alreadySyncedRows = await prisma.congressVote.findMany({
+      // groupBy, not `distinct`: that loads every member's row (~435 per roll).
+      const alreadySyncedRows = await prisma.congressVote.groupBy({
+        by: ['rollNumber'],
         where: { congress: String(congress), session, chamber: 'House' },
-        select: { rollNumber: true },
-        distinct: ['rollNumber'],
       });
       const alreadySynced = new Set<number>(
         alreadySyncedRows.map(r => r.rollNumber).filter((n): n is number => n != null)
@@ -453,10 +453,9 @@ export async function POST(req: NextRequest) {
       senatorMapDebug = { size: senatorNameMap.size, sampleKeys: [...senatorNameMap.keys()].slice(0, 5) };
 
       // Skip roll calls we've already synced (same forward-progress guard as House)
-      const alreadySyncedRows = await prisma.congressVote.findMany({
+      const alreadySyncedRows = await prisma.congressVote.groupBy({
+        by: ['rollNumber'],
         where: { congress: String(congress), session, chamber: 'Senate' },
-        select: { rollNumber: true },
-        distinct: ['rollNumber'],
       });
       const alreadySynced = new Set<number>(
         alreadySyncedRows.map(r => r.rollNumber).filter((n): n is number => n != null)

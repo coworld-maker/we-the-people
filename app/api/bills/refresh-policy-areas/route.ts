@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { isAdminUserId } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
+import { intParam } from '@/lib/utils/params'
 
 const CONGRESS_API_BASE = 'https://api.congress.gov/v3'
 
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
   }
 
   const url = new URL(req.url)
-  const limit = Math.min(parseInt(url.searchParams.get('limit') || '15'), 30)
+  const limit = intParam(url.searchParams.get('limit'), { def: 15, max: 30 })
 
   const uncategorized = await prisma.bill.findMany({
     where: { policyArea: null },

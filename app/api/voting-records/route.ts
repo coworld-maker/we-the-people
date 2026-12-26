@@ -1,16 +1,37 @@
 // app/api/voting-records/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { intParam } from '@/lib/utils/params';
+
+// The filter menus change once a day at most. They were rebuilt on every
+// request by reading every roll-call position in the table into memory
+// (Prisma's `distinct` doesn't run in the database).
+const filterOptions = unstable_cache(
+  async (chamber: string) => {
+    const [bills, states] = await Promise.all([
+      prisma.bill.findMany({
+        where: { congressVotes: { some: {} } },
+        select: { id: true, title: true, billType: true, billNumber: true, congress: true },
+        orderBy: { billType: 'asc' },
+      }),
+      prisma.representative.groupBy({ by: ['state'], where: { chamber }, orderBy: { state: 'asc' } }),
+    ]);
+    return { bills, states: states.map(s => s.state) };
+  },
+  ['voting-record-filters-v1'],
+  { revalidate: 6 * 3600 },
+);
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const chamber = searchParams.get('chamber') || 'Senate';
+  const chamber = searchParams.get('chamber') === 'House' ? 'House' : 'Senate';
   const party = searchParams.get('party') || '';
   const state = searchParams.get('state') || '';
   const position = searchParams.get('position') || '';
   const billId = searchParams.get('billId') || '';
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
-  const limit = Math.min(100, parseInt(searchParams.get('limit') || '50'));
+  const page = intParam(searchParams.get('page'), { def: 1, max: 20_000 });
+  const limit = intParam(searchParams.get('limit'), { def: 50, max: 100 });
   const offset = (page - 1) * limit;
 
   // Step 1: Get senators matching filters
@@ -86,30 +107,12 @@ export async function GET(req: NextRequest) {
     bill: v.billId ? billMap.get(v.billId) ?? null : null,
   })).filter(v => v.representative && v.bill);
 
-  // Step 5: Filter options
-  const [allBillsWithVotes, allStates] = await Promise.all([
-    prisma.bill.findMany({
-      where: { id: { in: await prisma.congressVote.findMany({ select: { billId: true }, distinct: ['billId'] }).then(rows => rows.map(r => r.billId!).filter(Boolean)) } },
-      select: { id: true, title: true, billType: true, billNumber: true, congress: true },
-      orderBy: { billType: 'asc' },
-    }),
-    prisma.representative.findMany({
-      where: { chamber },
-      select: { state: true },
-      distinct: ['state'],
-      orderBy: { state: 'asc' },
-    }),
-  ]);
-
   return NextResponse.json({
     votes,
     total,
     page,
     limit,
     totalPages: Math.ceil(total / limit),
-    filterOptions: {
-      bills: allBillsWithVotes,
-      states: allStates.map(s => s.state),
-    },
+    filterOptions: await filterOptions(chamber),
   });
 }

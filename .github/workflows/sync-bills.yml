@@ -34,6 +34,9 @@ on:
         options: ['2', '1']
         default: '2'
 
+permissions:
+  contents: read # some jobs check out .github/scripts
+
 # Cancel any in-progress run when a new one is triggered. Prevents
 # back-to-back manual catch-up clicks from piling up identical work.
 concurrency:
@@ -340,6 +343,28 @@ jobs:
           echo
           [ "$response" = "200" ] || exit 1
 
+  # Deletes data past its keep-by date and finishes an encryption key change.
+  # What it does and what the log means: app/api/cron/maintenance/route.ts.
+  housekeeping:
+    name: Housekeeping (retention, encryption)
+    if: ${{ !inputs.only_bills }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/cron/maintenance
+        run: |
+          response=$(curl -s -o /tmp/body -w "%{http_code}" \
+            --max-time 90 --retry 2 --retry-delay 10 --retry-all-errors \
+            -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.democracyunlocked.com/api/cron/maintenance")
+          echo "Response code: $response"
+          cat /tmp/body 2>/dev/null
+          echo
+          [ "$response" = "200" ] || exit 1
+          bad=$(jq '[.users, .subscribers, .votes] | map(.failed + .conflicts) | add' /tmp/body)
+          [ "$bad" = "0" ] || echo "::warning::$bad row(s) could not be upgraded; see the Vercel log for [maintenance]"
+
   # Refresh LDA lobbying firm counts. Runs on the server so it uses LDA_API_KEY
   # (120 req/min) instead of the ~15 req/min anonymous limit, and pages through
   # the backlog with the route's offset cursor. Bounded per run — the full set
@@ -351,8 +376,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Loop POST /api/sync-lobbying with cursor
+        env:
+          # Via env, never interpolated into the script: workflow inputs are text.
+          OFFSET_INPUT: ${{ inputs.lobbying_offset }}
         run: |
-          offset=${{ github.event.inputs.lobbying_offset || 0 }}
+          offset="${OFFSET_INPUT:-0}"
+          [[ "$offset" =~ ^[0-9]+$ ]] || { echo "::error::lobbying_offset must be a whole number"; exit 1; }
           for i in $(seq 1 5); do
             response=$(curl -s -o /tmp/body -w "%{http_code}" \
               --max-time 300 --retry 2 --retry-delay 10 --retry-all-errors \

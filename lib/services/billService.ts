@@ -5,6 +5,7 @@ import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billWhere } from '@/lib/data/billSlug'
 import { refreshBillPagesById } from '@/lib/data/refreshBillPages'
 import { CEREMONIAL_WHERE } from '@/lib/data/ceremonial'
+import { MIN_GROUP } from '@/lib/data/votePrivacy'
 
 function parseSubjects(subjects: any): string[] {
   if (!subjects) return []
@@ -171,21 +172,20 @@ export class BillService {
     }
 
     // Year filter
-    if (filters?.year) {
-      const y = parseInt(filters.year)
-      if (!isNaN(y)) {
-        where.introducedDate = {
-          gte: new Date(`${y}-01-01T00:00:00Z`),
-          lt: new Date(`${y + 1}-01-01T00:00:00Z`),
-        }
+    if (filters?.year && /^(19|20)\d{2}$/.test(filters.year)) {
+      const y = Number(filters.year)
+      where.introducedDate = {
+        gte: new Date(`${y}-01-01T00:00:00Z`),
+        lt: new Date(`${y + 1}-01-01T00:00:00Z`),
       }
     }
 
-    if (filters?.search) {
+    const search = filters?.search?.trim().slice(0, 200)
+    if (search) {
       where.OR = [
-        { title: { contains: filters.search, mode: 'insensitive' } },
-        { shortTitle: { contains: filters.search, mode: 'insensitive' } }, // popular names
-        { summary: { contains: filters.search, mode: 'insensitive' } },
+        { title: { contains: search, mode: 'insensitive' } },
+        { shortTitle: { contains: search, mode: 'insensitive' } }, // popular names
+        { summary: { contains: search, mode: 'insensitive' } },
       ]
     }
 
@@ -207,7 +207,12 @@ export class BillService {
     } else if (filters?.votedByUserId) {
       where.votes = { some: { userId: filters.votedByUserId } }
     } else if (filters?.votedInState) {
-      where.votes = { some: { user: { state: filters.votedInState } } }
+      // With only a few voters in the state, this list would be those people's
+      // voting history (lib/data/votePrivacy.ts), so it stays empty until then.
+      const inState = { user: { state: filters.votedInState } }
+      const voters = await prisma.vote.groupBy({ by: ['userId'], where: inState, orderBy: { userId: 'asc' }, take: MIN_GROUP })
+      if (voters.length >= MIN_GROUP) where.votes = { some: inState }
+      else where.id = { in: [] }
     }
 
     if (filters?.recentAction) {
@@ -234,8 +239,10 @@ export class BillService {
       prisma.bill.findMany({
         where,
         take: filters?.limit || 20,
-        skip: filters?.offset || 0,
+        skip: Math.max(filters?.offset || 0, 0),
         orderBy,
+        // Full texts can be megabytes each, and no list shows them.
+        omit: { fullText: true },
         include: { _count: { select: { votes: true } } }
       }),
       prisma.bill.count({ where }),
@@ -250,10 +257,11 @@ export class BillService {
    * Distinct list of policy areas in the DB, for filter dropdowns.
    */
   static async getPolicyAreas(): Promise<string[]> {
-    const rows = await prisma.bill.findMany({
+    // groupBy runs in the database. Prisma's `distinct` reads every row into
+    // the server first, and this runs on each view of /bills.
+    const rows = await prisma.bill.groupBy({
+      by: ['policyArea'],
       where: { policyArea: { not: null } },
-      select: { policyArea: true },
-      distinct: ['policyArea'],
       orderBy: { policyArea: 'asc' },
     })
     return rows.map(r => r.policyArea!).filter(Boolean)

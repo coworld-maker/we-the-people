@@ -82,7 +82,7 @@ export default function StateAlignmentCard({ bioguideId }: { bioguideId: string 
           <Users className="w-8 h-8 text-[--text-muted] mx-auto mb-3 opacity-40" />
           <p className="text-sm font-semibold text-[--text] mb-1">Not enough data yet</p>
           <p className="text-xs text-[--text-muted]">
-            We need citizens in {stateCode} to vote on bills this member also voted on.
+            We need at least five people in {stateCode} to vote on a bill this member also voted on.
           </p>
         </div>
       ) : (

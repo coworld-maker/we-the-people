@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { abbrToName } from '@/lib/utils/state-codes'
 import { publicThread } from '@/lib/data/discussionAuthor'
+import { MIN_GROUP, publishableSplits } from '@/lib/data/votePrivacy'
 
 const VALID_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA',
@@ -36,7 +37,11 @@ export async function GET(
     orderBy: { _count: { billId: 'desc' } },
     take: 8,
   })
-  const topBillIds = stateVotes.map(v => v.billId)
+  // With only a few voters in the state, even which bills and topics they
+  // voted on could be tied to a commenter named further down.
+  const voters = await prisma.user.count({ where: { state: code, votes: { some: {} } } })
+  const enoughVoters = voters >= MIN_GROUP
+  const topBillIds = enoughVoters ? stateVotes.map(v => v.billId) : []
   const billsRaw = topBillIds.length > 0
     ? await prisma.bill.findMany({
         where: { id: { in: topBillIds } },
@@ -55,26 +60,20 @@ export async function GET(
         select: { billId: true, position: true },
       })
     : []
-  const breakdowns = new Map<string, { yes: number; no: number; abstain: number; total: number }>()
-  for (const v of billBreakdownsRaw) {
-    const b = breakdowns.get(v.billId) ?? { yes: 0, no: 0, abstain: 0, total: 0 }
-    if (v.position === 'yes') b.yes++
-    else if (v.position === 'no') b.no++
-    else b.abstain++
-    b.total++
-    breakdowns.set(v.billId, b)
-  }
+  // Only where enough people voted that no one's vote can be worked out.
+  const { splits } = publishableSplits(billBreakdownsRaw, v => v.billId, v => v.position)
   const topBills = stateVotes
     .map(v => {
       const bill = billMap.get(v.billId)
       if (!bill) return null
-      return { ...bill, voteCount: v._count.billId, breakdown: breakdowns.get(v.billId) ?? null }
+      const breakdown = splits.get(v.billId) ?? null
+      return { ...bill, voteCount: breakdown?.total ?? null, breakdown }
     })
     .filter(Boolean)
 
   // ── Policy area breakdown — all bills users in this state have voted on ───
   // Powers the pie chart. Goes wider than topBills (which is limited to 8).
-  const policyAreaVotes = await prisma.vote.findMany({
+  const policyAreaVotes = !enoughVoters ? [] : await prisma.vote.findMany({
     where: { user: { state: code } },
     select: { bill: { select: { policyArea: true } } },
     take: 1000, // generous cap — typical state has way less than this in flight

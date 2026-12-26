@@ -126,21 +126,26 @@ curl -X POST https://www.democracyunlocked.com/api/sync-representatives \
   -H "x-sync-secret: $CRON_SECRET"
 ```
 
-### Set up Vercel Cron (recommended)
+### Scheduling
 
-Add `vercel.json` to project root:
+GitHub Actions runs everything (`.github/workflows/`), sending `CRON_SECRET` with each request. Don't add Vercel crons: the routes ignore Vercel's cron header, which anyone can fake, and never put the secret in a URL, where it ends up in logs.
 
-```json
-{
-  "crons": [
-    { "path": "/api/sync-bills?congress=119&limit=250", "schedule": "0 6 * * *" },
-    { "path": "/api/sync-congress-votes",                "schedule": "0 8 * * *" },
-    { "path": "/api/sync-representatives",               "schedule": "0 10 * * 0" }
-  ]
-}
-```
+### Nightly housekeeping
 
-Then in the Vercel dashboard, add `x-sync-secret: $CRON_SECRET` as a header on each cron route under Settings → Environment Variables. (Or refactor the endpoints to accept `?secret=` via query param when the cron runs.)
+The "Housekeeping" job calls `POST /api/cron/maintenance`. It permanently deletes audit logs over 12 months old, digest sign-ups not confirmed within 30 days, expired usage counters and old IP hashes, and moves stored data to the current encryption key. The reply counts what it did; `failed` or `conflicts` above zero needs a look at the Vercel log.
+
+### Changing ENCRYPTION_KEY
+
+Never just replace it: everything stored would become unreadable.
+
+1. In Vercel, add `ENCRYPTION_KEY_PREVIOUS` with the current key.
+2. Set `ENCRYPTION_KEY` to a new one (`openssl rand -hex 32`) and redeploy. Both keys now work.
+3. Let the Housekeeping job run (or start it) until its reply says `"safeToRemovePreviousKey": true`. That takes at least two runs.
+4. Remove `ENCRYPTION_KEY_PREVIOUS` and redeploy. Database backups from before the change still need the old key.
+
+### The build reads the database
+
+Some pages are generated during the build, so a deploy fails while the Supabase project is paused. Restore the database first, then deploy.
 
 ---
 

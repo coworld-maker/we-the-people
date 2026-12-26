@@ -1,6 +1,11 @@
+import { createHash, timingSafeEqual } from 'crypto'
 import type { NextRequest } from 'next/server'
 
-const CRON_SECRET = process.env.CRON_SECRET
+/** Constant-time comparison: how long it takes says nothing about the secret. */
+function sameSecret(given: string, secret: string): boolean {
+  const digest = (s: string) => createHash('sha256').update(s).digest()
+  return timingSafeEqual(digest(given), digest(secret))
+}
 
 /**
  * Shared auth gate for cron/sync routes.
@@ -9,24 +14,18 @@ const CRON_SECRET = process.env.CRON_SECRET
  * produce an "undefined === undefined" / "Bearer undefined" bypass that
  * would leave a sync endpoint publicly callable.
  *
- * Accepts either `Authorization: Bearer <CRON_SECRET>` (Vercel cron + the
- * orchestrator) or `x-sync-secret: <CRON_SECRET>` (external scripts + the
- * GitHub Actions workflow). When `allowVercelCron` is set, the platform's
- * unforgeable `x-vercel-cron` header is also accepted.
+ * Accepts `Authorization: Bearer <CRON_SECRET>` (GitHub Actions) or
+ * `x-sync-secret: <CRON_SECRET>` (the sync-admin page). There is deliberately
+ * no option to trust an `x-vercel-cron` header: a header anyone can type is not
+ * proof of anything, and nothing here runs as a Vercel cron any more.
  */
-export function checkSyncAuth(
-  req: NextRequest,
-  opts: { allowVercelCron?: boolean } = {}
-): boolean {
-  if (!CRON_SECRET) return false
+export function checkSyncAuth(req: NextRequest | Request): boolean {
+  const secret = process.env.CRON_SECRET
+  if (!secret) return false
 
   const authHeader = req.headers.get('authorization')
-  if (authHeader === `Bearer ${CRON_SECRET}`) return true
+  if (authHeader?.startsWith('Bearer ') && sameSecret(authHeader.slice(7), secret)) return true
 
   const secretHeader = req.headers.get('x-sync-secret')
-  if (secretHeader === CRON_SECRET) return true
-
-  if (opts.allowVercelCron && req.headers.get('x-vercel-cron') === '1') return true
-
-  return false
+  return !!secretHeader && sameSecret(secretHeader, secret)
 }

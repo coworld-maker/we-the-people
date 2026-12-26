@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 import { ON_THE_BILL, agrees, latestPerMemberBill } from '@/lib/data/voteKinds'
+import { bioguideParam } from '@/lib/utils/params'
 
 export async function GET(
   req: NextRequest,
@@ -13,7 +14,9 @@ export async function GET(
   // the personal alignment score, which is only computed when signed in.
   const { userId } = await auth()
 
-  const { bioguideId } = await params
+  // Checked first: it goes into a LIKE pattern below, where "%" matches everything.
+  const bioguideId = bioguideParam((await params).bioguideId)
+  if (!bioguideId) return NextResponse.json({ error: 'Representative not found' }, { status: 404 })
 
   const user = userId
     ? await prisma.user.findUnique({

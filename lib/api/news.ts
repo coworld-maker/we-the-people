@@ -183,6 +183,12 @@ function balance<T extends { lean: Lean }>(articles: T[]): T[] {
 
 const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000
 
+/** A provider's date as ISO; now if missing or unreadable (one bad date used to drop the whole batch). */
+function isoDate(raw: unknown): string {
+  const d = raw ? new Date(raw as string) : new Date()
+  return (isNaN(d.getTime()) ? new Date() : d).toISOString()
+}
+
 // ── Providers ────────────────────────────────────────────────────────────────
 
 async function fromNewsdata(query: string, billCode: string): Promise<NewsArticle[]> {
@@ -201,10 +207,10 @@ async function fromNewsdata(query: string, billCode: string): Promise<NewsArticl
       const o = outletFor(domain)
       return {
         title: r.title,
-        url: r.link,
+        url: httpUrl(r.link) ?? '', // blank is filtered out by the caller
         source: o.name,
         lean: o.lean,
-        publishedAt: r.pubDate ? new Date(r.pubDate).toISOString() : new Date().toISOString(),
+        publishedAt: isoDate(r.pubDate),
         description: r.description ?? null,
       }
     })
@@ -235,10 +241,10 @@ export async function getNewsdataCongressional(daysBack = 14): Promise<NewsArtic
         const o = outletFor(r.source_url || r.link || '')
         return {
           title: r.title,
-          url: r.link,
+          url: httpUrl(r.link) ?? '', // blank is filtered out below
           source: o.name,
           lean: o.lean,
-          publishedAt: r.pubDate ? new Date(r.pubDate).toISOString() : new Date().toISOString(),
+          publishedAt: isoDate(r.pubDate),
           description: r.description ?? null,
         }
       })
@@ -273,7 +279,7 @@ async function fromGdelt(query: string, billCode: string): Promise<NewsArticle[]
       }
       return {
         title: a.title,
-        url: a.url,
+        url: httpUrl(a.url) ?? '', // blank is filtered out by the caller
         source: o.name,
         lean: o.lean,
         publishedAt: iso,
@@ -323,6 +329,7 @@ export async function fetchBillNewsFromProviders(
 // ── DB reads (what page renders use) ─────────────────────────────────────────
 import prisma from '@/lib/prisma'
 import { billHref } from '@/lib/data/billSlug'
+import { httpUrl } from '@/lib/utils/http-url'
 
 interface StoredArticle {
   title: string; url: string; source: string; lean: Lean
@@ -331,7 +338,8 @@ interface StoredArticle {
 
 function rowToArticle(r: any): StoredArticle {
   return {
-    title: r.title, url: r.url, source: r.source, lean: r.lean as Lean,
+    // Checked again on the way out, for rows stored before the check existed.
+    title: r.title, url: httpUrl(r.url) ?? '#', source: r.source, lean: r.lean as Lean,
     publishedAt: (r.publishedAt instanceof Date ? r.publishedAt : new Date(r.publishedAt)).toISOString(),
     billId: r.billId,
   }

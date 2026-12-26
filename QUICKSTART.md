@@ -129,7 +129,7 @@ After deployment:
 
 1. Visit your deployed site
 2. Sign up for an account
-3. Go to `https://your-domain.vercel.app/api/sync`
+3. Run `curl -X POST -H "x-sync-secret: $CRON_SECRET" https://your-domain.vercel.app/api/sync`
 4. Wait for bills to sync (may take 30-60 seconds)
 
 ## ✅ You're Done!
@@ -150,7 +150,7 @@ Your platform is live! Users can now:
 → Ensure DATABASE_URL includes `?pgbouncer=true`
 
 ### "No bills showing"
-→ Visit `/api/sync` while logged in to sync bills
+→ Sync them with the `curl` command in Step 6
 
 ### "Encryption error"
 → Verify ENCRYPTION_KEY is exactly 64 hex characters

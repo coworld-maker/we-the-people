@@ -42,8 +42,8 @@ const isPublicRoute = createRouteMatcher([
   '/api/bills/(.*)/state-impact',     // stored per-state impact analysis
   '/api/bills/(.*)/state-sentiment',  // per-state vote totals, no identities
   '/api/bills/(.*)/discussions',      // comments; authors as usernames, never real names
-  '/api/bills/(.*)/text',
-  '/api/bills/(.*)/slug',             // id -> readable slug, for the old-link redirect below             // full bill text (public record, cached after first fetch)
+  '/api/bills/(.*)/text',             // full bill text (public record; fetches from Congress.gov are limited)
+  '/api/bills/(.*)/slug',             // id -> readable slug, for the old-link redirect below
   '/api/state-bills',                 // Open States feed behind the public /state-bills page
   '/api/compare',                     // rep records on /my-representatives; your-vote match only when signed in
   '/api/explain-document',            // AI explanations on /documents: site's own text only, cached, rate-limited
@@ -55,7 +55,11 @@ const isPublicRoute = createRouteMatcher([
   '/api/sync-lobbying',         // LDA lobbying firm count sync (protected by CRON_SECRET)
   '/api/sync-news',             // per-bill news sync (protected by CRON_SECRET)
   '/api/sync-summaries',        // AI summary pre-warm (protected by CRON_SECRET)
-  '/api/cron/digest',           // weekly email digest (Vercel cron; protected by CRON_SECRET / cron header)
+  '/api/sync',                  // 50 most recently changed bills, by hand (protected by CRON_SECRET)
+  '/api/sync-voted-bills',      // bills missing from roll calls, by hand (protected by CRON_SECRET)
+  '/api/sync-senator-lis-ids',  // senators' vote-file IDs, by hand (protected by CRON_SECRET)
+  '/api/cron/digest',          // weekly email digest (protected by CRON_SECRET)
+  '/api/cron/maintenance',      // nightly housekeeping (protected by CRON_SECRET)
   '/api/cron/new-delegation',   // one-off new-Congress email (CRON_SECRET; dry run unless ?send=1)
   '/api/landing/reps-by-zip',   // public zip->reps lookup for the landing hero
   '/api/landing/district-by-address', // public street address->district (Census geocoder) for ambiguous ZIPs; address never stored/logged
@@ -101,6 +105,12 @@ async function slugForBillId(id: string, base: string): Promise<string | null> {
 }
 
 export default clerkMiddleware(async (auth, req) => {
+  // A null character is never typed by a person, and Postgres refuses it: any
+  // route that looked such an id up answered with a server error.
+  if (/%00/.test(req.nextUrl.pathname + req.nextUrl.search)) {
+    return new NextResponse('Bad request', { status: 400 });
+  }
+
   // A bill page is served from the hourly cache to crawlers and signed-out
   // visitors; a signed-in reader is quietly switched to the per-request
   // version that shows their own vote. The address bar doesn't change.

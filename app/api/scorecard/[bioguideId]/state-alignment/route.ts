@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { ON_THE_BILL, latestPerMemberBill } from '@/lib/data/voteKinds'
 import { billHref } from '@/lib/data/billSlug'
+import { publishableSplits } from '@/lib/data/votePrivacy'
+import { nameToAbbr } from '@/lib/utils/state-codes'
+import { bioguideParam } from '@/lib/utils/params'
 
 interface BillAlignment {
   billId: string
@@ -19,8 +22,8 @@ interface BillAlignment {
  * Compare a member's roll-call votes against the prevailing sentiment of
  * citizens in their own state on this platform.
  *
- * For each bill where (a) the rep cast yea/nay and (b) at least one
- * citizen in the rep's state voted yes/no, we check whether the rep's
+ * For each bill where (a) the rep cast yea/nay and (b) enough citizens in
+ * the rep's state voted to publish a split (MIN_GROUP), we check whether the rep's
  * position matched the state's majority position. Abstentions on both
  * sides are excluded from the alignment calculation.
  */
@@ -29,13 +32,16 @@ export async function GET(
   { params }: { params: Promise<{ bioguideId: string }> }
 ) {
   // Public: only per-state vote totals leave this route, never identities.
-  const { bioguideId } = await params
+  const bioguideId = bioguideParam((await params).bioguideId)
 
-  const rep = await prisma.representative.findUnique({
+  const rep = bioguideId && await prisma.representative.findUnique({
     where: { bioguideId },
     select: { state: true, fullName: true },
   })
   if (!rep) return NextResponse.json({ error: 'Representative not found' }, { status: 404 })
+  // Members are stored under the full state name, people under the code.
+  // Comparing the two directly never matched, so this card was always empty.
+  const stateCode = nameToAbbr(rep.state) ?? rep.state
 
   // The rep's yea/nay votes on bills themselves (not cloture/recommit), latest
   // per bill — citizens here vote on the bill, so that's the only fair match.
@@ -48,7 +54,7 @@ export async function GET(
 
   if (memberVotes.length === 0) {
     return NextResponse.json({
-      stateCode: rep.state,
+      stateCode,
       alignmentPct: null,
       matchedBills: 0,
       totalBills: 0,
@@ -62,21 +68,13 @@ export async function GET(
   const citizenVotes = await prisma.vote.findMany({
     where: {
       billId: { in: billIds },
-      user: { state: rep.state },
+      user: { state: stateCode },
     },
     select: { billId: true, position: true },
   })
 
-  // Group citizen votes by bill
-  const stateMap = new Map<string, { yes: number; no: number; abstain: number; total: number }>()
-  for (const v of citizenVotes) {
-    const entry = stateMap.get(v.billId) ?? { yes: 0, no: 0, abstain: 0, total: 0 }
-    if (v.position === 'yes') entry.yes++
-    else if (v.position === 'no') entry.no++
-    else entry.abstain++
-    entry.total++
-    stateMap.set(v.billId, entry)
-  }
+  // Citizen votes by bill, only where enough people voted to publish a split
+  const { splits: stateMap } = publishableSplits(citizenVotes, v => v.billId, v => v.position)
 
   // Bill metadata for the details list
   const bills = await prisma.bill.findMany({
@@ -124,7 +122,7 @@ export async function GET(
   }
 
   return NextResponse.json({
-    stateCode: rep.state,
+    stateCode,
     alignmentPct: total > 0 ? Math.round((matched / total) * 100) : null,
     matchedBills: matched,
     totalBills: total,

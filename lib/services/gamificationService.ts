@@ -3,6 +3,7 @@ import { ON_THE_BILL, agrees, normalizeMemberPosition } from '@/lib/data/voteKin
 import { communityVotesItem, communityCommentsItem } from '@/lib/data/activityFeed'
 import { formatBillCode } from '@/lib/data/repVotes'
 import { billHref } from '@/lib/data/billSlug'
+import { abbrToName } from '@/lib/utils/state-codes'
 
 // ── LEVELS ──
 const LEVELS = [
@@ -374,7 +375,8 @@ export class GamificationService {
         select: { billId: true, position: true },
       }),
       prisma.representative.findMany({
-        where: { state: userState, currentTerm: true },
+        // Members are stored under the full state name, people under the code.
+        where: { state: abbrToName(userState) ?? userState, currentTerm: true },
         select: { bioguideId: true, fullName: true },
       }),
     ])
