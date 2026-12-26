@@ -317,7 +317,9 @@ Describe what the bill does or would do, never what Congress did with it. Don't 
       // Impact.confidence is Float? precisely so the unknown can be stored.
       // Note this is the MODEL rating its own output, not an evidentiary
       // measure; the UI must say so (components/bills/ImpactPanel).
-      confidence: typeof impact.confidence === 'number' ? impact.confidence : null,
+      // Rounded: the production column is an integer, and a fraction would fail
+      // the whole save.
+      confidence: typeof impact.confidence === 'number' ? Math.round(impact.confidence) : null,
     }))
 
     // All or nothing: a failure partway used to leave a new summary with no

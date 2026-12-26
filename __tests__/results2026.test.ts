@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  SENATE_RESULTS_2026, SENATE_AFTER_2026, GOV_WINNERS_2026, HOUSE_RESULTS_2026,
+  SENATE_RESULTS_2026, SENATE_AFTER_2026, GOV_WINNERS_2026, HOUSE_RESULTS_2026, DELEGATIONS_2027,
 } from '@/lib/data/results2026'
 import { KEY_GOV_RACES_2026 } from '@/lib/data/governorRaces'
 import { senateRatingsFor } from '@/lib/data/forecasts'
@@ -74,8 +74,6 @@ describe('senate2026OutcomeFor', () => {
     expect(senate2026OutcomeFor('Ohio', 'Jon Husted')?.race.special).toBe(true)
   })
 })
-
-import { DELEGATIONS_2027, HOUSE_RESULTS_2026, SENATE_AFTER_2026 } from '@/lib/data/results2026'
 
 describe('DELEGATIONS_2027', () => {
   const rows = Object.values(DELEGATIONS_2027)
