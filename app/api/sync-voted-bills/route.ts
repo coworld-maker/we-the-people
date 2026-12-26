@@ -20,7 +20,7 @@ function cuid(): string {
 async function fetchBillDetail(congress: number, billType: string, billNumber: string) {
   const type = billType.toLowerCase();
   const url = `${BASE_URL}/bill/${congress}/${type}/${billNumber}?format=json&api_key=${CONGRESS_API_KEY}`;
-  const res = await fetch(url, { next: { revalidate: 0 } });
+  const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Bill fetch ${billType}${billNumber}: ${res.status}`);
   const data = await res.json();
   return data.bill ?? data;
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     // Fetch the house vote list from Congress.gov
     const url = `${BASE_URL}/house-vote/${congress}/${session}?limit=250&offset=${offset}&format=json&api_key=${CONGRESS_API_KEY}`;
-    const res = await fetch(url, { next: { revalidate: 0 } });
+    const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`House vote list: ${res.status}`);
     const data = await res.json();
     const voteList: any[] = data.houseRollCallVotes ?? data.house_roll_call_votes ?? [];

@@ -72,6 +72,9 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
           'Content-Type': 'application/json',
         },
         body,
+        // Generous: a send we give up on may still arrive, and would then be
+        // reported as failed and sent again on the next run.
+        signal: AbortSignal.timeout(30_000),
       })
       if (res.ok) return true
 

@@ -303,20 +303,28 @@ export class BillService {
   }
 
   static async updateVoteAggregate(billId: string) {
-    const votes = await prisma.vote.groupBy({ by: ['position'], where: { billId }, _count: true })
-    const stats = { yesCount: 0, noCount: 0, abstainCount: 0, totalVotes: 0 }
-    votes.forEach(v => {
-      const count = typeof v._count === 'number' ? v._count : (v._count as any)?._all || 0
-      if (v.position === 'yes') stats.yesCount = count
-      if (v.position === 'no') stats.noCount = count
-      if (v.position === 'abstain') stats.abstainCount = count
-      stats.totalVotes += count
-    })
-    await prisma.billVoteAggregate.upsert({
-      where: { billId },
-      create: { billId, ...stats, lastVoteAt: new Date() },
-      update: { ...stats, lastVoteAt: new Date() }
-    })
+    // One recount per bill at a time. Without the lock, two votes at once could
+    // both count, then save in the wrong order and leave the older total.
+    // The lock has to come before the count, as its own statement: each
+    // statement sees what was committed when it started.
+    const stats = await prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`votes:${billId}`}, 0))`
+      const votes = await tx.vote.groupBy({ by: ['position'], where: { billId }, _count: true })
+      const s = { yesCount: 0, noCount: 0, abstainCount: 0, totalVotes: 0 }
+      votes.forEach(v => {
+        const count = typeof v._count === 'number' ? v._count : (v._count as any)?._all || 0
+        if (v.position === 'yes') s.yesCount = count
+        if (v.position === 'no') s.noCount = count
+        if (v.position === 'abstain') s.abstainCount = count
+        s.totalVotes += count
+      })
+      await tx.billVoteAggregate.upsert({
+        where: { billId },
+        create: { billId, ...s, lastVoteAt: new Date() },
+        update: { ...s, lastVoteAt: new Date() }
+      })
+      return s
+    }, { maxWait: 10_000, timeout: 15_000 }) // room to queue when a bill is busy
     // The cached public page shows these counts.
     await refreshBillPagesById([billId])
     return stats

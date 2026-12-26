@@ -31,6 +31,7 @@ export class CivicService {
     try {
       const res = await fetch(`${API_BASE}/elections?key=${key}`, {
         next: { revalidate: 3600 }, // 1-hour cache
+        signal: AbortSignal.timeout(10_000),
       })
       if (!res.ok) {
         console.warn(`Google Civic API ${res.status}`)

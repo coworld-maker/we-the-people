@@ -34,7 +34,7 @@ export async function getBillRollCallRefs(
 ): Promise<RollCallVoteRef[]> {
   const url = `${CONGRESS_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}/actions?limit=250&api_key=${CONGRESS_API_KEY}`
 
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!res.ok) throw new Error(`Congress API error: ${res.status} for bill actions`)
 
   const data = await res.json()
@@ -70,7 +70,7 @@ export async function getHouseMemberVotes(
 ): Promise<MemberVote[]> {
   const url = `${CONGRESS_BASE}/house-vote/${congress}/${session}/${rollNumber}/members?limit=250&api_key=${CONGRESS_API_KEY}`
 
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!res.ok) {
     console.warn(`House vote fetch failed: ${res.status} for roll ${rollNumber}`)
     return []
@@ -102,7 +102,7 @@ export async function getSenateMemberVotes(
   const url = `https://www.senate.gov/legislative/LIS/roll_call_votes/vote${congress}${session}/vote_${congress}_${session}_${paddedRoll}.xml`
 
   try {
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
     if (!res.ok) {
       console.warn(`Senate vote XML fetch failed: ${res.status}`)
       return []

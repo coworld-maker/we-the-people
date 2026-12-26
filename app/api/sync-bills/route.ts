@@ -18,7 +18,7 @@ async function fetchBills(congress: number, limit: number, offset: number, polic
   // of bills change, and the rest used to go stale for months (375 found
   // 2026-12-03, incl. 22 enacted bills still showing "Received in the Senate").
   if (fromDateTime) url += `&fromDateTime=${encodeURIComponent(fromDateTime)}`
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
   if (!res.ok) throw new Error(`Congress API error: ${res.status} - ${await res.text()}`)
   const data = await res.json()
   return data.bills ?? []

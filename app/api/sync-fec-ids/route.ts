@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   const startedAt = Date.now()
 
   try {
-    const res = await fetch(LEGISLATORS_URL, { next: { revalidate: 86400 } })
+    const res = await fetch(LEGISLATORS_URL, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(30_000) })
     if (!res.ok) throw new Error(`Failed to fetch legislators: ${res.status}`)
     const legislators: Legislator[] = await res.json()
 

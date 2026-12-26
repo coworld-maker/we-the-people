@@ -87,6 +87,7 @@ async function parseFeed(feed: Feed): Promise<NewsArticle[]> {
     const res = await fetch(feed.url, {
       headers: { 'User-Agent': 'DemocracyUnlocked/1.0 (+https://www.democracyunlocked.com)' },
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(10_000),
     })
     if (!res.ok) {
       console.warn(`[rss] feed unhealthy: ${feed.name} (${feed.url}) → HTTP ${res.status}`)

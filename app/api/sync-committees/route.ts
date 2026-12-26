@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const [mRes, cRes] = await Promise.all([
-      fetch(MEMBERSHIP_URL, { next: { revalidate: 86400 } }),
-      fetch(COMMITTEES_URL, { next: { revalidate: 86400 } }),
+      fetch(MEMBERSHIP_URL, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(30_000) }),
+      fetch(COMMITTEES_URL, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(30_000) }),
     ])
     if (!mRes.ok || !cRes.ok) {
       throw new Error(`Fetch failed: membership ${mRes.status}, committees ${cRes.status}`)

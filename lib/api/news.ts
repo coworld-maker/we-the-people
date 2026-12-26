@@ -199,7 +199,7 @@ async function fromNewsdata(query: string, billCode: string): Promise<NewsArticl
   const q = `"${billCode}" OR ${searchTerms(query)}`
   const url = `https://newsdata.io/api/1/latest?apikey=${key}&q=${encodeURIComponent(q)}&language=en&country=us&category=politics`
   try {
-    const res = await fetch(url, { next: { revalidate: 3600 } })
+    const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) { console.error('[news] newsdata error:', res.status); return [] }
     const data = await res.json()
     return (data.results || []).map((r: any): NewsArticle => {
@@ -233,7 +233,7 @@ export async function getNewsdataCongressional(daysBack = 14): Promise<NewsArtic
   const url = `https://newsdata.io/api/1/latest?apikey=${key}&q=${encodeURIComponent(q)}&language=en&country=us&category=politics`
   const cutoff = Date.now() - daysBack * 24 * 60 * 60 * 1000
   try {
-    const res = await fetch(url, { next: { revalidate: 3600 } })
+    const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) { console.error('[news] newsdata backup error:', res.status); return [] }
     const data = await res.json()
     return (data.results || [])
@@ -266,7 +266,7 @@ async function fromGdelt(query: string, billCode: string): Promise<NewsArticle[]
   const q = `("${billCode}" OR "${searchTerms(query)}") (Congress OR Senate OR House OR legislation) sourcelang:english`
   const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=ArtList&format=json&maxrecords=30&sort=DateDesc`
   try {
-    const res = await fetch(url, { next: { revalidate: 3600 } })
+    const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) { console.error('[news] gdelt error:', res.status); return [] }
     const data = await res.json().catch(() => ({}))
     return (data.articles || []).map((a: any): NewsArticle => {

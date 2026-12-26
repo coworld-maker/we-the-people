@@ -28,7 +28,7 @@ async function fetchBillDetails(congress: string, billType: string, billNumber: 
   if (!apiKey) return null
   try {
     const url = `${CONGRESS_API_BASE}/bill/${congress}/${billType.toLowerCase()}/${billNumber}?api_key=${apiKey}&format=json`
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
     if (!res.ok) return null
     const data = await res.json()
     return data.bill ?? null

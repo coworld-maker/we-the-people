@@ -168,7 +168,7 @@ async function getPage(url: string): Promise<LDAPage | null> {
   const attempt = async (withKey: boolean) => {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (withKey && LDA_API_KEY) headers['Authorization'] = `Token ${LDA_API_KEY}`
-    return fetch(url, { headers, next: { revalidate: 86400 } })
+    return fetch(url, { headers, next: { revalidate: 86400 }, signal: AbortSignal.timeout(15_000) })
   }
   try {
     let res = await attempt(true)

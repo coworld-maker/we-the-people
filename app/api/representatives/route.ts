@@ -39,6 +39,7 @@ export async function GET(request: Request) {
     const res = await fetch(membersUrl, {
       headers: { 'Accept': 'application/json' },
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(10_000),
     })
 
     if (res.ok) {

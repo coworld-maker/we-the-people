@@ -68,8 +68,11 @@ interface AIAnalysis {
  * repeated calls within the 5-minute cache window are charged at 10% of
  * the system-prompt input tokens. Big win when the same prompt analyzes
  * many bills in a row.
+ *
+ * Gives up after `timeoutMs`. Most routes that call this are cut off at 60 s,
+ * and stopping first lets them report the failure.
  */
-export async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 8000): Promise<string> {
+export async function callClaude(prompt: string, systemPrompt: string, cacheSystemPrompt = true, maxTokens = 8000, timeoutMs = 50_000): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY environment variable is not set')
 
@@ -96,6 +99,7 @@ export async function callClaude(prompt: string, systemPrompt: string, cacheSyst
       'anthropic-beta': 'server-side-fallback-2026-07-01',
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   })
 
   if (!response.ok) {

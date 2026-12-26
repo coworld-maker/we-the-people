@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ bioguid
   if (!BIOGUIDE.test(bioguideId)) return new Response('Not found', { status: 404 })
 
   try {
-    const res = await fetch(`https://unitedstates.github.io/images/congress/225x275/${bioguideId}.jpg`, { next: { revalidate: 86400 } })
+    const res = await fetch(`https://unitedstates.github.io/images/congress/225x275/${bioguideId}.jpg`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(5_000) })
     if (res.ok) {
       return new Response(await res.arrayBuffer(), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': CACHE } })
     }

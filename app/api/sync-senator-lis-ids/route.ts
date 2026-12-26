@@ -15,7 +15,7 @@ const BASE_URL = 'https://api.congress.gov/v3';
 async function fetchLisId(bioguideId: string): Promise<string | null> {
   try {
     const url = `${BASE_URL}/member/${bioguideId}?format=json&api_key=${CONGRESS_API_KEY}`;
-    const res = await fetch(url, { next: { revalidate: 0 } });
+    const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return null;
     const data = await res.json();
     return data.member?.lisId ?? data.member?.identifiers?.lisId ?? null;
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   // Debug mode: return raw vote MENU XML to inspect date format
   if (body.debug) {
     const url = `https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_1.xml`;
-    const res = await fetch(url, { next: { revalidate: 0 } });
+    const res = await fetch(url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(20_000) });
     const xml = await res.text();
     // Return first 3 vote blocks to see date format
     const votes: string[] = [];

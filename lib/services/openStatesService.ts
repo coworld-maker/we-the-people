@@ -63,6 +63,7 @@ export class OpenStatesService {
       const res = await fetch(`${API_BASE}/bills?${params}`, {
         headers: { 'X-API-Key': apiKey },
         next: { revalidate: 1800 }, // 30-min cache via Next.js fetch cache
+        signal: AbortSignal.timeout(10_000),
       })
       if (!res.ok) {
         console.warn(`OpenStates ${res.status} for state ${stateCode}`)

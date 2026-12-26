@@ -225,6 +225,7 @@ export class CongressAPI {
       const res = await fetch('https://www.congress.gov/most-viewed-bills', {
         headers: { 'User-Agent': 'DemocracyUnlocked/1.0', 'Accept': 'text/html' },
         next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(10_000),
       })
       if (!res.ok) return []
       const html = await res.text()

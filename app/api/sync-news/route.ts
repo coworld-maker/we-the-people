@@ -37,6 +37,8 @@ const AI_LINK_BUDGET = 60
 // and the whole run stays inside maxDuration.
 const AI_LINK_DEADLINE_MS = 45_000
 const AI_CONCURRENCY = 5
+// A call can start right at the deadline and must still end inside 60 s.
+const AI_LINK_TIMEOUT_MS = 12_000
 
 export const maxDuration = 60
 
@@ -261,7 +263,7 @@ async function suggestLinks(deadline: number, unmatched: Article[], budget = AI_
       // 60 tokens Haiku 4.5's replies were cut off and thrown away (56 of 60 on
       // 2026-12-07), and Sonnet 5.5's thinking counts toward this cap too.
       // parseLinkReply takes the first {...} wherever it appears.
-      const reply = await callClaude(buildLinkPrompt(a, shortlist), LINK_SYSTEM_PROMPT, true, 2000)
+      const reply = await callClaude(buildLinkPrompt(a, shortlist), LINK_SYSTEM_PROMPT, true, 2000, AI_LINK_TIMEOUT_MS)
       const pick = parseLinkReply(reply, shortlist)
       if (pick) {
         const checked = checkPick(pick, shortlist, a)

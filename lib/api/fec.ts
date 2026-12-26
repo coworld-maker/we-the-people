@@ -38,9 +38,10 @@ async function fecFetch<T>(path: string, params: Record<string, string> = {}): P
     const res = await fetch(url.toString(), {
       next: { revalidate: 86400 }, // 24h cache
       headers: { 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(15_000),
     })
     if (!res.ok) return null
-    return res.json() as Promise<T>
+    return (await res.json()) as T // awaited, so a timeout mid-reply is caught below
   } catch {
     return null
   }
