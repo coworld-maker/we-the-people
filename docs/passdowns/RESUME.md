@@ -7,6 +7,32 @@ _Last updated: 2026-09-11 evening (see the top status block below). This is the 
 (prior: [2026-06-27-roster-audit-codereview.md](./2026-06-27-roster-audit-codereview.md),
 [2026-06-19-mobile-rep-data-fixes.md](./2026-06-19-mobile-rep-data-fixes.md))._
 
+## ⛳ Restart order after the Dec 2026 outage (written 2026-12-27)
+Nightly syncs last succeeded on 2026-12-13. `congressForDate()` moves the site to the 120th Congress on
+Jan 3, 2027 (00:00 UTC) even while it is offline, but the roster, bills and votes only change when the
+syncs run. Until then a ZIP in a redrawn state (AL CA FL LA NC OH TN TX UT) can match a new district
+number to the old member, and lists limited to the sitting Congress are empty.
+
+1. Check that the database is awake (`next build` reads it), then deploy and confirm the site loads.
+2. Run **Daily Data Sync** by hand with `days` = days since Dec 13 plus 2 (max 60, so by Feb 9) and
+   `only_bills` off. The Senate vote jobs wait for the representatives job, because senators are matched
+   by name from our roster: one who isn't in it yet is silently left out, and the roll call then counts
+   as done for good. Everything else starts together; the vote sync imports a bill it can't find (up to
+   25 per request). The wait only works once this workflow version is on `main`.
+3. In the representatives job, check `synced` is about 535 and `retireSkipped` is false. If the roster was
+   still missing new senators, Senate votes from that run need a repair, not just a rerun.
+4. Fill in missed roll calls. A normal run takes at most 10 per chamber and session.
+   - Senate: later runs pick up the rest.
+   - House: later runs skip anything below the highest roll number stored, so a long gap can leave
+     permanent holes. Compare stored roll numbers with the official list and rerun with `house_rolls`
+     (max 60).
+   After Jan 3, `rolls_session` 2 = 119th/2026 and 1 = **120th/2027** (the form still says 2025).
+5. Spot-check ZIPs that change district: 84018 (UT-1 → UT-3), 75032 (TX-4 → TX-32), 36040 (AL-7 → AL-2).
+   The member shown must be the new one. Also check /bills "Not yet passed" and /scorecards.
+6. Finish before Monday 12:00 UTC, when the weekly digest sends itself, or that email uses partial data.
+7. Last, and only with the owner's OK: "Meet your new delegation email", dry run first. It refuses to
+   send until the roster has new members.
+
 ## 30-second context
 Democracy Unlocked™ — civic app, Next.js 15 on Vercel, public repo (AGPL), Supabase/Prisma, Clerk auth.
 **Local `node_modules` IS installed as of 2026-09-02** — `./node_modules/.bin/tsc --noEmit` and `npm test` both run locally, no push needed. (Older passdowns say "no local Node"; that's stale.)
