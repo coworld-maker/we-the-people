@@ -53,38 +53,32 @@ This generates `logo-mark.png`, `app/icon.png`, `app/apple-icon.png`, and the tw
 
 ⚠️ **Read this section in full before running anything against prod.**
 
-### Two-track history
+### How it works here
 
-Most migrations live in `prisma/migrations/` and are applied via `prisma migrate deploy`. **Two recent migrations** (`add_user_state`, `add_bill_state_impacts`) were applied directly to Supabase via the MCP — they're in the prod schema but **not in Prisma's `_prisma_migrations` tracking table**.
+- **Changes are applied by hand in Supabase.** Deploys don't run them: `postinstall` only runs `prisma generate`.
+- **The record of what was applied is Supabase's migration history**, not Prisma's. Prod has no `_prisma_migrations` table.
+- **`prisma/migrations/` is incomplete.** Many older changes were made only in Supabase, so the folder can't rebuild prod and doesn't show what has been applied.
+- **Don't use `prisma migrate deploy`, `migrate dev` or `migrate resolve`.** They depend on Prisma's own history. There is no Prisma config file, so they stop with "datasource.url property is required". Don't add a config to get past that: `migrate deploy` could then try to repeat old changes on prod.
 
-If you run `prisma migrate deploy` against prod without reconciling, Prisma will try to re-apply those two migrations and the `ALTER TABLE` will fail (column already exists).
+### Making a schema change
 
-### Reconciliation steps
+1. Edit `prisma/schema.prisma`, but don't commit yet.
+2. Generate the SQL. This compares the last commit with your edit and connects to no database:
 
-```bash
-# Point DATABASE_URL at prod first!
-prisma migrate resolve --applied 20251117000000_add_user_state
-prisma migrate resolve --applied 20251118000000_add_bill_state_impacts
-prisma migrate deploy   # now safe
-```
+   ```bash
+   D=$(mktemp -d)
+   git show HEAD:prisma/schema.prisma > "$D/before.prisma"
+   echo 'export default { datasource: { url: "postgresql://x:x@127.0.0.1:1/x" } }' > "$D/prisma.config.mjs"
+   npx prisma migrate diff --config "$D/prisma.config.mjs" --from-schema "$D/before.prisma" --to-schema prisma/schema.prisma --script
+   ```
 
-Alternatively, delete the two migration folders since the SQL is already applied.
+   The placeholder config is required. Without it the command prints nothing and still reports success.
+3. Save the SQL as `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` and read every line. Prefer `IF NOT EXISTS`, so a second run is harmless. For a new table add `ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;`, because Prisma leaves it out and Supabase could otherwise expose the table through its public API.
+4. Run `npx prisma generate`, then `npm test`, `npx tsc --noEmit` and `npm run build`. The tests build their database from `schema.prisma`, so they don't test the SQL file itself.
+5. With the owner's OK, apply the SQL to prod using the Supabase MCP's `apply_migration`, which records it in the history. The SQL Editor also works but doesn't record it. Then check that the new columns are there.
+6. Only then push the code. Prisma reads every column, so code that deploys first breaks each page that uses the table.
 
-### Creating new migrations (going forward)
-
-```bash
-# Edit prisma/schema.prisma
-prisma migrate dev --name short_description
-# Review the generated SQL in prisma/migrations/...
-git add prisma/
-git commit -m "Add X column"
-git push
-# On next deploy, `prisma migrate deploy` runs in postinstall? — VERIFY
-# Currently: postinstall only runs `prisma generate`, NOT migrate deploy
-# So you'll need to apply migrations manually:
-#   - via Supabase MCP (paste the migration.sql), or
-#   - run `prisma migrate deploy` from a machine with prod DATABASE_URL
-```
+**Removing or renaming a column is the other way round:** deploy code that no longer uses it, then remove it from prod.
 
 ---
 
@@ -228,7 +222,7 @@ This runs automatically on `npm install` via `postinstall`. Run manually if you 
 
 ### Build fails with "Type X not assignable to Y"
 
-Most commonly: schema drift between `prisma/schema.prisma` and the actual DB. Run `prisma db pull` against prod to see what Prisma thinks the schema is, compare to `schema.prisma`. Mismatch usually means a migration was applied to one side but not the other.
+Most commonly: schema drift between `prisma/schema.prisma` and the actual DB. Compare the table's columns in Supabase with `schema.prisma`. Mismatch usually means a migration was applied to one side but not the other.
 
 ### Claude API returns 404 not_found_error
 
@@ -270,15 +264,14 @@ Mailbox for handling: `privacy@democracyunlocked.com` (set up before launch).
 # Local dev
 npm run dev                          # start dev server
 npm run build                        # production build (replicates Vercel)
-npm run lint                         # lint check
+npm test                             # all tests
+npx tsc --noEmit                     # type check (ESLint isn't set up)
 npm run check:model                  # verify Claude model still live
 
 # Prisma
 prisma studio                        # GUI to browse + edit DB rows locally
 prisma generate                      # regenerate client after schema change
-prisma migrate dev --name <name>     # create + apply migration locally
-prisma migrate deploy                # apply pending migrations (use with care; see above)
-prisma db pull                       # compare schema.prisma against actual DB
+# Schema changes: see "Database migrations" above. Don't use migrate dev, migrate deploy or db pull.
 
 # Asset prep
 python3 scripts/prepare-logo.py      # generate all logo derivatives + favicon
