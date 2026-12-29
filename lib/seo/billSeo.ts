@@ -89,19 +89,28 @@ export function reliableIntroducedDate(bill: Pick<BillSeoInput, 'introducedDate'
 
 interface Sponsor { firstName?: string; lastName?: string; fullName?: string; party?: string; state?: string }
 
-function firstSponsor(sponsors: unknown): Sponsor | null {
+export function firstSponsor(sponsors: unknown): Sponsor | null {
   if (!Array.isArray(sponsors) || sponsors.length === 0) return null
   const s = sponsors[0] as Sponsor
   return s && (s.fullName || s.lastName) ? s : null
 }
 
+/**
+ * Some rows store Congress.gov's full name, "Rep. Smith, Pat [D-CO-5]", which
+ * already carries the title and party we add ("Rep. Rep. Smith…").
+ */
+const TITLED = /^(Rep|Sen|Del)\.\s+/
+
 function sponsorName(s: Sponsor): string {
-  return s.fullName || [s.firstName, s.lastName].filter(Boolean).join(' ')
+  if (s.firstName && s.lastName) return `${s.firstName} ${s.lastName}`
+  const full = s.fullName?.replace(TITLED, '').replace(/\s*\[[^\]]*\]\s*$/, '')
+  return full || s.lastName || ''
 }
 
-function sponsorText(s: Sponsor, chamber: string | null | undefined): string {
+export function sponsorText(s: Sponsor, chamber: string | null | undefined): string {
   const c = chamber?.toLowerCase()
-  const honorific = c === 'senate' ? 'Sen. ' : c === 'house' ? 'Rep. ' : ''
+  const own = s.fullName?.match(TITLED)?.[1]
+  const honorific = own ? `${own}. ` : c === 'senate' ? 'Sen. ' : c === 'house' ? 'Rep. ' : ''
   const tag = s.party && s.state ? ` (${s.party}-${s.state})` : ''
   return `${honorific}${sponsorName(s)}${tag}`
 }

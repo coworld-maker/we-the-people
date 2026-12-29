@@ -401,7 +401,9 @@ jobs:
             # Best-effort: a slow LDA run can time out an iteration; stop rather
             # than fail the nightly workflow.
             [ "$response" = "200" ] || { echo "Non-200 — stopping early"; break; }
-            next=$(python3 -c "import json;d=json.load(open('/tmp/body'));print(d.get('nextOffset') or '')" 2>/dev/null || echo "")
+            # 0 is a real answer (every bill in the batch was saved and left the
+            # queue); only null means there is nothing left.
+            next=$(python3 -c "import json;n=json.load(open('/tmp/body')).get('nextOffset');print('' if n is None else n)" 2>/dev/null || echo "")
             [ -z "$next" ] && { echo "Backlog complete."; break; }
             offset=$next
           done

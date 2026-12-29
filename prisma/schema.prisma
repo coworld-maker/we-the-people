@@ -138,8 +138,9 @@ model Bill {
   aiAnalyzedAt     DateTime?
   stateImpacts       Json?     // { CA: { score: 0.8, reason: '...' }, TX: { ... }, ... } — per-state impact scores from AI analysis
   stateImpactsAt     DateTime? // when stateImpacts was generated
-  lobbyingFirmCount  Int?      // number of distinct lobbying firms filing LD-2 disclosures for this bill
+  lobbyingFirmCount  Int?      // distinct client+registrant pairs naming this bill = "lobbying registrations"; null = never checked
   lobbyingCountPartial Boolean @default(false) // true = page budget ran out; lobbyingFirmCount is a floor ("N+")
+  lobbyingCheckedAt  DateTime? // last successful LDA lookup; the sync re-checks after each filing deadline
   createdAt          DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -151,8 +152,28 @@ model Bill {
   billFollows   BillFollow[]
   congressVotes CongressVote[]
   notifications Notification[]
+  lobbyingRegistrations LobbyingRegistration[]
 
   @@unique([congress, billType, billNumber])
+}
+
+// ---------------------------------------------------------------------------
+// LobbyingRegistration — who reported lobbying on a bill (LDA filings that name
+// it). One row per client + registrant pair. No dollar column on purpose:
+// filers report a quarter's total across every issue, never an amount per bill.
+// ---------------------------------------------------------------------------
+model LobbyingRegistration {
+  id           String  @id @default(cuid())
+  billId       String
+  bill         Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
+  registrant   String  // who filed: a lobbying firm, or the client itself when it lobbies in-house
+  client       String  // names exactly as filed
+  snippet      String  // the filer's words around the mention of this bill
+  periods      Int     @default(1) // reporting periods (quarters) naming the bill
+  latestPeriod String? // "Q3 2026"
+  filingUrl    String?
+
+  @@unique([billId, registrant, client])
 }
 
 // ---------------------------------------------------------------------------
@@ -311,6 +332,12 @@ model Representative {
   committees       String[]
   fecIds           String[] @default([])
   fecCommitteeIds  String[] @default([])
+  // Employers named by the member's individual campaign donors (FEC):
+  // [{ employer, total, count }]. Money from people who work there, never from
+  // the organization. topEmployersAt null = never checked; [] = none reported.
+  topEmployers      Json?
+  topEmployersCycle String?
+  topEmployersAt    DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

@@ -12,17 +12,23 @@ const LDA_API_KEY = process.env.LDA_API_KEY
 // firm+client pairs against a true 130, and the NDAA 36 against hundreds.
 const LDA_PAGE_SIZE = 25
 
-export interface LDAFiling {
+/**
+ * One client + the registrant that filed for it, on one bill. No money: a
+ * filing's income/expenses are the filer's total for a quarter across every
+ * issue, and nobody reports lobbying spending by bill. The linked filing shows
+ * them in context.
+ */
+export interface LobbyingRegistrationData {
   registrant: string
   client: string
-  description: string
-  // income/expenses are the filer's TOTAL for `period` across every issue and
-  // bill in the filing — NOT money attributable to the bill being viewed. Any
-  // UI showing these must label them as such (see components/bills/LobbyingPanel).
-  income?: number
-  expenses?: number
-  /** Reporting period the income/expenses total covers, e.g. "Q2 2025". */
-  period?: string
+  /** The filer's own words around the mention of this bill. */
+  snippet: string
+  /** Reporting periods (quarters) in which this pair named the bill. */
+  periods: number
+  /** The latest of them, e.g. "Q2 2026". */
+  latestPeriod: string | null
+  /** That latest filing on the public site. */
+  filingUrl: string | null
 }
 
 // The LDA filings endpoint only offers a free-text filter on issue descriptions
@@ -31,7 +37,7 @@ export interface LDAFiling {
 //   1. query with the canonical written form ("H.R. 4405", "S. 1863")
 //   2. EXACT-match each returned filing's activity text with a bounded regex
 //      so the bill number can't be a prefix of a longer one
-// This turns an unreliable substring count into an accurate firm count.
+// This turns an unreliable substring count into an accurate one.
 
 const SEARCH_PREFIX: Record<string, string> = {
   HR: 'H.R.', S: 'S.', HRES: 'H.Res.', SRES: 'S.Res.',
@@ -61,15 +67,15 @@ export function congressYears(congress: number | string): [number, number] {
   return [start, start + 1]
 }
 
-/** Public LDA URL to verify the underlying filings for a bill. */
+/** The public LDA search page, filled in for this bill, so anyone can check us. */
 export function ldaVerifyUrl(billType: string, billNumber: string, congress?: number | string): string {
   const params = new URLSearchParams({
-    filing_specific_lobbying_issues: searchTerm(billType, billNumber),
-    ordering: '-filing_year',
+    search: 'search',
+    report_issue_area_description: searchTerm(billType, billNumber),
   })
-  // Link users to the same year-scoped view the panel counts from.
-  if (congress) params.set('filing_year', String(congressYears(congress)[1]))
-  return `${LDA_SITE}/api/v1/filings/?${params.toString()}`
+  // Bill numbers repeat every Congress; the page takes one year at a time.
+  if (congress) params.set('report_year', String(congressYears(congress)[1]))
+  return `${LDA_SITE}/filings/public/filing/search/?${params.toString()}`
 }
 
 function exactRegex(billType: string, billNumber: string): RegExp {
@@ -85,8 +91,7 @@ interface LDARawFiling {
   filing_year?: number
   filing_period?: string
   lobbying_activities?: Array<{ description?: string }>
-  income?: string | null
-  expenses?: string | null
+  filing_document_url?: string | null
 }
 
 const PERIOD_LABEL: Record<string, string> = {
@@ -95,13 +100,23 @@ const PERIOD_LABEL: Record<string, string> = {
   mid_year: 'H1', year_end: 'H2',
 }
 
-// The reporting period is what makes the dollar figure honest: income/expenses
-// are a per-period total, so a UI that shows the money must be able to say which
-// period. Unknown period codes fall back to the year alone rather than guessing.
+// Unknown period codes fall back to the year alone rather than guessing.
 function periodLabel(r: LDARawFiling): string | undefined {
   if (!r.filing_year) return undefined
   const q = r.filing_period ? PERIOD_LABEL[r.filing_period] : undefined
   return q ? `${q} ${r.filing_year}` : String(r.filing_year)
+}
+
+const PERIOD_ORDER = ['first_quarter', 'mid_year', 'second_quarter', 'third_quarter', 'year_end', 'fourth_quarter']
+
+/** Sorts periods in time: year first, then place in the year. */
+function periodRank(r: LDARawFiling): number {
+  return (r.filing_year ?? 0) * 10 + PERIOD_ORDER.indexOf(r.filing_period ?? '') + 1
+}
+
+/** Only a link to the LDA site itself: this ends up in an href. */
+function publicFilingUrl(url: string | null | undefined): string | null {
+  return url && LDA_HOSTS.some(h => url.startsWith(`${h}/filings/`)) ? url : null
 }
 
 // Filers name bills like "H.R. 1, Lower Energy Costs Act". Bill numbers
@@ -168,7 +183,10 @@ async function getPage(url: string): Promise<LDAPage | null> {
   const attempt = async (withKey: boolean) => {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (withKey && LDA_API_KEY) headers['Authorization'] = `Token ${LDA_API_KEY}`
-    return fetch(url, { headers, next: { revalidate: 86400 }, signal: AbortSignal.timeout(15_000) })
+    // Not cached: only the sync reads this, and it wants today's filings. (As a
+    // page-render fetch with a 24h life it also forced every bill page to be
+    // rebuilt daily, whatever the page's own `revalidate` said.)
+    return fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(15_000) })
   }
   try {
     let res = await attempt(true)
@@ -185,25 +203,37 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 export interface FetchOptions {
   /** Most pages to read for this bill across both years. */
   maxPages: number
-  /** Pause between page requests. 0 reads the two years in parallel. */
+  /** Pause between page requests, to stay under the API's rate limit. */
   pageDelayMs?: number
 }
 
-interface ExactResult {
-  filings: LDAFiling[]
-  /** False when maxPages ran out before the last page: filings is a lower bound. */
+export interface LobbyingResult {
+  registrations: LobbyingRegistrationData[]
+  /** False when maxPages ran out before the last page: a lower bound. */
   complete: boolean
 }
 
-// One fetch shared by both public functions. Exact-matches the bill in the
-// activity text and de-dupes by registrant+client.
-async function fetchExactFilings(
+/**
+ * Every client + registrant pair whose filings name this exact bill.
+ * Pass `congress` — without it, filings from earlier Congresses that reused the
+ * same bill number are counted too — and the bill's titles, which let us drop
+ * filings that name another Act.
+ *
+ * null = could not determine (request failed or rate-limited). Callers MUST NOT
+ * store that as "none": doing so once overwrote verified counts with zeros.
+ *
+ * `complete: false` means the page budget ran out, so this is a floor ("at
+ * least N"). That happens for very low numbers: the API's search ignores
+ * punctuation, so "H.R. 1" also returns every H.R. 1xxx filing (~9,000 in
+ * 2025–26), far more than one serverless call can page through.
+ */
+export async function getLobbyingRegistrations(
   billType: string,
   billNumber: string,
-  opts: FetchOptions,
   congress?: number | string,
   titles: Array<string | null | undefined> = [],
-): Promise<ExactResult | null> {
+  opts: FetchOptions = { maxPages: 40 },
+): Promise<LobbyingResult | null> {
   if (!billType || !billNumber) return null
   const re = exactRegex(billType, billNumber)
 
@@ -247,23 +277,16 @@ async function fetchExactFilings(
   }
 
   try {
-    let yearsRead: Array<Awaited<ReturnType<typeof readYear>>>
-    if (delay) {
-      // Paced (sync): years in turn, sharing one page budget.
-      yearsRead = []
-      let left = opts.maxPages
-      for (const y of years) {
-        if (left <= 0) { yearsRead.push({ results: [], pages: 0, complete: false }); continue }
-        if (yearsRead.length) await sleep(delay)
-        const r = await readYear(y, left)
-        yearsRead.push(r)
-        if (!r) break
-        left -= r.pages
-      }
-    } else {
-      // Page render: years in parallel, budget split between them.
-      const each = Math.max(1, Math.floor(opts.maxPages / years.length))
-      yearsRead = await Promise.all(years.map(y => readYear(y, each)))
+    // Years in turn, sharing one page budget.
+    const yearsRead: Array<Awaited<ReturnType<typeof readYear>>> = []
+    let left = opts.maxPages
+    for (const y of years) {
+      if (left <= 0) { yearsRead.push({ results: [], pages: 0, complete: false }); continue }
+      if (yearsRead.length && delay) await sleep(delay)
+      const r = await readYear(y, left)
+      yearsRead.push(r)
+      if (!r) break
+      left -= r.pages
     }
 
     // If ANY year failed we cannot know the true total, so report "unknown"
@@ -272,10 +295,8 @@ async function fetchExactFilings(
     if (yearsRead.some(p => p === null)) return null
     const complete = yearsRead.every(p => p!.complete)
     const results = yearsRead.flatMap(p => p!.results)
-    if (!results.length) return { filings: [], complete }
 
-    const seen = new Set<string>()
-    const filings: LDAFiling[] = []
+    const pairs = new Map<string, { data: LobbyingRegistrationData; rank: number; seen: Set<string> }>()
 
     for (const r of results) {
       const acts = r.lobbying_activities ?? []
@@ -283,11 +304,17 @@ async function fetchExactFilings(
       const match = acts.find(a => a.description && mentionIndex(a.description, re, titles) !== -1)
       if (!match) continue
 
-      const registrant = r.registrant?.name || 'Unknown Firm'
-      const client = r.client?.name || 'Unknown Client'
+      const registrant = r.registrant?.name?.trim() || 'Unknown registrant'
+      const client = r.client?.name?.trim() || 'Unknown client'
       const key = `${registrant}|${client}`
-      if (seen.has(key)) continue
-      seen.add(key)
+      const rank = periodRank(r)
+      const pair = pairs.get(key)
+      if (pair) {
+        // A set, not a tally: an amended filing repeats its quarter.
+        pair.seen.add(String(rank))
+        pair.data.periods = pair.seen.size
+        if (rank <= pair.rank) continue
+      }
 
       // Snippet centered on the actual bill mention — a single LDA filing often
       // lists many bills, so showing the start of the text would surface an
@@ -296,72 +323,16 @@ async function fetchExactFilings(
       const idx = mentionIndex(full, re, titles)
       const start = Math.max(0, idx - 70)
       const end = Math.min(full.length, idx + 150)
-      const description = `${start > 0 ? '…' : ''}${full.slice(start, end).trim()}${end < full.length ? '…' : ''}`
-
-      filings.push({
-        registrant,
-        client,
-        description,
-        income: r.income ? parseFloat(r.income) : undefined,
-        expenses: r.expenses ? parseFloat(r.expenses) : undefined,
-        period: periodLabel(r),
-      })
+      const latest = {
+        snippet: `${start > 0 ? '…' : ''}${full.slice(start, end).trim()}${end < full.length ? '…' : ''}`,
+        latestPeriod: periodLabel(r) ?? null,
+        filingUrl: publicFilingUrl(r.filing_document_url),
+      }
+      if (pair) { Object.assign(pair.data, latest); pair.rank = rank }
+      else pairs.set(key, { data: { registrant, client, periods: 1, ...latest }, rank, seen: new Set([String(rank)]) })
     }
-    return { filings, complete }
+    return { registrations: [...pairs.values()].map(p => p.data), complete }
   } catch {
     return null
   }
-}
-
-/**
- * Distinct lobbying firm+client pairs that filed activity on this exact bill.
- * Pass `congress` — without it, filings from earlier Congresses that reused the
- * same bill number are counted too.
- *
- * `partial: true` means the page budget ran out first, so `count` is a floor
- * ("at least N"). That happens for very low numbers: the API's search ignores
- * punctuation, so "H.R. 1" also returns every H.R. 1xxx filing (~9,000 in
- * 2025–26), far more than one serverless call can page through.
- */
-export async function getLobbyingFirmCount(
-  billType: string, billNumber: string, congress?: number | string,
-  titles: Array<string | null | undefined> = [], // this bill's title + popular name
-  opts: FetchOptions = { maxPages: 40 },
-): Promise<{ count: number; partial: boolean } | null> {
-  const res = await fetchExactFilings(billType, billNumber, opts, congress, titles)
-  // null = could not determine (fetch failed / rate-limited). Callers MUST NOT
-  // persist this as 0 — doing so overwrote verified counts with zeros.
-  return res === null ? null : { count: res.filings.length, partial: !res.complete }
-}
-
-/** Pages a bill-page render reads: kept small so a cold render stays fast. */
-const RENDER_MAX_PAGES = 4
-
-/** How many filings a caller gets back. Display cap, not a data limit. */
-export const LOBBYING_ROW_LIMIT = 10
-
-/**
- * Filings for the bill, or null when the lookup failed. Callers must show
- * "couldn't load" for null rather than "no lobbying found" — collapsing the two
- * states tells users a bill has no lobbyists when we simply couldn't check.
- *
- * Returns `total` alongside the capped rows. This used to return the sliced
- * array alone and throw the count away, so the bill page listed 10 filings under
- * a TrustBar badge reading "32 lobbying firms" with nothing explaining the gap —
- * leaving a reader to conclude one of the two numbers was wrong. `total` is the
- * count of distinct firm+client pairs that matched BEFORE the cap (the same
- * number getLobbyingFirmCount returns). Any caller rendering fewer rows than
- * `total` must say so.
- *
- * A render reads only a few pages, so for heavily lobbied bills `complete` is
- * false and `total` is a floor; callers should then prefer the stored count,
- * which the sync computes from every page.
- */
-export async function getLobbyingForBill(
-  billType: string, billNumber: string, congress?: number | string,
-  titles: Array<string | null | undefined> = [], // this bill's title + popular name
-): Promise<{ filings: LDAFiling[]; total: number; complete: boolean } | null> {
-  const res = await fetchExactFilings(billType, billNumber, { maxPages: RENDER_MAX_PAGES }, congress, titles)
-  if (res === null) return null
-  return { filings: res.filings.slice(0, LOBBYING_ROW_LIMIT), total: res.filings.length, complete: res.complete }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { getLobbyingFirmCount, getLobbyingForBill } from '../lib/api/lda'
+import { getLobbyingRegistrations, ldaVerifyUrl } from '../lib/api/lda'
 
 // A filing that names H.R. 5304, from firm `f` for client `c`.
 const filing = (f: string, c: string, text = 'H.R. 5304, Labor-HHS appropriations') => ({
@@ -31,35 +31,74 @@ function mockLda({ pagesPerYear, failHost }: { pagesPerYear: number; failHost?: 
 
 afterEach(() => vi.unstubAllGlobals())
 
+const lookup = (maxPages = 40) =>
+  getLobbyingRegistrations('HR', '5304', 119, [], { maxPages, pageDelayMs: 1 })
+
 describe('LDA pagination', () => {
   it('follows `next` through every page (the API serves 25 a page)', async () => {
     mockLda({ pagesPerYear: 3 })
-    const r = await getLobbyingFirmCount('HR', '5304', 119, [], { maxPages: 40, pageDelayMs: 1 })
-    expect(r).toEqual({ count: 12, partial: false }) // 2 years × 3 pages × 2 filings
+    const r = await lookup()
+    expect(r?.registrations.length).toBe(12) // 2 years × 3 pages × 2 filings
+    expect(r?.complete).toBe(true)
   })
 
-  it('marks the count partial when the page budget runs out', async () => {
+  it('says the result is incomplete when the page budget runs out', async () => {
     mockLda({ pagesPerYear: 5 })
-    const r = await getLobbyingFirmCount('HR', '5304', 119, [], { maxPages: 4, pageDelayMs: 1 })
-    expect(r).toEqual({ count: 8, partial: true })
+    const r = await lookup(4)
+    expect(r?.registrations.length).toBe(8)
+    expect(r?.complete).toBe(false)
   })
 
   it('falls back to lda.senate.gov when lda.gov is down', async () => {
     const calls = mockLda({ pagesPerYear: 1, failHost: 'https://lda.gov' })
-    const r = await getLobbyingFirmCount('HR', '5304', 119, [], { maxPages: 40, pageDelayMs: 1 })
-    expect(r).toEqual({ count: 4, partial: false })
+    expect((await lookup())?.registrations.length).toBe(4)
     expect(calls.some(c => c.startsWith('https://lda.senate.gov'))).toBe(true)
   })
 
   it('reports unknown (null), not a smaller count, when both hosts fail', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({}, 503)))
-    expect(await getLobbyingFirmCount('HR', '5304', 119, [], { maxPages: 40, pageDelayMs: 1 })).toBeNull()
+    expect(await lookup()).toBeNull()
+  })
+})
+
+describe('LDA registrations', () => {
+  const serve = (byYear: Record<string, unknown[]>) =>
+    vi.stubGlobal('fetch', vi.fn(async (u: string) =>
+      json({ results: byYear[new URL(u).searchParams.get('filing_year') ?? ''] ?? [], next: null })))
+  const quarter = (year: number, period: string, url: string | null, text?: string) => ({
+    ...filing('Firm', 'Client', text), filing_year: year, filing_period: period, filing_document_url: url,
+  })
+  const LINK = 'https://lda.gov/filings/public/filing/'
+
+  it('merges a pair across quarters, keeping the latest filing', async () => {
+    serve({
+      2026: [quarter(2026, 'first_quarter', `${LINK}b/`), quarter(2026, 'third_quarter', `${LINK}c/`)],
+      2025: [quarter(2025, 'fourth_quarter', `${LINK}a/`)],
+    })
+    expect((await lookup())?.registrations).toEqual([
+      expect.objectContaining({ client: 'Client', periods: 3, latestPeriod: 'Q3 2026', filingUrl: `${LINK}c/` }),
+    ])
   })
 
-  it('a page render reads a few pages and says the total is incomplete', async () => {
-    mockLda({ pagesPerYear: 10 })
-    const r = await getLobbyingForBill('HR', '5304', 119)
-    expect(r?.complete).toBe(false)
-    expect(r?.filings.length).toBe(8) // 4 pages × 2, under the 10-row cap
+  it('counts a quarter once when its filing was amended', async () => {
+    serve({ 2026: [quarter(2026, 'first_quarter', `${LINK}a/`), quarter(2026, 'first_quarter', `${LINK}b/`)] })
+    expect((await lookup())?.registrations[0].periods).toBe(1)
+  })
+
+  it('ignores filings for a longer bill number', async () => {
+    serve({ 2026: [quarter(2026, 'first_quarter', null, 'H.R. 53041, another bill')] })
+    expect(await lookup()).toEqual({ registrations: [], complete: true })
+  })
+
+  it('never passes on a link to another site', async () => {
+    serve({ 2026: [quarter(2026, 'first_quarter', 'javascript:alert(1)')] })
+    expect((await lookup())?.registrations[0].filingUrl).toBeNull()
+  })
+
+  it('links to the public search page, not the technical API', () => {
+    const url = new URL(ldaVerifyUrl('HR', '5304', 119))
+    expect(url.pathname).toBe('/filings/public/filing/search/')
+    expect(url.searchParams.get('report_issue_area_description')).toBe('H.R. 5304')
+    expect(url.searchParams.get('report_year')).toBe('2026')
   })
 })

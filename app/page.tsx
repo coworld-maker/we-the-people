@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import { Vote, ArrowRight, Landmark, Scale } from 'lucide-react'
-import CivicHero from '@/components/landing/CivicHero'
+import CivicHero, { type FeaturedBill } from '@/components/landing/CivicHero'
 import { StartLink } from '@/components/landing/AuthAwareLinks'
 import SiteHeader from '@/components/ui/SiteHeader'
-import MoneyStrip, { type MoneyStripData } from '@/components/landing/MoneyStrip'
-import { getLobbyingForBill } from '@/lib/api/lda'
+import { featuredLobbying } from '@/lib/data/lobbying'
 import prisma from '@/lib/prisma'
 import Logo from '@/components/ui/Logo'
 import CookieConsent from '@/components/legal/CookieConsent'
@@ -43,69 +42,38 @@ const BILL_TYPE_LABEL: Record<string, string> = {
 }
 
 /**
- * Pick the most-lobbied bill we have a verified count for and, when possible,
- * name the organizations behind it. Counts come from sync-lobbying (LDA filings
- * exact-matched to the bill AND its Congress); the client names are fetched
- * live but cached 24h by lib/api/lda. Every failure path degrades to something
- * still true: names omitted, or the whole strip hidden.
+ * The real bill (or law) the page leads with. Which one is a fixed rule, not a
+ * choice: see featuredLobbying(). null when nothing qualifies or the lookup
+ * fails, and the hero falls back to its general headline.
  */
-async function getMoneyStrip(): Promise<MoneyStripData | null> {
+async function getFeatured(): Promise<FeaturedBill | null> {
   try {
-    const bill = await prisma.bill.findFirst({
-      // Live bills only. A bill that already became law is a history lesson —
-      // the strip is meant to prompt "I could still weigh in on this."
-      where: {
-        lobbyingFirmCount: { gt: 0 },
-        status: { notIn: ['enacted', 'failed', 'vetoed'] },
-      },
-      orderBy: [{ lobbyingFirmCount: 'desc' }, { latestActionDate: 'desc' }],
-      select: {
-        id: true, billType: true, billNumber: true, congress: true,
-        title: true, shortTitle: true, lobbyingFirmCount: true, lobbyingCountPartial: true,
-      },
-    })
-    if (!bill?.lobbyingFirmCount) return null
-
-    // Only the client names are used here; the strip's count comes from the
-    // stored lobbyingFirmCount above, so the capped row list is fine.
-    const lobbying = await getLobbyingForBill(bill.billType, bill.billNumber, bill.congress, [bill.title, bill.shortTitle])
-      .catch(() => null)
-    const filings = lobbying?.filings ?? null
-
-    // Names are used EXACTLY as filed. Title-casing them mangles real ones
-    // (NAACP -> "Naacp", "City OF Santa Clara", "Tricon Residential INC."),
-    // and this is a factual citation — style it, don't rewrite it. Prefer
-    // shorter names so one 60-character registrant doesn't swamp the line.
-    const clients = Array.from(
-      new Set((filings ?? []).map(f => f.client?.trim()).filter((c): c is string => !!c))
-    )
-      .sort((a, b) => a.length - b.length)
-      .filter(c => c.length <= 42)
-      .slice(0, 3)
-
+    const f = await featuredLobbying()
+    if (!f) return null
     return {
-      billId: bill.id,
-      href: billHref(bill),
-      code: `${BILL_TYPE_LABEL[bill.billType] ?? bill.billType} ${bill.billNumber}`,
-      title: bill.shortTitle || bill.title,
-      firmCount: bill.lobbyingFirmCount,
-      firmCountPartial: bill.lobbyingCountPartial,
-      clients,
+      href: billHref(f.bill),
+      code: `${BILL_TYPE_LABEL[f.bill.billType] ?? f.bill.billType} ${f.bill.billNumber}`,
+      title: f.bill.shortTitle || f.bill.title,
+      isLaw: f.isLaw,
+      count: f.count,
+      partial: f.partial,
+      clients: f.clients,
     }
-  } catch {
+  } catch (e) {
+    console.error('[getFeatured]', e)
     return null
   }
 }
 
-// Cached for an hour: the bill count and lobbying strip change daily at most,
-// and the signed-in links are decided in the browser (AuthAwareLinks). This
-// page used to call auth() and hit the Senate LDA API on every visit.
+// Cached for an hour: the bill count and featured bill change daily at most,
+// and the signed-in links are decided in the browser (AuthAwareLinks).
+// Everything here is read from our own database.
 export const revalidate = 3600
 
 export default async function LandingPage() {
-  const [billCount, moneyStrip] = await Promise.all([
+  const [billCount, featured] = await Promise.all([
     prisma.bill.count().catch(() => 0),
-    getMoneyStrip(),
+    getFeatured(),
   ])
 
   return (
@@ -114,11 +82,10 @@ export default async function LandingPage() {
       {/* The same header as every other page (components/ui/SiteHeader). */}
       <SiteHeader />
 
-      <CivicHero billCount={billCount} />
-
-      {/* The differentiator, immediately after the hero: a real bill, real
-          filings, named. Renders nothing if we have no verified count. */}
-      <MoneyStrip data={moneyStrip} />
+      {/* Leads with who lobbied on one real bill, ZIP lookup right below it.
+          No campaign donors here: beside a bill they could suggest a vote was
+          bought. */}
+      <CivicHero billCount={billCount} featured={featured} />
 
       {/* ── HOW IT WORKS ───────────────────────────────────────────────── */}
       {/* One section, composed like a document rather than a bento grid: serif

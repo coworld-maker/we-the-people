@@ -13,6 +13,11 @@ Jan 3, 2027 (00:00 UTC) even while it is offline, but the roster, bills and vote
 syncs run. Until then a ZIP in a redrawn state (AL CA FL LA NC OH TN TX UT) can match a new district
 number to the old member, and lists limited to the sitting Congress are empty.
 
+0. **"Who's behind this bill?" needs its migration first** (`20261229000000_lobbying_registrations`). Apply it
+   to the live database BEFORE deploying the code, or every page that reads a bill fails. Then load the
+   collected names with `scripts/import-lobbying.mjs` (dry run, then `--write`), also before the deploy,
+   because loading does not refresh pages that are already cached. Until the names are loaded the home page
+   falls back to "See what Congress is doing."
 1. Check that the database is awake (`next build` reads it), then deploy and confirm the site loads.
 2. Run **Daily Data Sync** by hand with `days` = days since Dec 13 plus 2 (max 60, so by Feb 9) and
    `only_bills` off. The Senate vote jobs wait for the representatives job, because senators are matched
@@ -158,8 +163,7 @@ Congressional roster audit (all 50 states vs 2020 apportionment) → 4 stale mem
   a 404 (`b1dd82c`, `middleware.ts`). APIs unchanged.
 - **AI summary backlog:** nightly pre-warm raised to ~600/night (`45e96f2`); 2,198 bills were
   unsummarised → ~4 nights, ~$22 of Anthropic credit at ~$0.01/bill.
-- **Next candidates:** the key's bow in `KeyLock.tsx` is the old stroked dome (match the solid
-  mark); "Recent votes" panel on rep cards (option A from the council, now unblocked by
+- **Next candidates:** (the landing key, `KeyLock.tsx`, was removed 2026-12-29) "Recent votes" panel on rep cards (option A from the council, now unblocked by
   `kind`); `alignmentService.calculateAlignment` still returns `alignmentPct: 0` when a user has
   no votes (should be null) and reads votes live from the Congress API rather than `kind`.
 

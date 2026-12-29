@@ -1,8 +1,9 @@
-// Syncs LDA lobbying firm counts for all bills in the DB.
+// Syncs who reported lobbying on each bill (LDA filings): names and count.
 // Triggered by cron or manually: POST /api/sync-lobbying with Bearer CRON_SECRET.
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getLobbyingFirmCount } from '@/lib/api/lda'
+import { getLobbyingRegistrations } from '@/lib/api/lda'
+import { dueForCheck, saveLobbying } from '@/lib/data/lobbying'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 import { refreshBillPage } from '@/lib/data/refreshBillPages'
 
@@ -63,10 +64,9 @@ export async function POST(req: NextRequest) {
   const recheck = minCount > 0 || acronymTitles
 
   try {
-    // Default: only bills we've never successfully checked (count IS NULL).
-    // Rate-limited lookups are skipped rather than written, so without this
-    // filter every run would restart at the same already-checked bills and
-    // re-skip them, and the backlog would never drain. Ceremonial resolutions
+    // Default: bills never checked, then bills not checked since the last
+    // quarterly filing deadline (dueForCheck), most lobbied first. A saved bill
+    // drops out of this set, so the backlog drains. Ceremonial resolutions
     // are excluded — they're essentially never lobbied and would starve the
     // bills users actually read.
     const acronymIds = acronymTitles
@@ -84,16 +84,20 @@ export async function POST(req: NextRequest) {
     ]
     const where = {
       billType: { notIn: CEREMONIAL },
-      ...(recheck ? { OR: recheckEither } : { lobbyingFirmCount: null }),
+      ...(recheck ? { OR: recheckEither } : dueForCheck()),
       ...(recheck && afterId ? { id: { gt: afterId } } : {}),
     }
     const [bills, total] = await Promise.all([
       prisma.bill.findMany({
         where,
-        select: { id: true, billType: true, billNumber: true, congress: true, title: true, shortTitle: true },
+        select: {
+          id: true, billType: true, billNumber: true, congress: true, title: true, shortTitle: true,
+          lobbyingFirmCount: true, lobbyingCountPartial: true,
+        },
         orderBy: recheck
           ? [{ id: 'asc' as const }]
-          : [{ latestActionDate: { sort: 'desc' as const, nulls: 'last' as const } }, { id: 'asc' as const }],
+          : [{ lobbyingFirmCount: { sort: 'desc' as const, nulls: 'first' as const } },
+             { latestActionDate: { sort: 'desc' as const, nulls: 'last' as const } }, { id: 'asc' as const }],
         skip: recheck ? 0 : offset,
         take: limit,
       }),
@@ -101,6 +105,7 @@ export async function POST(req: NextRequest) {
     ])
 
     let updated = 0
+    let changed = 0
     let errors = 0
     let processed = 0
     let skipped = 0
@@ -112,32 +117,35 @@ export async function POST(req: NextRequest) {
       // Throttle between calls only — no trailing delay after the last bill.
       if (i > 0) await delay(DELAY_MS)
       try {
-        const result = await getLobbyingFirmCount(
+        const result = await getLobbyingRegistrations(
           bill.billType, bill.billNumber, bill.congress, [bill.title, bill.shortTitle],
           { maxPages: PAGE_BUDGET, pageDelayMs: DELAY_MS },
         )
-        if (result === null) {
-          // Lookup failed (usually rate-limited) — leave the stored value alone.
-          // Writing 0 here previously erased verified counts.
+        // Lookup failed (usually rate-limited), or came back empty for a bill
+        // that had several: leave what is stored alone. Writing 0 here
+        // previously erased verified counts.
+        const saved = result && await saveLobbying(bill, result)
+        if (!saved || saved.status === 'suspect') {
           skipped++
         } else {
-          // partial: the page budget ran out, so the count is a floor and the
-          // UI shows it as "N+".
-          await prisma.bill.update({
-            where: { id: bill.id },
-            data: { lobbyingFirmCount: result.count, lobbyingCountPartial: result.partial },
-          })
-          refreshBillPage(bill)
           updated++
-          if (result.partial) partial++
+          // Rebuilding a page is a metered write, and most re-checks find
+          // nothing new.
+          if (saved.changed) { refreshBillPage(bill); changed++ }
+          // The page budget ran out: the count is a floor, shown as "N+".
+          if (!result.complete) partial++
         }
-      } catch {
+      } catch (e) {
+        console.error('[sync-lobbying] bill', bill.id, e)
         errors++
       }
       processed++
     }
 
-    const nextOffset = offset + processed
+    // Saved bills have left the set, so only the ones we couldn't save are
+    // stepped over. (Adding `processed` skipped as many bills as it saved.)
+    const nextOffset = offset + processed - updated
+    const remaining = total - updated
     // Recheck modes: `total` is what was left after afterId, so more remain
     // when we processed fewer than that.
     const lastId = processed > 0 ? bills[processed - 1].id : afterId
@@ -149,13 +157,14 @@ export async function POST(req: NextRequest) {
       afterId: recheck ? afterId || null : undefined,
       processed,
       updated,
+      changed,
       skipped,
       partial,
       errors,
       minCount: minCount || undefined,
       acronymTitles: acronymTitles || undefined,
       total,
-      nextOffset: !recheck && nextOffset < total ? nextOffset : null,
+      nextOffset: !recheck && nextOffset < remaining ? nextOffset : null,
       nextAfterId,
       elapsedMs: Date.now() - started,
     })

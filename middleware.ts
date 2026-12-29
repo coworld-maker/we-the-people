@@ -43,6 +43,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/bills/(.*)/state-sentiment',  // per-state vote totals, no identities
   '/api/bills/(.*)/discussions',      // comments; authors as usernames, never real names
   '/api/bills/(.*)/text',             // full bill text (public record; fetches from Congress.gov are limited)
+  '/api/bills/(.*)/lobbying',         // stored lobbying registrations (public filings)
   '/api/bills/(.*)/slug',             // id -> readable slug, for the old-link redirect below
   '/api/state-bills',                 // Open States feed behind the public /state-bills page
   '/api/compare',                     // rep records on /my-representatives; your-vote match only when signed in

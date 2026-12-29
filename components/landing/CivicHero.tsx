@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import DigestSignup from '@/components/digest/DigestSignup'
 import RepAvatar from '@/components/ui/RepAvatar'
-import KeyLock, { LockGlyph } from '@/components/landing/KeyLock'
+import LockGlyph from '@/components/landing/LockGlyph'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useRepVotes, mostRecentBillHref, RepVoteList } from '@/components/representatives/RepVotes'
 
@@ -26,65 +26,77 @@ interface LookupResult {
   senatorsByState: Array<{ state: string; senators: RepLite[] }>
 }
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** The real bill the page leads with (chosen by rule in lib/data/lobbying.ts). */
+export interface FeaturedBill {
+  href: string
+  code: string // "H.R. 6644"
+  title: string
+  /** Already law, so "this law", and never an invitation to weigh in. */
+  isLaw: boolean
+  count: number
+  /** count is a floor: "at least N". */
+  partial: boolean
+  /** Exactly as filed; may be empty. */
+  clients: string[]
+}
 
 /**
- * Fades results in behind the lock. While the delayed fade is still at
- * opacity 0 the block is `inert`, so Tab can't land on links nobody can see.
- * `inert` also hides it from screen readers, so `onShown` fires once it is
- * reachable — the parent defers the matching announcement and focus until
- * then, so what is spoken and what can be reached arrive together.
- * `immediate` skips the delay (focus is being moved in right away).
+ * Who lobbied on one real bill, stated flatly. The last line is what keeps it
+ * fair and must stay readable: a filing says someone lobbied on a bill, not
+ * which side they were on or whether it worked.
  */
-function Reveal({ immediate, onShown, className, children }: {
-  immediate: boolean; onShown: () => void; className: string; children: React.ReactNode
-}) {
-  const [hiding, setHiding] = useState(() => !immediate && !prefersReducedMotion())
-  // Fallback in case animationend never fires (animations disabled elsewhere).
-  useEffect(() => {
-    if (!hiding) return
-    const t = setTimeout(() => setHiding(false), 1500)
-    return () => clearTimeout(t)
-  }, [hiding])
-  const onShownRef = useRef(onShown)
-  onShownRef.current = onShown
-  useEffect(() => { if (!hiding) onShownRef.current() }, [hiding])
+function FeaturedLobbying({ bill }: { bill: FeaturedBill }) {
   return (
-    <div className={`${immediate ? 'keylock-reveal-now' : 'keylock-reveal'} ${className}`} inert={hiding}
-      onAnimationEnd={e => { if (e.target === e.currentTarget) setHiding(false) }}>
-      {children}
+    <div className="rounded-lg bg-white/[0.06] border border-white/15 p-4 sm:p-6">
+      <p className="font-mono text-sm text-[#E8B33C]">{bill.code}</p>
+      <h2 className="mt-1 font-serif text-xl sm:text-2xl lg:text-3xl leading-snug text-white break-words line-clamp-3">
+        {bill.title}
+      </h2>
+      <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#DCE2F0] break-words">
+        <strong className="font-semibold text-white">
+          {bill.partial ? 'At least ' : ''}{bill.count.toLocaleString()} lobbying registrations
+        </strong>{' '}
+        name this {bill.isLaw ? 'law' : 'bill'}
+        {bill.clients.length > 0 && (
+          // Verbatim from the filings, so mostly capitals: sized down to read
+          // as a citation rather than shouting.
+          <>, including <span className="text-[0.85em] font-medium text-white">{bill.clients.join(' · ')}</span></>
+        )}
+        {/* A name ending "INC." already closes the sentence. */}
+        {bill.clients.at(-1)?.endsWith('.') ? '' : '.'}
+      </p>
+      <Link href={`${bill.href}#behind`}
+        className="mt-1 inline-flex items-center gap-1 min-h-[44px] font-semibold text-[#E8B33C] hover:underline">
+        See who lobbied <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      </Link>
+      <p className="text-xs sm:text-sm text-[#B7C1D8]">
+        From public lobbying filings, which don&apos;t say whether a client was for or against it.
+      </p>
     </div>
   )
 }
 
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /**
- * "Your ZIP is the key." The visitor's ZIP cuts the key as they type; a
- * successful lookup unlocks the Capitol-dome lock and reveals their delegation.
- * The key only turns on a real answer — a failed lookup leaves it locked.
+ * The landing hero: who lobbied on one real bill, then the visitor's ZIP to see
+ * their own delegation. Results appear as soon as the lookup answers.
  */
-export default function CivicHero({ billCount }: { billCount: number }) {
+export default function CivicHero({ billCount, featured }: { billCount: number; featured: FeaturedBill | null }) {
   const [zip, setZip] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<LookupResult | null>(null)
   // Which district the visitor picked when their ZIP spans several.
   const [picked, setPicked] = useState<ZipOption | null>(null)
-  // Once the visitor has picked, the blocks they move between skip the lock delay.
-  const [hasPicked, setHasPicked] = useState(false)
-  // The unlock ceremony plays on the first successful lookup of the page view
-  // only; after that the lock just shows its state and results skip the delay.
-  const [ceremonyDone, setCeremonyDone] = useState(false)
-  // Which results block has finished revealing (see Reveal): its announcement
-  // waits for it, since screen readers can't reach an `inert` block.
-  const [revealedKey, setRevealedKey] = useState<string | null>(null)
   // Focus targets: picking unmounts the focused button, so focus is placed explicitly.
   const zipInputRef = useRef<HTMLInputElement>(null)
   const delegationHeadingRef = useRef<HTMLSpanElement>(null)
   const optionsHeadingRef = useRef<HTMLParagraphElement>(null)
   const firstOptionRef = useRef<HTMLButtonElement>(null)
-  // Placed once the target's Reveal is reachable.
-  const focusOnReveal = useRef<'delegation' | 'optionsHeading' | 'options' | null>(null)
+  // Placed once the target has rendered.
+  const pendingFocus = useRef<'delegation' | 'optionsHeading' | 'options' | null>(null)
   // Set on a successful ZIP lookup: dismiss the keyboard, bring results into view.
   const scrollToResults = useRef(false)
   // "Not sure which?" street-address lookup. The address lives only in this
@@ -136,13 +148,12 @@ export default function CivicHero({ billCount }: { billCount: number }) {
     // <body> in Safari/Firefox), so repeat submits are ignored here instead.
     if (loading) return
     if (!/^\d{5}$/.test(zip)) { setError('Enter all five digits of your ZIP code.'); return }
-    setLoading(true); setError(''); setResult(null); setPicked(null); setHasPicked(false); resetAddress()
-    setRevealedKey(null)
+    setLoading(true); setError(''); setResult(null); setPicked(null); resetAddress()
     try {
       const res = await fetch(`/api/landing/reps-by-zip?zip=${zip}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Lookup failed.')
-      focusOnReveal.current = data.ambiguous ? 'optionsHeading' : 'delegation'
+      pendingFocus.current = data.ambiguous ? 'optionsHeading' : 'delegation'
       scrollToResults.current = true
       setResult(data)
     } catch (err: any) {
@@ -155,32 +166,14 @@ export default function CivicHero({ billCount }: { billCount: number }) {
   function onZipChange(value: string) {
     const next = value.replace(/\D/g, '').slice(0, 5)
     setZip(next)
-    // Editing the ZIP re-cuts the key, so it backs out of the lock.
-    if (result) { setResult(null); setPicked(null); setHasPicked(false); resetAddress() }
+    // The results are for the old ZIP.
+    if (result) { setResult(null); setPicked(null); resetAddress() }
     if (error) setError('')
   }
 
   function pickDistrict(o: ZipOption | null) {
-    focusOnReveal.current = o ? 'delegation' : 'options'
-    setHasPicked(true)
+    pendingFocus.current = o ? 'delegation' : 'options'
     setPicked(o)
-  }
-
-  // A Reveal became reachable: let its announcement through and place any
-  // focus that was waiting on it (focusing inside an `inert` block fails).
-  function onRevealed(key: string, target: 'delegation' | 'options') {
-    setRevealedKey(key)
-    // Anything after the first reveal skips the ceremony.
-    setCeremonyDone(true)
-    const want = focusOnReveal.current
-    if (!want) return
-    const el = target === 'delegation'
-      ? (want === 'delegation' ? delegationHeadingRef.current : null)
-      : want === 'optionsHeading' ? optionsHeadingRef.current
-      : want === 'options' ? firstOptionRef.current : null
-    if (!el) return
-    focusOnReveal.current = null
-    el.focus({ preventScroll: true })
   }
 
   // After a successful lookup: dismiss the phone keyboard and bring the
@@ -191,14 +184,23 @@ export default function CivicHero({ billCount }: { billCount: number }) {
     zipInputRef.current?.blur()
     const heading = result.ambiguous ? optionsHeadingRef.current : delegationHeadingRef.current
     if (!heading) return
-    // Phones only. From 1024px the big key is on screen, and scrolling would
-    // carry it out of view mid-unlock — even on short desktop windows.
-    if (window.matchMedia('(min-width: 1024px)').matches) return
     // Skip the jump when the heading is already comfortably on screen.
     const r = heading.getBoundingClientRect()
     if (r.top >= 96 && r.bottom <= window.innerHeight - 120) return
     heading.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [result])
+
+  // Move focus to whatever the last action produced. After the effect above,
+  // whose blur() must not undo it.
+  useEffect(() => {
+    const want = pendingFocus.current
+    if (!want) return
+    const el = want === 'delegation' ? delegationHeadingRef.current
+      : want === 'optionsHeading' ? optionsHeadingRef.current : firstOptionRef.current
+    if (!el) return
+    pendingFocus.current = null
+    el.focus({ preventScroll: true })
+  }, [result, picked])
 
   // An ambiguous ZIP has no correct delegation until the visitor picks a district.
   // Never fall back to options[0] — silently choosing is the bug this replaced.
@@ -218,25 +220,17 @@ export default function CivicHero({ billCount }: { billCount: number }) {
   const votesState = useRepVotes(reps.map(r => r.bioguideId))
   const latestBillHref = mostRecentBillHref(votesState)
 
-  // Identify the results block on screen, so its announcement can wait for it.
   const resultZip = result?.zip ?? zip
-  const pickKey = `pick:${resultZip}`
-  const delegationKey = shown ? `delegation:${resultZip}:${districtLabel(shown)}` : ''
-  // Later lookups and district switches skip the lock's delay.
-  const revealNow = hasPicked || ceremonyDone
 
-  // The one live region. The visible hint blanks on success and the lock's
-  // aria-label isn't announced, so every outcome is spoken from here. Results
-  // are announced once their block is reachable (not while it is `inert`).
+  // The one live region: the visible hint blanks on success, so every outcome
+  // is spoken from here.
   const status = loading ? `Looking up ZIP ${zip}…`
     : error ? error
     : needsPick && addrLoading ? 'Finding your district from your address…'
     : needsPick && addrMsg ? addrMsg
-    : needsPick ? (revealedKey === pickKey
-      ? `ZIP ${resultZip} spans ${result!.options.length} districts. Choose yours below.` : '')
+    : needsPick ? `ZIP ${resultZip} spans ${result!.options.length} districts. Choose yours below.`
     : shown ? (reps.length > 0
-      ? (revealedKey === delegationKey
-        ? `Your delegation for ${districtLabel(shown)}: ${reps.map(r => r.fullName).join(', ')}.` : '')
+      ? `Your delegation for ${districtLabel(shown)}: ${reps.map(r => r.fullName).join(', ')}.`
       : `No members of Congress found for ${districtLabel(shown)}.`)
     : ''
 
@@ -244,33 +238,34 @@ export default function CivicHero({ billCount }: { billCount: number }) {
     <section className="bg-[#0A2463] text-white">
       <div className="max-w-6xl mx-auto px-5 pt-12 pb-14 md:pt-20 md:pb-20 grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-14 items-center">
 
-        {/* Narrow screens read top-down: headline → ZIP field → subhead →
-            hint/results, so the field sits in the first screen (~y 330 on a
-            375×812 phone). Wide screens put the subhead back above the form
-            (explicit lg rows) with the large key and lock in the right column. */}
+        {/* Narrow screens read top-down: headline → bill → ZIP field → subhead →
+            hint/results. Wide screens put the subhead back above the form
+            (explicit lg rows) with the bill in the right column. */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <p className="text-2xs sm:text-xs font-semibold uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#E8B33C] mb-4">
             Independent · nonpartisan · public record
           </p>
           {/* text-white is explicit: the global h1 rule sets ink colour, which vanished on navy. */}
-          <h1 className="font-serif text-white text-[2.9rem] sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight [text-wrap:balance]">
-            See what <span className="text-[#C79A3E]">Congress</span> is doing.
-          </h1>
+          {featured ? (
+            <h1 className="font-serif text-white text-[2.5rem] sm:text-6xl leading-[1.02] tracking-tight [text-wrap:balance]">
+              {featured.isLaw
+                ? <>Who lobbied on the <span className="text-[#C79A3E]">laws</span> Congress passed?</>
+                : <>Who&apos;s behind this <span className="text-[#C79A3E]">bill</span>?</>}
+            </h1>
+          ) : (
+            <h1 className="font-serif text-white text-[2.9rem] sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight [text-wrap:balance]">
+              See what <span className="text-[#C79A3E]">Congress</span> is doing.
+            </h1>
+          )}
         </div>
 
-        {/* Top-aligned beside the headline; centring it across both rows left
-            it floating low once the district list opened below the form. */}
-        {/* Below 1024px this is replaced by a small LockGlyph beside the
-            results heading, so the ZIP field isn't pushed below the fold. */}
-        <div className="hidden lg:block min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start lg:pt-10">
-          {/* 'turning' starts the key's single travel the moment the form is
-              submitted; the lookup lands while it moves and the shackle lifts
-              as it seats. After the first unlock the lock just shows its state. */}
-          <KeyLock zip={zip}
-            state={result ? 'unlocked' : loading && !ceremonyDone ? 'turning' : 'idle'}
-            ambiguous={!!result?.ambiguous} instant={ceremonyDone}
-            className="w-full h-auto max-w-[620px] mx-auto" />
-        </div>
+        {/* Top-aligned beside the headline; centring it across the rows left it
+            floating low once the district list opened below the form. */}
+        {featured && (
+          <div className="min-w-0 mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start lg:pt-8">
+            <FeaturedLobbying bill={featured} />
+          </div>
+        )}
 
         <div className="min-w-0 mt-6 lg:mt-8 lg:col-start-1 lg:row-start-3">
           <p role="status" className="sr-only">{status}</p>
@@ -307,25 +302,24 @@ export default function CivicHero({ billCount }: { billCount: number }) {
           {/* Announced via the status region above, so no aria-live here.
               #FFB4A8 on the navy is 8.5:1. */}
           <p id="hero-zip-hint" className={`mt-2 text-sm ${error ? 'text-[#FFB4A8]' : 'text-[#B7C1D8]'}`}>
-            {error || (result ? '' : 'Type your ZIP to unlock your delegation.')}
+            {error || (result ? '' : 'Just your ZIP. No sign-up needed.')}
           </p>
 
           {/* This ZIP spans several districts, so there is no single right
               answer — ask instead of guessing. 21.6% of ZIPs land here, and
               109 of them cross a state line, which changes the senators too. */}
           {needsPick && (
-            <Reveal key={pickKey} immediate={revealNow} onShown={() => onRevealed(pickKey, 'options')}
-              className="mt-4 space-y-2 max-w-md">
+            <div className="mt-4 space-y-2 max-w-md">
               <div className="flex items-center gap-3">
-                <LockGlyph animate={!revealNow} className="lg:hidden w-12 h-12 shrink-0 text-[#F4F6FA]" />
+                <LockGlyph className="w-10 h-10 shrink-0 text-[#F4F6FA]" />
                 <p ref={optionsHeadingRef} tabIndex={-1} className="font-semibold scroll-mt-24 focus:outline-none">
-                  <span className="font-mono">{result!.zip ?? zip}</span> opens {result!.options.length} doors
+                  <span className="font-mono">{resultZip}</span> covers {result!.options.length} districts
                 </p>
               </div>
               <p className="text-sm text-[#B7C1D8]">
                 {result!.crossState
                   ? 'It spans districts in more than one state, so your senators depend on which side you live on. Pick the district on your voter card.'
-                  : 'It spans several districts. Pick the one on your voter card; we won’t guess.'}
+                  : 'Pick the one on your voter card; we won’t guess.'}
               </p>
               {result!.options.map((o, i) => (
                 <button key={`${o.state}-${o.district}`} type="button" onClick={() => pickDistrict(o)}
@@ -393,20 +387,18 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                   ))}
                 </div>
               )}
-            </Reveal>
+            </div>
           )}
 
         </div>
 
         {/* Full width under both columns: three members side by side on wide
-            screens. In the left column they were squeezed into one narrow
-            stack beside a mostly empty lock. */}
+            screens. */}
         <div className="min-w-0 lg:col-span-2 lg:row-start-5">
           {reps.length > 0 && shown && (
-            <Reveal key={delegationKey} immediate={revealNow} onShown={() => onRevealed(delegationKey, 'delegation')}
-              className="mt-4 lg:mt-10 space-y-3">
+            <div className="mt-4 lg:mt-10 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#B7C1D8] flex items-center gap-2">
-                <LockGlyph animate={!revealNow} className="lg:hidden w-12 h-12 shrink-0 mr-1 text-[#F4F6FA]" />
+                <LockGlyph className="w-10 h-10 shrink-0 mr-1 text-[#F4F6FA]" />
                 <span ref={delegationHeadingRef} tabIndex={-1} role="heading" aria-level={2} className="scroll-mt-24 focus:outline-none">
                   Your delegation · {districtLabel(shown)}
                 </span>
@@ -455,7 +447,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
                   <DigestSignup tone="dark" zip={resultZip} state={shown.state} district={shown.district} />
                 </div>
               )}
-            </Reveal>
+            </div>
           )}
 
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#B7C1D8]">

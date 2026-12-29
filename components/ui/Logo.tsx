@@ -12,8 +12,8 @@ interface LogoProps {
  * Brand mark: a padlock whose shackle is the Capitol dome, drawn as one solid
  * silhouette (lantern, dome, cornice) standing on two legs that drop into the
  * lock body. No thin strokes, so it holds down to favicon sizes and never
- * reads as bars. Same drawing as the landing hero's lock
- * (components/landing/KeyLock.tsx); app/icon.svg is a bolder 16px cut of it.
+ * reads as bars. Same drawing as the open lock beside the home page's ZIP
+ * results (components/landing/LockGlyph.tsx); app/icon.svg is a bolder 16px cut of it.
  *
  * Everything paints in currentColor and the keyhole is cut out of the body
  * (evenodd), so the mark works on navy and white headers alike without ids.

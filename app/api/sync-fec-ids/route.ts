@@ -2,7 +2,7 @@
 // Triggered by cron or manually: POST /api/sync-fec-ids with Bearer CRON_SECRET.
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getCurrentPrincipalCommittees } from '@/lib/api/fec'
+import { getCurrentPrincipalCommittees, getTopDonorsByEmployer } from '@/lib/api/fec'
 import { checkSyncAuth } from '@/lib/auth/syncAuth'
 
 // NOTE: the repo publishes JSON via GitHub Pages, not raw.githubusercontent
@@ -21,6 +21,8 @@ const TIME_BUDGET_MS = 250_000
 const DB_CONCURRENCY = 25
 // Every rep's committees are re-checked at least once per this many days.
 const ROTATION_DAYS = 30
+// Donor employers change when a campaign files, quarterly at most.
+const EMPLOYERS_MAX_AGE_DAYS = 14
 
 interface Legislator {
   id: { bioguide?: string; fec?: string[] }
@@ -122,15 +124,62 @@ export async function POST(req: NextRequest) {
         if (committeeIds && committeeIds.length > 0) {
           await prisma.representative.update({
             where: { id: rep.id },
-            data: { fecCommitteeIds: committeeIds },
+            data: {
+              fecCommitteeIds: committeeIds,
+              // A different campaign: its donors are not the ones we stored.
+              ...(committeeIds[0] !== rep.fecCommitteeIds?.[0] ? { topEmployersAt: null } : {}),
+            },
           })
         }
+      }
+    }
+
+    // ── 3. Top donor employers, stored for the bill pages ─────────────────────
+    // Oldest first, never-checked before that; whatever the budget doesn't
+    // reach comes first next time. A failed lookup keeps what is stored.
+    let employersFetched = 0
+    let employersFailed = 0
+    let failedInARow = 0
+    if (process.env.OPEN_FEC_API_KEY) {
+      const due = await prisma.representative.findMany({
+        where: {
+          currentTerm: true,
+          fecCommitteeIds: { isEmpty: false },
+          OR: [
+            { topEmployersAt: null },
+            { topEmployersAt: { lt: new Date(startedAt - EMPLOYERS_MAX_AGE_DAYS * 86_400_000) } },
+          ],
+        },
+        orderBy: [{ topEmployersAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+        select: { id: true, fecCommitteeIds: true },
+      })
+      for (const rep of due) {
+        if (Date.now() - startedAt > TIME_BUDGET_MS) break
+        const top = await getTopDonorsByEmployer(rep.fecCommitteeIds[0], undefined, true)
+        if (!top) {
+          // Several in a row means the hourly limit or an outage: stop asking.
+          employersFailed++
+          if (++failedInARow >= 5) break
+          continue
+        }
+        failedInARow = 0
+        await prisma.representative.update({
+          where: { id: rep.id },
+          data: {
+            topEmployers: top.donors.map(d => ({ employer: d.employer, total: d.total, count: d.count })),
+            topEmployersCycle: top.cycle,
+            topEmployersAt: new Date(),
+          },
+        })
+        employersFetched++
       }
     }
 
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
+      employersFetched,
+      employersFailed,
       bioguidesMapped: bioguideToFec.size,
       repsUpdated: updated,
       committeesFetched,

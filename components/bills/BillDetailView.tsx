@@ -22,7 +22,7 @@ import ProsConsPanel from '@/components/bills/ProsConsPanel'
 import ImpactPanel from '@/components/bills/ImpactPanel'
 import DiscussionBoard from '@/components/bills/DiscussionBoard'
 import BillFullText from '@/components/bills/BillFullText'
-import LobbyingPanel from '@/components/bills/LobbyingPanel'
+import WhosBehind from '@/components/bills/WhosBehind'
 import SectionNav from '@/components/ui/SectionNav'
 import ShareButton from '@/components/ui/ShareButton'
 import FollowButton from '@/components/bills/FollowButton'
@@ -174,6 +174,8 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
         </div>
       </div>
 
+      <WhosBehind bill={bill} />
+
       {bill.latestActionText && (
         <div className="card p-4 mb-4 flex items-start gap-2">
           <Zap className="w-4 h-4 text-[--accent] mt-0.5 shrink-0" />
@@ -194,10 +196,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
         </div>
       )}
 
-      <TrustBar
-        lobbyingFirmCount={(bill as any).lobbyingFirmCount ?? null}
-        lobbyingCountPartial={!!(bill as any).lobbyingCountPartial}
-      />
+      <TrustBar />
 
       <SectionNav sections={SECTIONS} />
 
@@ -325,7 +324,6 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
         {/* Secondary cards — after the bill content on mobile; right column below vote on desktop */}
         <div className="space-y-6 order-3 lg:col-start-3 min-w-0">
           <CitizenImpact totalVotes={totalVotes} />
-          <LobbyingPanel bill={bill} />
 
           {bill.subjects && bill.subjects.length > 0 && (
             <div className="card p-5">

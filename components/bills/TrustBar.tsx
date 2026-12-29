@@ -1,13 +1,6 @@
-import { Database, Bot, Scale, Briefcase } from 'lucide-react'
-import { lobbyingRegistrationsLabel } from '@/lib/data/lobbyingLabel'
+import { Database, Bot, Scale } from 'lucide-react'
 
-interface Props {
-  lobbyingFirmCount?: number | null
-  /** The count is a floor (sync's page budget ran out): show "N+". */
-  lobbyingCountPartial?: boolean
-}
-
-export default function TrustBar({ lobbyingFirmCount, lobbyingCountPartial }: Props) {
+export default function TrustBar() {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 rounded-xl bg-[--surface] border border-[--border] text-2xs text-[--text-muted] mb-4">
       {/* Source */}
@@ -25,25 +18,6 @@ export default function TrustBar({ lobbyingFirmCount, lobbyingCountPartial }: Pr
           </a>
         </span>
       </span>
-
-      {/* Lobbying activity — only shown when data is present */}
-      {lobbyingFirmCount != null && lobbyingFirmCount > 0 && (
-        <span className="flex items-start gap-1.5">
-          <Briefcase className="w-3 h-3 mt-0.5 shrink-0 text-[--accent]" />
-          <span>
-            <span className="font-medium text-[--text]">{lobbyingRegistrationsLabel(lobbyingFirmCount, lobbyingCountPartial)}</span>
-            {' '}disclosed ·{' '}
-            <a
-              href="https://lda.gov"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:underline"
-            >
-              lda.gov
-            </a>
-          </span>
-        </span>
-      )}
 
       {/* AI disclaimer */}
       <span className="flex items-start gap-1.5">
