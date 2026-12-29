@@ -1,114 +1,77 @@
 #!/bin/bash
 
-# We The People - Setup Script
-# This script helps you set up the project quickly
+# Democracy Unlocked: first-time local setup. Run with: bash setup.sh
+# Safe to run again: it never overwrites .env.local and never touches a database.
 
-set -e
+set -euo pipefail
+cd "$(dirname "$0")"
 
-echo "🇺🇸 We The People - Setup Script"
-echo "=================================="
-echo ""
-
-# Check Node version
-NODE_VERSION=$(node -v | cut -d'v' -f2 | cut -d'.' -f1)
-if [ "$NODE_VERSION" -lt 18 ]; then
-    echo "❌ Node.js 18 or higher is required"
-    echo "Current version: $(node -v)"
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+if [ "$NODE_MAJOR" != "24" ]; then
+    echo "Node.js 24 is required. You have $(node -v)."
     exit 1
 fi
 
-echo "✅ Node.js version check passed"
-echo ""
+echo "Installing dependencies..."
+npm ci   # also generates the Prisma client
 
-# Install dependencies
-echo "📦 Installing dependencies..."
-npm install
-echo "✅ Dependencies installed"
-echo ""
+if [ ! -f .env.local ]; then
+    random_key() { node -p 'require("crypto").randomBytes(32).toString("hex")'; }
+    (
+        umask 077   # it will hold keys, so only you can read it
+        cat > .env.local <<EOF
+# Your own development database, never the live one
+DATABASE_URL=""
 
-# Check for .env file
-if [ ! -f .env ]; then
-    echo "⚠️  No .env file found"
-    echo "Creating .env from .env.example..."
-    cp .env.example .env
-    echo ""
-    echo "📝 Please edit .env and add your credentials:"
-    echo "   1. Database URL (Vercel Postgres, Supabase, or Neon)"
-    echo "   2. Clerk keys (from clerk.com)"
-    echo "   3. Congress API key (from api.congress.gov)"
-    echo ""
-    echo "Generate encryption keys with:"
-    echo "   node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
-    echo ""
-    read -p "Press Enter after you've updated .env..."
+# clerk.com: use a development application
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=""
+CLERK_SECRET_KEY=""
+
+# Free at api.data.gov
+CONGRESS_API_KEY=""
+
+# Optional: AI features
+ANTHROPIC_API_KEY=""
+
+# Generated for this computer only
+ENCRYPTION_KEY="$(random_key)"
+CRON_SECRET="$(random_key)"
+EOF
+    )
+    echo "Created .env.local."
 fi
 
-echo "✅ .env file exists"
-echo ""
-
-# Generate encryption keys if not set
-if ! grep -q "ENCRYPTION_KEY=\"[a-f0-9]\{64\}\"" .env; then
-    echo "🔐 Generating encryption keys..."
-    ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-    ANONYMIZATION_SALT=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-    CRON_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-    
-    # Update .env file
-    sed -i.bak "s/ENCRYPTION_KEY=\"\"/ENCRYPTION_KEY=\"$ENCRYPTION_KEY\"/" .env
-    sed -i.bak "s/ANONYMIZATION_SALT=\"\"/ANONYMIZATION_SALT=\"$ANONYMIZATION_SALT\"/" .env
-    sed -i.bak "s/CRON_SECRET=\"\"/CRON_SECRET=\"$CRON_SECRET\"/" .env
-    rm .env.bak
-    
-    echo "✅ Encryption keys generated"
-else
-    echo "✅ Encryption keys already set"
-fi
-echo ""
-
-# Check if DATABASE_URL is set
-if ! grep -q "DATABASE_URL=\"postgresql://" .env; then
-    echo "⚠️  DATABASE_URL not configured"
-    echo "Please add your PostgreSQL connection string to .env"
+if ! grep -Eq '^DATABASE_URL="?postgres(ql)?://' .env.local; then
     echo ""
+    echo "Fill in the blank values in .env.local, then run this again."
+    echo "DATABASE_URL must start with postgresql:// (a free Supabase project works)."
     exit 1
 fi
 
-echo "✅ DATABASE_URL configured"
-echo ""
+# Prisma's own migration commands don't work here; see docs/RUNBOOK.md.
+# The URL is a placeholder: this step connects to nothing.
+SQL_DIR=$(mktemp -d)
+echo 'export default { datasource: { url: "postgresql://x:x@127.0.0.1:1/x" } }' > "$SQL_DIR/prisma.config.mjs"
+npx prisma migrate diff --config "$SQL_DIR/prisma.config.mjs" --from-empty \
+    --to-schema prisma/schema.prisma --script > "$SQL_DIR/schema.sql"
+if ! grep -q 'CREATE TABLE' "$SQL_DIR/schema.sql"; then
+    echo "Couldn't generate the database schema."
+    exit 1
+fi
 
-# Generate Prisma client
-echo "🔧 Generating Prisma client..."
-npx prisma generate
-echo "✅ Prisma client generated"
-echo ""
+cat <<EOF
 
-# Run migrations
-echo "🗄️  Running database migrations..."
-echo "This will create all necessary tables..."
-npx prisma migrate dev --name init
-echo "✅ Database migrations complete"
-echo ""
+Almost done. Next:
 
-echo "=================================="
-echo "🎉 Setup Complete!"
-echo "=================================="
-echo ""
-echo "Next steps:"
-echo "1. Start the development server:"
-echo "   npm run dev"
-echo ""
-echo "2. Visit http://localhost:3000"
-echo ""
-echo "3. Sign up for an account"
-echo ""
-echo "4. Sync bills (CRON_SECRET is in your .env.local):"
-echo "   curl -X POST -H \"x-sync-secret: \$CRON_SECRET\" http://localhost:3000/api/sync"
-echo ""
-echo "Ready to deploy?"
-echo "- Push to GitHub"
-echo "- Import to Vercel"
-echo "- Add environment variables"
-echo "- Deploy!"
-echo ""
-echo "See README.md for detailed deployment instructions"
-echo ""
+1. If your development database is empty, create its tables: paste this file into
+   its SQL editor and run it once.
+   $SQL_DIR/schema.sql
+
+2. Start the site, then open http://localhost:3000
+   npm run dev
+
+3. Load some bills, using the CRON_SECRET value from .env.local:
+   curl -X POST -H "x-sync-secret: <CRON_SECRET>" http://localhost:3000/api/sync
+
+Use made-up personal data only. More in CONTRIBUTING.md.
+EOF

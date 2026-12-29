@@ -27,10 +27,10 @@ You don't have to write code to help.
 git clone https://github.com/coworld-maker/we-the-people
 cd we-the-people
 
-# Install
-npm install   # postinstall runs `prisma generate`
+# Install, and create .env.local (needs Node 24)
+bash setup.sh
 
-# Configure env vars — see README.md "Quick start"
+# Fill in the blanks in .env.local, then run setup.sh again.
 # Minimum to run locally: a Supabase DB, a Clerk app, a Congress.gov key.
 # AI features need ANTHROPIC_API_KEY but most of the app works without it.
 
@@ -39,8 +39,9 @@ npm run dev
 ```
 
 For the local database, we recommend creating a free Supabase project of your own
-and setting `DATABASE_URL` in `.env.local` to its connection string. Then generate
-the SQL for the whole schema (this connects to no database):
+and setting `DATABASE_URL` in `.env.local` to its connection string. `setup.sh` then
+writes the SQL for the whole schema to a file and prints where it is. To do that
+step by hand (it connects to no database):
 
 ```bash
 D=$(mktemp -d)
@@ -132,12 +133,24 @@ If you're touching encrypted fields or PII, please CC a maintainer on the PR.
 
 ## Tests
 
-We don't currently have a test suite. (Yes, we know.) Adding one is on the
-roadmap — if you'd like to be the person to bootstrap it, that's a fantastic
-contribution and we'd love to discuss approach in an issue first.
+Tests are in [`__tests__/`](./__tests__) and use Vitest. Before opening a PR, run:
 
-For now: please describe your manual-testing steps in the PR description so
-reviewers can verify.
+```bash
+npm test
+npx tsc --noEmit
+```
+
+They need no accounts, keys or database. GitHub runs `npm test` on every PR, but
+not the type check.
+
+- Add a test when you fix a bug or change how something is calculated.
+- Tests that need a database use `startTestDb()` from `__tests__/helpers/test-db.ts`,
+  which builds a throwaway one from `schema.prisma`. Never point a test at a real
+  database.
+- Don't run `npm run lint`: ESLint isn't set up, and it can rewrite `tsconfig.json`.
+
+The tests don't cover how pages look, so please also describe your manual-testing
+steps in the PR description.
 
 ---
 
