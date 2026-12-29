@@ -25,7 +25,7 @@ choices, and the data pipelines — there's no black box behind the analysis.
 | Feature | Status |
 |---|---|
 | Browse + filter all current Congressional bills | ✅ Live |
-| AI-generated plain-English bill summaries (Claude Haiku) | ✅ Live (auto-fire, cost-optimized) |
+| AI-generated plain-English bill summaries (Anthropic Claude) | ✅ Live (auto-fire, cost-optimized) |
 | Cast votes on bills + see your voting history | ✅ Live |
 | Per-bill discussion threads | ✅ Live |
 | 6-step legislative timeline ("where is this bill?") | ✅ Live |
@@ -38,7 +38,7 @@ choices, and the data pipelines — there's no black box behind the analysis.
 | OpenStates state-legislature integration | ✅ Live (gated on `OPENSTATES_API_KEY`) |
 | GDPR / CCPA-compliant data rights (export, deletion) | ✅ Live |
 | PWA — installable on Android / iOS | ✅ Live |
-| Email notifications | ⬜ Planned |
+| Weekly email digest | ✅ Live |
 | Donor tier (GitHub Sponsors / Ko-fi) | ⬜ Planned |
 
 ---
@@ -49,7 +49,7 @@ choices, and the data pipelines — there's no black box behind the analysis.
 - **Styling**: Tailwind 3 + CSS variables (patriotic palette)
 - **Auth**: Clerk
 - **Database**: Supabase Postgres + Prisma 7
-- **AI**: Anthropic Claude Haiku
+- **AI**: Anthropic Claude
 - **Maps**: `d3-geo` + `topojson-client` + `us-atlas`
 - **Hosting**: Vercel
 
@@ -62,27 +62,26 @@ choices, and the data pipelines — there's no black box behind the analysis.
 git clone https://github.com/coworld-maker/we-the-people
 cd we-the-people
 
-# Install
-npm install   # postinstall runs `prisma generate`
+# Install, and create .env.local (needs Node 24)
+bash setup.sh
 
-# Configure
-# Create .env.local with at minimum:
-#   DATABASE_URL=...           (Supabase Postgres)
-#   CLERK_PUBLISHABLE_KEY=...
-#   CLERK_SECRET_KEY=...
-#   CONGRESS_API_KEY=...       (free at api.data.gov)
-#   CRON_SECRET=...            (any random string)
-#   ANTHROPIC_API_KEY=...      (Claude API)
-# Optional:
-#   OPENSTATES_API_KEY=...     (state legislature feature)
-#   NEXT_PUBLIC_FEEDBACK_URL=... (community-poll link)
+# Fill in the blanks in .env.local:
+#   DATABASE_URL                        your own empty Supabase Postgres project
+#   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY   from a Clerk development application
+#   CLERK_SECRET_KEY
+#   CONGRESS_API_KEY                    free at api.data.gov
+#   ANTHROPIC_API_KEY                   optional, for AI features
+
+# Run it again: it writes the SQL that creates your tables and says what to do with it
+bash setup.sh
 
 # Run
 npm run dev   # http://localhost:3000
 ```
 
-For a deeper dive — local DB setup, syncs, deploys, troubleshooting — see
-[`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
+Every setting is listed in [`docs/STATUS.md`](./docs/STATUS.md#environment-variables).
+For contributing see [`CONTRIBUTING.md`](./CONTRIBUTING.md); for syncs, deploys and
+troubleshooting see [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ---
 

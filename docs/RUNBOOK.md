@@ -9,24 +9,13 @@ Cheatsheet for day-to-day operations: deploys, migrations, syncs, troubleshootin
 ## Local development setup
 
 ```bash
-# Clone + install
 git clone https://github.com/coworld-maker/we-the-people
 cd we-the-people
-npm install        # Postinstall runs `prisma generate`
-
-# Env vars — copy from a teammate or Vercel
-cp .env.local.example .env.local   # if that file exists
-# Otherwise create .env.local with at minimum:
-#   DATABASE_URL=...
-#   CLERK_PUBLISHABLE_KEY=...
-#   CLERK_SECRET_KEY=...
-#   CONGRESS_API_KEY=...
-#   CRON_SECRET=...
-#   ANTHROPIC_API_KEY=...
-
-# Run dev server
+bash setup.sh      # installs, creates .env.local; fill in its blanks and run it again
 npm run dev        # http://localhost:3000
 ```
+
+Don't copy the settings from Vercel: they point at the live database, and local testing would change real data. Use your own Supabase project and a Clerk development application. Every variable is listed in [`STATUS.md`](./STATUS.md#environment-variables).
 
 For the brand logo system, after dropping `logo.png` at `public/logo.png`:
 
@@ -269,9 +258,9 @@ npx tsc --noEmit                     # type check (ESLint isn't set up)
 npm run check:model                  # verify Claude model still live
 
 # Prisma
-prisma studio                        # GUI to browse + edit DB rows locally
-prisma generate                      # regenerate client after schema change
+npx prisma generate                  # regenerate client after schema change
 # Schema changes: see "Database migrations" above. Don't use migrate dev, migrate deploy or db pull.
+# To browse rows use the Supabase Table Editor: prisma studio needs a config file we don't have.
 
 # Asset prep
 python3 scripts/prepare-logo.py      # generate all logo derivatives + favicon
