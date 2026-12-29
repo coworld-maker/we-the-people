@@ -38,13 +38,21 @@ npm install   # postinstall runs `prisma generate`
 npm run dev
 ```
 
-For the local database, we recommend creating a free Supabase project and
-applying the schema:
+For the local database, we recommend creating a free Supabase project of your own
+and setting `DATABASE_URL` in `.env.local` to its connection string. Then generate
+the SQL for the whole schema (this connects to no database):
 
 ```bash
-# Set DATABASE_URL to your dev Supabase project's connection string in .env.local
-prisma migrate deploy
+D=$(mktemp -d)
+echo 'export default { datasource: { url: "postgresql://x:x@127.0.0.1:1/x" } }' > "$D/prisma.config.mjs"
+npx prisma migrate diff --config "$D/prisma.config.mjs" --from-empty --to-schema prisma/schema.prisma --script > "$D/schema.sql"
+echo "$D/schema.sql"
 ```
+
+Paste that file into your project's SQL Editor and run it once, while the database
+is empty. Use made-up data only: the SQL doesn't turn on row level security, so
+Supabase's public API may expose these tables. `prisma migrate deploy` and
+`migrate dev` don't work in this repo; the runbook explains why.
 
 See [`docs/RUNBOOK.md`](./docs/RUNBOOK.md) for everything else (syncs,
 troubleshooting, ops).
@@ -110,11 +118,13 @@ Schema is in [`prisma/schema.prisma`](./prisma/schema.prisma).
 For any new column or table:
 
 1. Edit `schema.prisma`.
-2. Run `prisma migrate dev --name short_description` locally — generates a SQL
-   file in `prisma/migrations/`.
+2. Generate the SQL and save it in `prisma/migrations/`, following "Making a
+   schema change" in [`docs/RUNBOOK.md`](./docs/RUNBOOK.md#making-a-schema-change).
+   Don't use `prisma migrate dev`.
 3. Commit both the schema change and the migration file.
-4. The migration runs on next deploy via `prisma migrate deploy` (or sometimes
-   applied manually via Supabase MCP — see [`docs/RUNBOOK.md`](./docs/RUNBOOK.md)).
+4. Say in the PR that it changes the database. **Deploys don't run migrations:** a
+   maintainer applies the SQL to the live database by hand. New tables and columns
+   go in before the PR is merged; removals wait until the code that used them is gone.
 
 If you're touching encrypted fields or PII, please CC a maintainer on the PR.
 

@@ -78,7 +78,7 @@ Nothing right now. Last session ended after privacy compliance commit. The team 
 
 - **State `Representative` records use full state names** (e.g., "California") while everything else uses 2-letter codes. Helpers in `lib/utils/state-codes.ts` bridge this. Long-term: backfill a 2-letter `state` column on `Representative` and use it directly.
 - **`bills/[id]` "Generate analysis" buttons can still appear** if `IntersectionObserver` doesn't fire fast enough — minor edge case, mostly handled by the `triggeredRef` guard.
-- **Migrations applied via Supabase MCP not Prisma history.** `prisma/migrations/` has folders for `add_user_state` and `add_bill_state_impacts` but the prod `_prisma_migrations` table doesn't know about them. If running `prisma migrate deploy` locally against prod, use `prisma migrate resolve --applied …` first.
+- **`prisma/migrations/` is incomplete.** Changes are applied through Supabase, which keeps the record; prod has no Prisma migration history. Don't use `prisma migrate deploy`, `migrate dev` or `migrate resolve`. See [`RUNBOOK.md`](./RUNBOOK.md#database-migrations).
 
 ## Useful links
 

@@ -100,8 +100,8 @@ lib/
 
 prisma/
   schema.prisma          ← models — single source of truth
-  migrations/            ← partial; see STATUS.md note about
-                            Supabase-MCP-applied migrations
+  migrations/            ← incomplete; see "Database migrations"
+                            in RUNBOOK.md
 
 scripts/
   prepare-logo.py        ← generate logo derivatives + favicon
@@ -196,8 +196,8 @@ Four layers stack on every Claude call (`lib/services/aiService.ts`):
 
 The result: AI cost is ~$0.03/month at current scale, not $30. See [`DEVLOG.md`](./DEVLOG.md) "AI cost optimization" for the math.
 
-### Prisma migration history mismatch
-Two migrations (`add_user_state`, `add_bill_state_impacts`) were applied directly to prod via the Supabase migration system, not through Prisma's `_prisma_migrations` table. The schema.prisma is correct; Prisma client works fine; only `prisma migrate deploy` will be confused if you run it against prod. Use `prisma migrate resolve --applied …` to mark them resolved, or just delete the folders from `prisma/migrations/`.
+### Database migrations
+Schema changes are applied to prod by hand through Supabase, whose migration history is the record of what was applied. Prod has no `_prisma_migrations` table, and `prisma/migrations/` is incomplete. Don't use `prisma migrate deploy`, `migrate dev` or `migrate resolve`. Steps: [`RUNBOOK.md`](./RUNBOOK.md#database-migrations).
 
 ### Privacy & data rights
 Every page has Privacy / Terms / Your data links in the footer. The `/account/privacy` page provides:
