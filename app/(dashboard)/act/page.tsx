@@ -76,7 +76,7 @@ export default async function ActPage() {
         <div className="hero-gradient rounded-2xl px-5 py-6 sm:px-8 sm:py-7">
           <div className="flex items-center gap-3 mb-1">
             <Megaphone className="w-5 h-5 text-white/80" />
-            <h1 className="font-display text-xl font-extrabold text-white">Act</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">Act</h1>
           </div>
           <p className="text-sm text-white/70 max-w-xl">
             Reading about a bill is step one. Everything on this page turns what you know

@@ -36,7 +36,7 @@ export default async function MeetYourDelegation({ searchParams }: { searchParam
     <div className="max-w-5xl mx-auto px-4 py-10 space-y-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[--text-muted]">The {ordinal(congress)} Congress</p>
-        <h1 className="font-display text-3xl font-bold text-[--text] mt-1">Meet your delegation</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[--text] mt-1">Meet your delegation</h1>
         <p className="mt-2 text-sm text-[--text-secondary] max-w-2xl">
           Your two senators and your House member: who is new, which committees they sit on, and where their campaign money comes from. From Congress.gov, the congress-legislators project and the FEC.
         </p>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Landmark, ExternalLink, Clock } from 'lucide-react'
+import { calendarDate } from '@/lib/utils/calendarDate'
 
 interface StateLegBill {
   id: string
@@ -21,7 +22,7 @@ function timeAgo(d: string | null): string {
   if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}m ago`
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   if (s < 604800) return `${Math.floor(s / 86400)}d ago`
-  return new Date(d).toLocaleDateString()
+  return calendarDate(d)
 }
 
 export default function StateLegBills({ stateCode, stateName }: { stateCode: string; stateName: string }) {

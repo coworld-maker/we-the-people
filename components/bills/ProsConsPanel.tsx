@@ -14,7 +14,7 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
 
   return (
     <div className="card overflow-hidden">
-      <button onClick={() => setExpanded(!expanded)}
+      <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
         className="w-full px-6 py-4 flex items-center justify-between border-b border-[--border] hover:bg-[--surface-secondary] transition-colors"
       >
         <h2 className="font-display text-sm font-bold text-[--text]">Arguments for &amp; against</h2>
@@ -34,7 +34,7 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
                 <div key={p.id} className="pl-4 py-1 border-l-2 border-[--accent]">
                   <div className="flex items-center gap-2 mb-1.5">
                     <h4 className="text-sm font-semibold text-[--text]">{p.title}</h4>
-                    <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{p.category}</span>
+                    {p.category && <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{p.category}</span>}
                   </div>
                   <p className="text-[15px] text-[--text-secondary] leading-relaxed">{p.description}</p>
                 </div>
@@ -53,7 +53,7 @@ export default function ProsConsPanel({ prosCons }: { prosCons: ProCon[] }) {
                 <div key={c.id} className="pl-4 py-1 border-l-2 border-[#A87F2E]">
                   <div className="flex items-center gap-2 mb-1.5">
                     <h4 className="text-sm font-semibold text-[--text]">{c.title}</h4>
-                    <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{c.category}</span>
+                    {c.category && <span className="badge bg-[--surface] text-[--text-secondary] border border-[--border] text-2xs">{c.category}</span>}
                   </div>
                   <p className="text-[15px] text-[--text-secondary] leading-relaxed">{c.description}</p>
                 </div>

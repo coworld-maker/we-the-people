@@ -35,7 +35,6 @@ export default async function ActionCenterPage() {
             title: 'Register to Vote',
             desc: 'Check your registration status or register online in minutes.',
             href: 'https://vote.org/register-to-vote/',
-            color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200',
             cta: 'Register now',
           },
           {
@@ -43,7 +42,6 @@ export default async function ActionCenterPage() {
             title: 'Check Registration',
             desc: 'Verify your voter registration status is up to date.',
             href: 'https://vote.org/am-i-registered-to-vote/',
-            color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200',
             cta: 'Check status',
           },
           {
@@ -51,7 +49,6 @@ export default async function ActionCenterPage() {
             title: 'Find Polling Place',
             desc: 'Locate your nearest polling station for upcoming elections.',
             href: 'https://vote.org/polling-place-locator/',
-            color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-200',
             cta: 'Find location',
           },
           {
@@ -59,7 +56,6 @@ export default async function ActionCenterPage() {
             title: 'Absentee Ballot',
             desc: 'Request an absentee or mail-in ballot for your state.',
             href: 'https://vote.org/absentee-ballot/',
-            color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200',
             cta: 'Request ballot',
           },
           {
@@ -67,7 +63,6 @@ export default async function ActionCenterPage() {
             title: 'Election Reminders',
             desc: 'Sign up for reminders about registration deadlines and elections.',
             href: 'https://vote.org/election-reminders/',
-            color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200',
             cta: 'Get reminders',
           },
           {
@@ -75,15 +70,14 @@ export default async function ActionCenterPage() {
             title: 'State Voting Info',
             desc: 'Learn your state\'s specific voting rules, ID requirements, and deadlines.',
             href: 'https://vote.org/voter-id-laws/',
-            color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200',
             cta: 'View rules',
           },
         ].map(action => (
           <a key={action.title} href={action.href} target="_blank" rel="noopener noreferrer"
             className="card p-5 group lift"
           >
-            <div className={`w-10 h-10 ${action.bg} rounded-lg flex items-center justify-center mb-4 border ${action.border} group-hover:scale-105 transition-transform`}>
-              <action.icon className={`w-4 h-4 ${action.color}`} />
+            <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center mb-4 border border-accent/15 group-hover:scale-105 transition-transform">
+              <action.icon className="w-4 h-4 text-[--accent]" />
             </div>
             <h3 className="font-display text-sm font-bold text-[--text] mb-1 group-hover:text-[--accent] transition-colors">
               {action.title}

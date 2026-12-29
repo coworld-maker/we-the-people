@@ -245,6 +245,7 @@ export default function YourRepresentatives({ userState }: { userState?: string 
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label="Your 5-digit zip code"
                   inputMode="numeric"
                   maxLength={5}
                   placeholder="5-digit zip code (e.g. 30301)"

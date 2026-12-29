@@ -28,7 +28,7 @@ export default function BillStateSentiment({ billId }: { billId: string }) {
     <div className="card overflow-hidden">
       <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
         <MapPin className="w-4 h-4 text-[--accent]" />
-        <h3 className="font-display text-sm font-bold text-[--text] flex-1">Sentiment by state</h3>
+        <h2 className="font-display text-sm font-bold text-[--text] flex-1">Sentiment by state</h2>
         {data && data.statesWithVotes > 0 && (
           <span className="text-2xs text-[--text-muted]">
             {data.statesWithVotes} {data.statesWithVotes === 1 ? 'state' : 'states'}

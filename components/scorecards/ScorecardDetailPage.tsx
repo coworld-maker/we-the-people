@@ -16,6 +16,8 @@ import StateAlignmentCard from './StateAlignmentCard'
 import RepAvatar from '@/components/ui/RepAvatar'
 import { billPath, billHref } from '@/lib/data/billSlug'
 import { isExpired, EXPIRED_CLS } from '@/lib/bill-status'
+import { formatBillCode } from '@/lib/data/repVotes'
+import { calendarDate } from '@/lib/utils/calendarDate'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -437,7 +439,7 @@ export default function ScorecardDetailPage() {
                           {v.bill?.tldr || v.bill?.shortTitle || v.bill?.title}
                         </p>
                         <p className="text-xs text-[--text-muted] truncate">
-                          {v.bill?.billType} {v.bill?.billNumber}
+                          {formatBillCode(v.bill?.billType, v.bill?.billNumber)}
                           {v.votedAt && ` · ${new Date(v.votedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`}
                           {v.bill?.tldr ? ` · ${v.bill.shortTitle || v.bill.title}` : v.bill?.policyArea ? ` · ${v.bill.policyArea}` : ''}
                         </p>
@@ -563,7 +565,7 @@ export default function ScorecardDetailPage() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-[--text] line-clamp-2">{c.billTitle}</p>
                           <p className="text-xs text-[--text-muted]">
-                            {c.billType} {c.billNumber} · {c.totalCommunityVotes} community votes
+                            {formatBillCode(c.billType, c.billNumber)} ·{c.totalCommunityVotes} community votes
                           </p>
                         </div>
                         <span className={`badge border text-2xs shrink-0 ${
@@ -625,7 +627,7 @@ export default function ScorecardDetailPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
                             <span className="badge bg-[--dark] text-white text-2xs">
-                              {bill.billType} {bill.billNumber}
+                              {formatBillCode(bill.billType, bill.billNumber)}
                             </span>
                             <span className={`badge border text-2xs ${stCls}`}>
                               {exp ? 'Expired' : statusLabel(bill.status)}
@@ -638,7 +640,7 @@ export default function ScorecardDetailPage() {
                             <p className="text-xs text-[--text-muted] mt-0.5">{bill.policyArea}</p>
                           )}
                           <p className="text-xs text-[--text-muted] mt-0.5">
-                            Introduced {new Date(bill.introducedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            Introduced {calendarDate(bill.introducedDate)}
                           </p>
                         </div>
                       </Link>

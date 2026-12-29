@@ -43,6 +43,7 @@ export default function UsernamePicker({ onSet }: { onSet: (username: string) =>
         <div className="flex-1 flex items-center gap-1 px-3 rounded-lg border border-[--border] bg-[--surface] focus-within:ring-2 focus-within:ring-[--accent]">
           <span className="text-sm text-[--text-muted]">@</span>
           <input
+            aria-label="Username"
             value={value}
             onChange={e => { setValue(e.target.value.replace(/[^a-zA-Z0-9_]/g, '')); setError('') }}
             onKeyDown={e => e.key === 'Enter' && save()}

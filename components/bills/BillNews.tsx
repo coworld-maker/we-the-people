@@ -31,7 +31,7 @@ export default async function BillNews({ billId }: { billId: string }) {
       <div className="px-5 py-4 border-b border-[--border] flex items-center gap-2">
         <Newspaper className="w-4 h-4 text-[--accent]" />
         <div>
-          <h3 className="font-display text-sm font-bold text-[--text]">In the news</h3>
+          <h2 className="font-display text-sm font-bold text-[--text]">In the news</h2>
           <p className="text-xs text-[--text-muted]">Coverage of this bill, labeled by source lean</p>
         </div>
       </div>

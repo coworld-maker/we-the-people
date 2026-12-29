@@ -249,7 +249,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
             375×812 phone). Wide screens put the subhead back above the form
             (explicit lg rows) with the large key and lock in the right column. */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E8B33C] mb-4">
+          <p className="text-2xs sm:text-xs font-semibold uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#E8B33C] mb-4">
             Independent · nonpartisan · public record
           </p>
           {/* text-white is explicit: the global h1 rule sets ink colour, which vanished on navy. */}
@@ -459,7 +459,7 @@ export default function CivicHero({ billCount }: { billCount: number }) {
           )}
 
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#B7C1D8]">
-            <span><span className="font-semibold text-white tabular-nums">{billCount.toLocaleString()}</span> bills tracked · Congress.gov</span>
+            {billCount > 0 && <span><span className="font-semibold text-white tabular-nums">{billCount.toLocaleString()}</span> bills tracked · Congress.gov</span>}
             <Link href="/bills" className="inline-flex items-center gap-1 min-h-[44px] font-semibold text-white hover:text-[#E8B33C] transition-colors">
               Browse bills <ArrowRight className="w-4 h-4" />
             </Link>

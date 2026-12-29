@@ -111,7 +111,7 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
               {/* "Who funds the sponsors?" on a bill page invited the reading that
                   this money is tied to THIS bill. It is general campaign money for
                   a whole election cycle. */}
-              <h3 className="font-display text-sm font-bold text-[--text]">Who funds the sponsors&apos; campaigns?</h3>
+              <h2 className="font-display text-sm font-bold text-[--text]">Who funds the sponsors&apos; campaigns?</h2>
               <p className="text-2xs text-[--text-muted] mt-0.5">Individual contributions, grouped by employer · FEC</p>
             </div>
           </div>
@@ -201,9 +201,9 @@ export default async function LobbyingPanel({ bill }: { bill: any }) {
       {/* Section B: Who's lobbying this bill */}
       <div className="card overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
-          <Users className="w-4 h-4 text-purple-500 shrink-0" />
+          <Users className="w-4 h-4 text-[--accent] shrink-0" />
           <div>
-            <h3 className="font-display text-sm font-bold text-[--text]">Who's lobbying this bill?</h3>
+            <h2 className="font-display text-sm font-bold text-[--text]">Who's lobbying this bill?</h2>
             {/* The truncation notice sits here, not in the footer: it defines what
                 the list below IS, so it has to be read before the rows. Ten rows
                 under a "32 lobbying firms" badge with the gap explained only in

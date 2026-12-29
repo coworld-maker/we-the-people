@@ -110,9 +110,9 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
       {stats.citizenCount >= MIN_CITIZENS_FOR_STATS && (
       <div className="grid grid-cols-3 gap-4 mb-8">
         {[
-          { icon: Users, label: 'Citizens', value: stats.citizenCount, accent: 'text-[--accent]' },
-          { icon: VoteIcon, label: 'Votes cast', value: stats.totalVotes, accent: 'text-emerald-600' },
-          { icon: MessageSquare, label: 'Discussions', value: stats.totalDiscussions, accent: 'text-purple-600' },
+          { icon: Users, label: 'Citizens', value: stats.citizenCount },
+          { icon: VoteIcon, label: 'Votes cast', value: stats.totalVotes },
+          { icon: MessageSquare, label: 'Discussions', value: stats.totalDiscussions },
         ].map(s => (
           <div key={s.label} className="card p-4 sm:p-5">
             <div className="flex items-center gap-2 mb-1.5">
@@ -121,7 +121,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
             </div>
             {s.value === 0
               ? <p className="font-display text-sm sm:text-base font-semibold text-[--text-muted] pt-1">None yet</p>
-              : <p className={`font-display text-xl sm:text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
+              : <p className="font-display text-xl sm:text-2xl font-extrabold text-[--accent]">{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>
@@ -210,7 +210,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
           {discussions.length > 0 && (
             <div className="card overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-purple-500" />
+                <MessageSquare className="w-4 h-4 text-[--accent]" />
                 <h2 className="font-display text-sm font-bold text-[--text]">Recent discussions from {stateName}</h2>
               </div>
               <div className="divide-y divide-[--border]">
@@ -218,7 +218,7 @@ export default async function StatePage({ params }: { params: Promise<{ code: st
                   <Link key={disc.id} href={billPath(disc.bill)}
                     className="group flex items-start gap-3 px-5 py-3.5 hover:bg-[--surface-secondary] transition-colors"
                   >
-                    <div className="w-7 h-7 bg-purple-50 rounded-full flex items-center justify-center text-2xs font-bold text-purple-600 shrink-0">
+                    <div className="w-7 h-7 bg-[--accent-light] rounded-full flex items-center justify-center text-2xs font-bold text-[--accent] shrink-0">
                       {(disc.user?.displayName || 'Citizen').replace('@', '').charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">

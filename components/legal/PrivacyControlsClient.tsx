@@ -181,6 +181,7 @@ export default function PrivacyControlsClient() {
               </p>
               <input
                 type="text"
+                aria-label="Type DELETE to confirm"
                 value={deleteConfirm}
                 onChange={e => setDeleteConfirm(e.target.value)}
                 placeholder="DELETE"

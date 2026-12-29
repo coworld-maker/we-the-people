@@ -66,7 +66,7 @@ export default async function ElectionsPage() {
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-2">
           <Vote className="w-5 h-5 text-[--accent]" />
-          <h1 className="font-display text-2xl font-extrabold text-[--text]">Elections</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text]">Elections</h1>
         </div>
         <p className="text-sm text-[--text-secondary]">
           2026 midterm results, upcoming runoffs and special elections
@@ -181,7 +181,7 @@ export default async function ElectionsPage() {
       {/* Key Governor races */}
       <section className="mb-8">
         <div className="flex items-center gap-2 mb-4">
-          <MapPin className="w-4 h-4 text-purple-500" />
+          <MapPin className="w-4 h-4 text-[--accent]" />
           <h2 className="font-display text-lg font-bold text-[--text]">Key Governor Races — Results</h2>
           <span className="text-xs text-[--text-muted] ml-auto">Closest pre-election ratings first</span>
         </div>
@@ -198,7 +198,7 @@ export default async function ElectionsPage() {
                 rel="noopener noreferrer"
                 className="card group flex items-start gap-3 p-4 hover:border-[--accent] transition-all"
               >
-                <div className="w-10 h-10 bg-[--surface-secondary] rounded-xl flex items-center justify-center shrink-0 font-display font-extrabold text-sm text-purple-600 group-hover:bg-purple-50 transition-colors">
+                <div className="w-10 h-10 bg-[--surface-secondary] rounded-xl flex items-center justify-center shrink-0 font-display font-extrabold text-sm text-[--accent] group-hover:bg-[--accent-light] transition-colors">
                   {race.state}
                 </div>
                 <div className="flex-1 min-w-0">

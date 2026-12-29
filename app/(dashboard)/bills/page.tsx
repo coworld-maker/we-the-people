@@ -315,7 +315,7 @@ export default async function BillsPage({
       {/* Count, ceremonial note and title on two lines (was four rows plus a
           List / By policy area toggle that duplicated the "By topic" pill). */}
       <div className="mb-4">
-        <h1 className="font-display text-2xl font-extrabold text-[--text]">Bills</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text]">Bills</h1>
         <p className="text-sm text-[--text-secondary] mt-1">
           {total.toLocaleString()} bill{total !== 1 ? 's' : ''} · the {currentCongress}th Congress is in session
           {groupByPolicy && grouped && <> · {grouped.length} polic{grouped.length === 1 ? 'y area' : 'y areas'}</>}

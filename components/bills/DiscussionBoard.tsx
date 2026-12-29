@@ -54,8 +54,9 @@ function ReportControl({ discussionId }: { discussionId: string }) {
   return (
     <div className="ml-auto relative">
       <button onClick={() => setOpen(o => !o)}
-        className="opacity-0 group-hover/comment:opacity-100 transition-opacity text-[--text-muted] hover:text-amber-600"
+        className="p-1.5 -m-1.5 transition-colors text-[--text-muted] hover:text-amber-600"
         title="Report comment"
+        aria-label="Report comment"
       >
         <Flag className="w-3.5 h-3.5" />
       </button>
@@ -125,8 +126,9 @@ function Comment({ c, billId, onRefresh, depth=0, isAdmin, signedOut=false }: { 
           {isAdmin ? (
             !confirmDelete && (
               <button onClick={() => setConfirmDelete(true)}
-                className="ml-auto opacity-0 group-hover/comment:opacity-100 transition-opacity text-[--text-muted] hover:text-red-500"
+                className="ml-auto p-1.5 -my-1.5 -mr-1.5 transition-colors text-[--text-muted] hover:text-red-500"
                 title="Delete comment (moderator)"
+                aria-label="Delete comment (moderator)"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -176,9 +178,11 @@ function Comment({ c, billId, onRefresh, depth=0, isAdmin, signedOut=false }: { 
         {showReply && (
           <div className="mt-3 flex gap-2">
             <input value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => e.key==='Enter' && handleReply()}
+              aria-label={`Reply to ${name(c.user)}`}
               placeholder="Write a reply..." maxLength={2000}
               className="flex-1 px-3 py-2 text-sm border border-[--border] rounded-lg focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none text-[--text] placeholder-[--text-muted]" />
             <button onClick={handleReply} disabled={submitting||!reply.trim()}
+              aria-label="Post reply"
               className="btn-primary px-3 py-2 disabled:opacity-40">
               <Send className="w-3.5 h-3.5" />
             </button>
@@ -285,6 +289,7 @@ export default function DiscussionBoard({ billId }: { billId: string }) {
             as a second form. */}
         <div hidden={signedOut || typeof username !== 'string'} className="mb-6">
           <textarea value={text} onChange={e => setText(e.target.value)}
+            aria-label="Your comment"
             placeholder="Share your perspective. Be respectful and constructive."
             maxLength={2000} rows={3}
             className="w-full px-4 py-3 border border-[--border] rounded-lg text-[15px] resize-none text-[--text] placeholder-[--text-muted] focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"

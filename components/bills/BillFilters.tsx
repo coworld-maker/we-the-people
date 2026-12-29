@@ -87,6 +87,7 @@ export default function BillFilters({ policyAreas, userState, stateFromAccount, 
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[--text-muted]" />
           <input
             type="text"
+            aria-label="Search bills"
             placeholder="Search bills…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -136,6 +137,7 @@ export default function BillFilters({ policyAreas, userState, stateFromAccount, 
       {/* Row 2 — Dropdowns */}
       <div className="flex flex-wrap gap-2">
         <select
+          aria-label="Filter by status"
           value={status}
           onChange={e => { setStatus(e.target.value); apply({ status: e.target.value }) }}
           className="px-3 py-2 border border-[--border] rounded-lg text-sm text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"
@@ -152,6 +154,7 @@ export default function BillFilters({ policyAreas, userState, stateFromAccount, 
         </select>
 
         <select
+          aria-label="Filter by year"
           value={year}
           onChange={e => { setYear(e.target.value); apply({ year: e.target.value }) }}
           className="px-3 py-2 border border-[--border] rounded-lg text-sm text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"
@@ -161,6 +164,7 @@ export default function BillFilters({ policyAreas, userState, stateFromAccount, 
         </select>
 
         <select
+          aria-label="Filter by policy area"
           value={policyArea}
           onChange={e => { setPolicyArea(e.target.value); apply({ policyArea: e.target.value }) }}
           className="px-3 py-2 border border-[--border] rounded-lg text-sm text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none max-w-[220px] truncate"
@@ -171,6 +175,7 @@ export default function BillFilters({ policyAreas, userState, stateFromAccount, 
 
         {signedIn && (
           <select
+            aria-label="Filter by your votes"
             value={voted}
             onChange={e => { setVoted(e.target.value); apply({ voted: e.target.value }) }}
             className="px-3 py-2 border border-[--border] rounded-lg text-sm text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"

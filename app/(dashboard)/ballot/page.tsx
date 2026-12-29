@@ -29,7 +29,7 @@ export default function BallotIndexPage() {
             November 3, 2026 · Results
           </span>
         </div>
-        <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white mb-2">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
           2026 election results by state
         </h1>
         <p className="text-sm text-white/75">

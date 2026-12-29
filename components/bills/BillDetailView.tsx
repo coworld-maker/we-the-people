@@ -40,6 +40,7 @@ import BillNews from '@/components/bills/BillNews'
 import PageViewTracker from '@/components/ui/PageViewTracker'
 import { billSeoTitle, billSeoDescription, billJsonLd, jsonLdScript } from '@/lib/seo/billSeo'
 import { proceduralNote, plainAction } from '@/lib/utils/latestAction'
+import { calendarDate } from '@/lib/utils/calendarDate'
 
 const SECTIONS = [
   { id: 'timeline',   label: 'Timeline' },
@@ -151,11 +152,11 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
           {bill.shortTitle || bill.title}
         </h1>
         {bill.shortTitle && bill.title !== bill.shortTitle && <p className="text-white/60 text-sm mb-3">{bill.title}</p>}
-        <div className="flex items-center gap-5 text-sm text-white/70 flex-wrap">
-          <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Introduced {new Date(bill.introducedDate).toLocaleDateString()}</span>
+        <div className="flex items-center gap-x-5 gap-y-2 text-sm text-white/70 flex-wrap">
+          <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Introduced {calendarDate(bill.introducedDate)}</span>
           {(bill as any).latestActionDate && (
             <span className="flex items-center gap-1">
-              <RefreshCw className="w-3.5 h-3.5" /> Updated {new Date((bill as any).latestActionDate).toLocaleDateString()}
+              <RefreshCw className="w-3.5 h-3.5" /> Last action {calendarDate((bill as any).latestActionDate)}
             </span>
           )}
           <a href={congressGovUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
@@ -194,7 +195,6 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
       )}
 
       <TrustBar
-        lastActionDate={(bill as any).latestActionDate?.toISOString() ?? null}
         lobbyingFirmCount={(bill as any).lobbyingFirmCount ?? null}
         lobbyingCountPartial={!!(bill as any).lobbyingCountPartial}
       />
@@ -287,7 +287,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
             /* Ungated aha moment — show community stats + sign-up CTA */
             <div id="vote" className="card overflow-hidden">
               <div className="px-5 py-4 border-b border-[--border]">
-                <h3 className="font-display text-sm font-bold text-[--text]">Add your voice</h3>
+                <h2 className="font-display text-sm font-bold text-[--text]">Add your voice</h2>
                 {/* At 0, "0 citizens have already voted" over three 0% bars made the
                     site look empty; say it plainly and skip the bars. */}
                 <p className="text-xs text-[--text-muted] mt-0.5">
@@ -314,9 +314,9 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
                 ))}
                 <Link href={`/sign-up?redirect_url=${billPath(bill)}`}
                   className="btn-primary w-full text-center mt-4 flex items-center justify-center gap-2">
-                  <LogIn className="w-4 h-4" /> Sign up to vote &amp; see your rep's position
+                  <LogIn className="w-4 h-4" /> Sign up to vote
                 </Link>
-                <p className="text-2xs text-[--text-muted] text-center">Free · No spam · See how your representatives voted</p>
+                <p className="text-2xs text-[--text-muted] text-center">Free · No spam · See how your reps voted</p>
               </div>
             </div>
           )}
@@ -329,7 +329,7 @@ export default async function BillDetailView({ id, viewer }: { id: string; viewe
 
           {bill.subjects && bill.subjects.length > 0 && (
             <div className="card p-5">
-              <h3 className="font-display text-sm font-bold text-[--text] mb-3">Topics</h3>
+              <h2 className="font-display text-sm font-bold text-[--text] mb-3">Topics</h2>
               <div className="flex flex-wrap gap-1.5">
                 {bill.subjects.map((s: string, i: number) => (
                   <span key={i} className="badge bg-[--surface-secondary] text-[--text-secondary] border border-[--border]">{s}</span>

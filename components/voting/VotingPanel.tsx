@@ -87,7 +87,7 @@ function ContactPanel({ position, billTitle }: { position: string; billTitle: st
 
   return (
     <div className="mt-3 p-3.5 bg-[--surface-secondary] rounded-xl border border-[--border]">
-      <p className="text-xs font-semibold text-[--text] mb-2.5">📬 Let your rep know</p>
+      <p className="text-xs font-semibold text-[--text] mb-2.5">Let your rep know</p>
       <div className="flex gap-2 mb-2">
         <button
           onClick={copyLetter}
@@ -199,7 +199,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
       <Confetti active={showConfetti} />
       <div className="card overflow-hidden" id="vote">
         <div className="bg-[--accent] px-5 py-3.5 flex items-center justify-between">
-          <h3 className="font-display text-sm font-bold text-white">Cast your vote</h3>
+          <h2 className="font-display text-sm font-bold text-white">Cast your vote</h2>
           {submitted && pageUrl && (
             <ShareButton
               url={pageUrl}
@@ -287,6 +287,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
               <div className="space-y-2 mb-4">
                 {OPTIONS.map(o => (
                   <button key={o.value} onClick={() => setPosition(o.value)}
+                    aria-pressed={position === o.value}
                     className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left ${
                       position === o.value ? o.selectedCard : 'border-[--border] hover:border-[--border-medium]'
                     }`}
@@ -301,6 +302,7 @@ export default function VotingPanel({ billId, billTitle, currentVote, communityS
               </div>
 
               <textarea
+                aria-label="Your reasoning (optional)"
                 value={reasoning}
                 onChange={e => setReasoning(e.target.value)}
                 placeholder="Your reasoning (optional)"

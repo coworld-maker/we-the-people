@@ -169,7 +169,7 @@ export default async function DashboardPage() {
         <div className="hero-gradient rounded-2xl px-5 py-6 sm:px-8 sm:py-7">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-display text-xl font-extrabold text-white mb-1">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1">
                 Welcome back, {user.firstName || 'Citizen'}
               </h1>
               <p className="text-sm text-white/70">
@@ -218,10 +218,10 @@ export default async function DashboardPage() {
       <FadeIn delay={0.1}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { icon: Vote, label: 'Votes', value: profile.stats.totalVotes, color: 'text-[--accent]' },
-            { icon: MessageSquare, label: 'Comments', value: profile.stats.totalComments, color: 'text-purple-600' },
-            { icon: Award, label: 'Badges', value: `${earnedBadges}/${serializedBadges.length}`, color: 'text-amber-600' },
-            { icon: Calendar, label: 'Member for', value: daysSinceJoin < 1 ? 'Today' : `${daysSinceJoin}d`, color: 'text-emerald-600' },
+            { icon: Vote, label: 'Votes', value: profile.stats.totalVotes },
+            { icon: MessageSquare, label: 'Comments', value: profile.stats.totalComments },
+            { icon: Award, label: 'Badges', value: `${earnedBadges}/${serializedBadges.length}` },
+            { icon: Calendar, label: 'Member for', value: daysSinceJoin < 1 ? 'Today' : `${daysSinceJoin}d` },
           ].map(s => (
             <div key={s.label} className="card p-5">
               <div className="flex items-center gap-2 mb-2">
@@ -230,7 +230,7 @@ export default async function DashboardPage() {
               </div>
               {s.value === 0
                 ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
-                : <p className={`font-display text-2xl font-extrabold ${s.color}`}>{s.value}</p>}
+                : <p className="font-display text-2xl font-extrabold text-[--accent]">{s.value}</p>}
             </div>
           ))}
         </div>
@@ -349,7 +349,7 @@ export default async function DashboardPage() {
               <div className="relative pl-6 border-l-2 border-[--surface-tertiary] space-y-4">
                 {profile.recentActivity.slice(0, 8).map((a, i) => (
                   <div key={i} className="relative">
-                    <div className="absolute -left-[25px] top-1 w-3 h-3 bg-[--surface] border-2 border-[--accent] rounded-full" />
+                    <div className="absolute -left-[31px] top-1 w-3 h-3 bg-[--surface] border-2 border-[--accent] rounded-full" />
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                       <p className="text-sm text-[--text] leading-snug">{a.text}</p>
                       <span className="text-xs text-[--text-muted] shrink-0">{new Date(a.date).toLocaleDateString()}</span>

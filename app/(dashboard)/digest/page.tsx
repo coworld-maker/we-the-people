@@ -26,7 +26,7 @@ export default async function DigestPage({ searchParams }: { searchParams: Promi
         </div>
       )}
       <div>
-        <h1 className="font-display text-2xl font-bold text-[--text]">How did your members of Congress vote this week?</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[--text]">How did your members of Congress vote this week?</h1>
         <p className="mt-2 text-sm text-[--text-secondary]">
           One email every Monday covering your two senators and your House member: each vote they cast on a bill, what the vote was for, and a link to the House Clerk or senate.gov record. Nonpartisan, no commentary.
         </p>

@@ -26,7 +26,7 @@ export default function StatesIndexPage() {
           <MapPin className="w-5 h-5 text-white/80" aria-hidden="true" />
           <span className="text-xs font-semibold uppercase tracking-wider text-white/70">By state</span>
         </div>
-        <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white mb-2">States</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">States</h1>
         <p className="text-sm text-white/75">
           The bills people in each state care about, that state&rsquo;s delegation, and how its
           members have voted.

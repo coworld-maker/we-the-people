@@ -14,6 +14,7 @@ import { toPublicAuthor } from '@/lib/data/discussionAuthor'
 import { STATE_IMPACT_HIGH } from '@/lib/data/state-impact-weights'
 import { billPath } from '@/lib/data/billSlug'
 import { plainAction } from '@/lib/utils/latestAction'
+import { calendarDate } from '@/lib/utils/calendarDate'
 
 export const metadata = {
   title: 'News & Activity',
@@ -108,7 +109,7 @@ export default async function NewsPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-extrabold text-[--text]">News & Activity</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text]">News & Activity</h1>
         <p className="text-sm text-[--text-secondary] mt-1">Press coverage of Congress, plus platform engagement</p>
       </div>
 
@@ -126,10 +127,10 @@ export default async function NewsPage() {
       {/* Platform pulse */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { icon: FileText,    label: 'Bills tracked', value: totalBills,       accent: 'text-[--accent]' },
-          { icon: VoteIcon,    label: 'Votes cast',    value: totalVotes,       accent: 'text-emerald-600' },
-          { icon: MessageSquare, label: 'Comments',    value: totalDiscussions, accent: 'text-purple-600' },
-          { icon: TrendingUp,  label: 'Citizens',      value: totalUsers,       accent: 'text-amber-600' },
+          { icon: FileText,      label: 'Bills tracked', value: totalBills },
+          { icon: VoteIcon,      label: 'Votes cast',    value: totalVotes },
+          { icon: MessageSquare, label: 'Comments',      value: totalDiscussions },
+          { icon: TrendingUp,    label: 'Citizens',      value: totalUsers },
         ].map(s => (
           <div key={s.label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
@@ -138,7 +139,7 @@ export default async function NewsPage() {
             </div>
             {s.value === 0
               ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
-              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
+              : <p className="font-display text-2xl font-extrabold text-[--accent]">{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>
@@ -151,7 +152,7 @@ export default async function NewsPage() {
           {stateImpactBills.length > 0 && (
             <div className="card overflow-hidden">
               <div className="px-6 py-4 border-b border-[--border] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-orange-500" />
+                <MapPin className="w-4 h-4 text-[--accent]" />
                 <h2 className="font-display text-sm font-bold text-[--text]">Affecting {userState}</h2>
                 <span className="ml-auto text-xs text-[--text-muted]">High-impact bills for your state</span>
               </div>
@@ -217,7 +218,7 @@ export default async function NewsPage() {
                       )}
                       {bill.latestActionDate && (
                         <p className="text-xs text-[--text-muted] mt-1.5 flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {new Date(bill.latestActionDate).toLocaleDateString()}
+                          <Clock className="w-3 h-3" /> {calendarDate(bill.latestActionDate)}
                         </p>
                       )}
                     </div>
@@ -232,7 +233,7 @@ export default async function NewsPage() {
           {recentDiscussions.length > 0 && (
             <div className="card overflow-hidden">
               <div className="px-6 py-4 border-b border-[--border] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-purple-500" />
+                <MessageSquare className="w-4 h-4 text-[--accent]" />
                 <h2 className="font-display text-sm font-bold text-[--text]">Recent Discussions</h2>
               </div>
               <div className="divide-y divide-[--border]">
@@ -240,7 +241,7 @@ export default async function NewsPage() {
                   <Link key={disc.id} href={billPath(disc.bill)}
                     className="group flex items-start gap-3 px-6 py-4 hover:bg-[--surface-secondary] transition-colors"
                   >
-                    <div className="w-8 h-8 bg-purple-50 rounded-full flex items-center justify-center text-xs font-bold text-purple-600 shrink-0">
+                    <div className="w-8 h-8 bg-[--accent-light] rounded-full flex items-center justify-center text-xs font-bold text-[--accent] shrink-0">
                       {toPublicAuthor(disc.user).displayName.replace('@', '').charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -274,7 +275,7 @@ export default async function NewsPage() {
           {mostViewedBills.length > 0 && (
             <div className="card overflow-hidden">
               <div className="px-6 py-4 border-b border-[--border] flex items-center gap-2">
-                <Eye className="w-4 h-4 text-sky-500" />
+                <Eye className="w-4 h-4 text-[--accent]" />
                 <h2 className="font-display text-sm font-bold text-[--text]">Most Viewed on Congress.gov</h2>
               </div>
               <div className="divide-y divide-[--border]">

@@ -35,7 +35,7 @@ export default async function RelatedBills({ billId, policyArea }: Props) {
       <div className="px-5 py-4 border-b border-[--border] flex items-center gap-2">
         <Grid3X3 className="w-4 h-4 text-[--accent]" />
         <div>
-          <h3 className="font-display text-sm font-bold text-[--text]">More on {policyArea}</h3>
+          <h2 className="font-display text-sm font-bold text-[--text]">More on {policyArea}</h2>
           <p className="text-xs text-[--text-muted]">Other bills in this policy area</p>
         </div>
       </div>

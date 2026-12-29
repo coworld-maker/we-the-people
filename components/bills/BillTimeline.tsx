@@ -218,7 +218,7 @@ export default function BillTimeline({
       )}
 
       {/* ── Horizontal stepper ─────────────────────────────────────────── */}
-      <div className="px-3 sm:px-5 pt-5 pb-4 overflow-x-auto">
+      <div className="px-3 sm:px-5 pt-5 pb-4 overflow-x-auto scrollbar-hide">
         <ol className="flex items-start justify-between gap-1 min-w-[640px] relative">
           {/* Progress line behind the dots */}
           <span
@@ -283,7 +283,7 @@ export default function BillTimeline({
             {details.title.toLowerCase() !== STAGES[selectedIdx].label.toLowerCase() && ` — ${details.title}`}
           </h3>
           {details.date && (
-            <span className="text-2xs text-[--text-muted] flex items-center gap-0.5">
+            <span className="text-2xs text-[--text-muted] flex items-center gap-1 whitespace-nowrap shrink-0">
               <Calendar className="w-3 h-3" /> {fmtDate(details.date)}
             </span>
           )}

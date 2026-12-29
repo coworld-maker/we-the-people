@@ -48,8 +48,8 @@ export default function RepFinder() {
       <div className="card p-5 mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
-            <label className="text-xs font-medium text-[--text-muted] uppercase tracking-wider mb-1.5 block">State</label>
-            <select value={state} onChange={e => setState(e.target.value)}
+            <label htmlFor="rep-finder-state" className="text-xs font-medium text-[--text-muted] uppercase tracking-wider mb-1.5 block">State</label>
+            <select id="rep-finder-state" value={state} onChange={e => setState(e.target.value)}
               className="w-full px-3 py-2.5 border border-[--border] rounded-lg text-sm text-[--text] bg-[--surface] cursor-pointer focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"
             >
               <option value="">Select your state...</option>
@@ -57,8 +57,8 @@ export default function RepFinder() {
             </select>
           </div>
           <div className="flex-1">
-            <label className="text-xs font-medium text-[--text-muted] uppercase tracking-wider mb-1.5 block">Address (optional)</label>
-            <input type="text" placeholder="123 Main St, City, State" value={address}
+            <label htmlFor="rep-finder-address" className="text-xs font-medium text-[--text-muted] uppercase tracking-wider mb-1.5 block">Address (optional)</label>
+            <input id="rep-finder-address" type="text" placeholder="123 Main St, City, State" value={address}
               onChange={e => setAddress(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
               className="w-full px-3 py-2.5 border border-[--border] rounded-lg text-sm text-[--text] placeholder-[--text-muted] focus:ring-2 focus:ring-[--accent] focus:border-[--accent] outline-none"

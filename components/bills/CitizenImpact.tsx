@@ -33,7 +33,7 @@ export default function CitizenImpact({ totalVotes }: Props) {
       {/* Header */}
       <div className="px-6 py-4 border-b border-[--border] flex items-center gap-2">
         <Users className="w-4 h-4 text-[--accent] shrink-0" />
-        <h3 className="font-display text-sm font-bold text-[--text]">What your vote does</h3>
+        <h2 className="font-display text-sm font-bold text-[--text]">What your vote does</h2>
       </div>
 
       <div className="p-5 space-y-5">

@@ -295,10 +295,10 @@ export default function DocumentViewer() {
                     {Object.entries(aiExplanations)
                       .filter(([k]) => k.startsWith(`${section.id}-sel-`))
                       .map(([key, explanation]) => (
-                        <div key={key} className="mt-3 p-4 bg-purple-50 rounded-lg border border-purple-100">
+                        <div key={key} className="mt-3 p-4 bg-[--accent-light] rounded-lg border border-accent/15">
                           <div className="flex items-center gap-2 mb-2">
-                            <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                            <span className="text-xs font-bold text-purple-600 uppercase tracking-wider">
+                            <Sparkles className="w-3.5 h-3.5 text-[--accent]" />
+                            <span className="text-xs font-bold text-[--accent]uppercase tracking-wider">
                               Selected Passage
                             </span>
                           </div>

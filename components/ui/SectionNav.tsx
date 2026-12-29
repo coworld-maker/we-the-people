@@ -29,8 +29,10 @@ export default function SectionNav({ sections }: { sections: NavSection[] }) {
   function scrollTo(id: string) {
     const el = document.getElementById(id)
     if (!el) return
-    // 56px sticky nav + 16px breathing room
-    const top = el.getBoundingClientRect().top + window.scrollY - 72
+    // 56px sticky nav + 16px breathing room, plus the phone-only section menu
+    // stuck under it (0 when hidden), which used to cover the heading.
+    const subnav = document.querySelector<HTMLElement>('nav[aria-label="Section"]')?.offsetHeight ?? 0
+    const top = el.getBoundingClientRect().top + window.scrollY - 72 - subnav
     window.scrollTo({ top, behavior: 'smooth' })
     setActive(id)
   }

@@ -6,6 +6,7 @@ import {
   Landmark, AlertCircle, Loader2, Globe,
 } from 'lucide-react'
 import Link from 'next/link'
+import { calendarDate } from '@/lib/utils/calendarDate'
 
 const STATE_NAMES: Record<string, string> = {
   AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',
@@ -42,7 +43,7 @@ function timeAgo(d: string | null): string {
   if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}m ago`
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   if (s < 604800) return `${Math.floor(s / 86400)}d ago`
-  return new Date(d).toLocaleDateString()
+  return calendarDate(d)
 }
 
 function classLabel(cls: string): string {
@@ -99,13 +100,14 @@ export default function StateBillsBrowser() {
     <div className="space-y-6">
       {/* State picker */}
       <div className="card p-6">
-        <label className="block text-sm font-semibold text-[--text] mb-3">
+        <label htmlFor="state-bills-state" className="block text-sm font-semibold text-[--text] mb-3">
           Select a state to browse its legislature
         </label>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[--text-muted] pointer-events-none" />
             <select
+              id="state-bills-state"
               value={selectedState}
               onChange={e => handleStateChange(e.target.value)}
               className="w-full pl-9 pr-4 py-2.5 text-sm border border-[--border] rounded-lg bg-[--surface] text-[--text] appearance-none focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-[--accent] transition-colors cursor-pointer"
@@ -121,6 +123,7 @@ export default function StateBillsBrowser() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[--text-muted] pointer-events-none" />
               <input
                 type="text"
+                aria-label="Filter bills"
                 value={filter}
                 onChange={e => setFilter(e.target.value)}
                 placeholder="Filter bills…"

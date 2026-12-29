@@ -71,7 +71,7 @@ export default async function PolicyAreasPage() {
       {/* Header */}
       <div className="mb-8 flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-[--text]">Policy Areas</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text]">Policy Areas</h1>
           <p className="text-sm text-[--text-secondary] mt-1">
             {areas.length} policy areas covering {totalBills.toLocaleString()} categorized bills
             {' '}· the newest bills get an area once the Library of Congress assigns one
@@ -96,9 +96,9 @@ export default async function PolicyAreasPage() {
         {[
           // "Total bills" was the categorized subset (7,927 vs 8,145 elsewhere),
           // and "Total votes" means citizen votes on this site, not Congress's.
-          { icon: FileText, label: 'Categorized bills', value: totalBills, accent: 'text-[--accent]' },
-          { icon: Vote, label: 'Citizen votes', value: totalVotes, accent: 'text-purple-600' },
-          { icon: TrendingUp, label: 'Policy areas', value: areas.length, accent: 'text-emerald-600' },
+          { icon: FileText, label: 'Categorized bills', value: totalBills },
+          { icon: Vote, label: 'Citizen votes', value: totalVotes },
+          { icon: TrendingUp, label: 'Policy areas', value: areas.length },
         ].map(s => (
           <div key={s.label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
@@ -107,7 +107,7 @@ export default async function PolicyAreasPage() {
             </div>
             {s.value === 0
               ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
-              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
+              : <p className="font-display text-2xl font-extrabold text-[--accent]">{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>

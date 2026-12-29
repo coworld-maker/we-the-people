@@ -9,6 +9,7 @@
  * Keep the section lists in sync with NAV_ITEMS in NavBar.tsx.
  */
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { track } from '@/lib/track'
@@ -58,12 +59,25 @@ function isActive(pathname: string, href: string) {
 export default function MobileSectionNav() {
   const pathname = usePathname()
   const section = SECTIONS.find(s => s.match.some(p => pathname === p || pathname.startsWith(p + '/')))
+  const navRef = useRef<HTMLElement>(null)
+
+  // The last chips start off-screen on a phone: bring the current one into view.
+  // Sets scrollLeft (not scrollIntoView) so the page itself never moves.
+  useEffect(() => {
+    const nav = navRef.current
+    const chip = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !chip) return
+    const n = nav.getBoundingClientRect(), c = chip.getBoundingClientRect()
+    if (c.right > n.right || c.left < n.left) nav.scrollLeft += c.left - n.left - (n.width - c.width) / 2
+  }, [pathname])
+
   if (!section || section.items.length < 2) return null
 
   return (
     <nav
+      ref={navRef}
       aria-label="Section"
-      className="md:hidden sticky top-14 z-40 -mx-5 px-4 py-2 bg-surface/95 backdrop-blur border-b border-[--border] overflow-x-auto"
+      className="md:hidden sticky top-14 z-40 -mx-5 -mt-4 mb-5 px-5 py-2 bg-surface/95 backdrop-blur border-b border-[--border] overflow-x-auto scrollbar-hide"
     >
       <div className="flex items-center gap-2 w-max">
         {section.items.map(item => {

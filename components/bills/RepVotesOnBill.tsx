@@ -50,9 +50,9 @@ export default async function RepVotesOnBill({
   return (
     <div className="card overflow-hidden">
       <div className="px-5 py-3.5 border-b border-[--border]">
-        <h3 className="font-display text-sm font-bold text-[--text]">
+        <h2 className="font-display text-sm font-bold text-[--text]">
           How your representatives voted
-        </h3>
+        </h2>
         <p className="text-2xs text-[--text-muted] mt-0.5">{userState} delegation</p>
       </div>
 

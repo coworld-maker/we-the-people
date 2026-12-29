@@ -72,19 +72,19 @@ export default async function TransparencyPage() {
       {/* Core metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { icon: Users, label: 'Registered citizens', value: totalUsers, accent: 'text-[--accent]' },
-          { icon: Vote, label: 'Votes cast', value: totalVotes, accent: 'text-emerald-600' },
-          { icon: MessageSquare, label: 'Discussion comments', value: totalDiscussions, accent: 'text-purple-600' },
-          { icon: FileText, label: 'Bills tracked', value: totalBills, accent: 'text-amber-600' },
+          { icon: Users, label: 'Registered citizens', value: totalUsers },
+          { icon: Vote, label: 'Votes cast', value: totalVotes },
+          { icon: MessageSquare, label: 'Discussion comments', value: totalDiscussions },
+          { icon: FileText, label: 'Bills tracked', value: totalBills },
         ].map(s => (
           <div key={s.label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
-              <s.icon className="w-4 h-4 text-[--text-muted]" />
+              <s.icon className="w-4 h-4 shrink-0 text-[--text-muted]" />
               <span className="text-xs font-medium text-[--text-muted] uppercase tracking-wider">{s.label}</span>
             </div>
             {s.value === 0
               ? <p className="font-display text-base font-semibold text-[--text-muted] pt-1.5">None yet</p>
-              : <p className={`font-display text-2xl font-extrabold ${s.accent}`}>{s.value.toLocaleString()}</p>}
+              : <p className="font-display text-2xl font-extrabold text-[--accent]">{s.value.toLocaleString()}</p>}
           </div>
         ))}
       </div>
@@ -158,7 +158,7 @@ export default async function TransparencyPage() {
         ].map(m => (
           <div key={m.label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
-              <m.icon className="w-4 h-4 text-[--text-muted]" />
+              <m.icon className="w-4 h-4 shrink-0 text-[--text-muted]" />
               <span className="text-xs font-medium text-[--text-muted] uppercase tracking-wider">{m.label}</span>
             </div>
             <p className="font-display text-xl font-extrabold text-[--text]">{m.value}</p>

@@ -2,7 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Sparkles, ChevronRight, ArrowRight, RefreshCw, Plus, X, MapPin } from 'lucide-react'
+import {
+  Sparkles, ChevronRight, ArrowRight, RefreshCw, Plus, X, MapPin,
+  HeartPulse, GraduationCap, CircleDollarSign, Leaf, Shield, Globe, Scale, Route, Cpu, Briefcase, Home, Handshake,
+  type LucideIcon,
+} from 'lucide-react'
 import { getStateImpact, impactBadgeLabel } from '@/lib/data/state-impact-weights'
 import { billHref } from '@/lib/data/billSlug'
 
@@ -11,22 +15,22 @@ import { billHref } from '@/lib/data/billSlug'
 interface Interest {
   label: string       // display name
   area: string        // must match Bill.policyArea in DB
-  emoji: string
+  icon: LucideIcon
 }
 
 const INTERESTS: Interest[] = [
-  { label: 'Health',        area: 'Health',                                    emoji: '🏥' },
-  { label: 'Education',     area: 'Education',                                 emoji: '📚' },
-  { label: 'Economy',       area: 'Economics and Public Finance',              emoji: '💰' },
-  { label: 'Environment',   area: 'Environmental Protection',                  emoji: '🌿' },
-  { label: 'Defense',       area: 'Armed Forces and National Security',        emoji: '🛡️' },
-  { label: 'Immigration',   area: 'Immigration',                               emoji: '🌍' },
-  { label: 'Justice',       area: 'Crime and Law Enforcement',                 emoji: '⚖️' },
-  { label: 'Infrastructure',area: 'Transportation and Public Works',           emoji: '🛣️' },
-  { label: 'Technology',    area: 'Science, Technology, Communications',       emoji: '🔬' },
-  { label: 'Labor',         area: 'Labor and Employment',                      emoji: '💼' },
-  { label: 'Housing',       area: 'Housing and Community Development',         emoji: '🏘️' },
-  { label: 'Foreign Policy',area: 'International Affairs',                     emoji: '🌐' },
+  { label: 'Health',        area: 'Health',                                    icon: HeartPulse },
+  { label: 'Education',     area: 'Education',                                 icon: GraduationCap },
+  { label: 'Economy',       area: 'Economics and Public Finance',              icon: CircleDollarSign },
+  { label: 'Environment',   area: 'Environmental Protection',                  icon: Leaf },
+  { label: 'Defense',       area: 'Armed Forces and National Security',        icon: Shield },
+  { label: 'Immigration',   area: 'Immigration',                               icon: Globe },
+  { label: 'Justice',       area: 'Crime and Law Enforcement',                 icon: Scale },
+  { label: 'Infrastructure',area: 'Transportation and Public Works',           icon: Route },
+  { label: 'Technology',    area: 'Science, Technology, Communications',       icon: Cpu },
+  { label: 'Labor',         area: 'Labor and Employment',                      icon: Briefcase },
+  { label: 'Housing',       area: 'Housing and Community Development',         icon: Home },
+  { label: 'Foreign Policy',area: 'International Affairs',                     icon: Handshake },
 ]
 
 const STORAGE_KEY = 'user_interests'
@@ -90,6 +94,7 @@ function PollCard({ onSave }: { onSave: (labels: string[]) => void }) {
             return (
               <button
                 key={i.label}
+                aria-pressed={active}
                 onClick={() => toggle(i.label)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                   active
@@ -97,7 +102,7 @@ function PollCard({ onSave }: { onSave: (labels: string[]) => void }) {
                     : 'bg-[--surface-secondary] text-[--text-secondary] border-[--border] hover:border-accent/40 hover:text-[--accent]'
                 }`}
               >
-                <span>{i.emoji}</span> {i.label}
+                <i.icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {i.label}
               </button>
             )
           })}
@@ -163,18 +168,15 @@ function SuggestionBanner({
           Based on your votes, you might also be interested in:
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {suggestions.map(label => {
-            const int = INTERESTS.find(i => i.label === label)
-            return (
-              <button
-                key={label}
-                onClick={() => onAdd([label])}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[--surface] text-[--accent] border border-accent/30 hover:bg-[--accent] hover:text-white transition-colors"
-              >
-                <Plus className="w-3 h-3" /> {int?.emoji} {label}
-              </button>
-            )
-          })}
+          {suggestions.map(label => (
+            <button
+              key={label}
+              onClick={() => onAdd([label])}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[--surface] text-[--accent] border border-accent/30 hover:bg-[--accent] hover:text-white transition-colors"
+            >
+              <Plus className="w-3 h-3" aria-hidden="true" /> {label}
+            </button>
+          ))}
           {suggestions.length > 1 && (
             <button
               onClick={() => onAdd(suggestions)}
@@ -256,14 +258,9 @@ function BillsList({
 
       {/* Interest chips */}
       <div className="px-5 pt-3 pb-1 flex flex-wrap gap-1.5">
-        {chips.map(label => {
-          const int = INTERESTS.find(i => i.label === label)
-          return (
-            <span key={label} className="badge bg-[--accent-light] text-[--accent] text-2xs">
-              {int?.emoji} {label}
-            </span>
-          )
-        })}
+        {chips.map(label => (
+          <span key={label} className="badge bg-[--accent-light] text-[--accent] text-2xs">{label}</span>
+        ))}
         {extra > 0 && (
           <span className="badge bg-[--surface-secondary] text-[--text-muted] border border-[--border] text-2xs">
             +{extra} more

@@ -17,7 +17,7 @@ export default async function PrivacyControlsPage() {
   return (
     <div className="max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-extrabold text-[--text] flex items-center gap-2">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[--text] flex items-center gap-2">
           <Shield className="w-6 h-6 text-[--accent]" />
           Privacy Controls
         </h1>

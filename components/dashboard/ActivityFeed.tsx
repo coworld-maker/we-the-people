@@ -14,7 +14,7 @@ function timeAgo(d: string) {
 function ItemIcon({ type }: { type: string }) {
   if (type === 'vote')         return <Vote         className="w-3.5 h-3.5 text-[--accent] shrink-0" />
   if (type === 'rep_mismatch') return <Zap          className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-  return                              <MessageSquare className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+  return                              <MessageSquare className="w-3.5 h-3.5 text-[--text-muted] shrink-0" />
 }
 
 export default function ActivityFeed({ items }: { items: FeedItem[] }) {

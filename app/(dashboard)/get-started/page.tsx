@@ -15,36 +15,26 @@ const BILL_STEPS = [
     num: '1',
     title: 'A member of Congress writes a bill',
     body: 'Any senator or House representative can draft proposed legislation — this is how every law starts. The bill gets assigned a number (like HR 9062 for a House bill, or S 45 for a Senate bill).',
-    color: 'bg-blue-50 border-blue-200 text-blue-700',
-    dot: 'bg-blue-500',
   },
   {
     num: '2',
     title: 'The bill goes to committee',
     body: 'A small group of legislators reviews the bill in detail — they can approve it, change it, or kill it. Most bills never make it out of committee. On Democracy Unlocked this shows as "In Committee."',
-    color: 'bg-violet-50 border-violet-200 text-violet-700',
-    dot: 'bg-violet-500',
   },
   {
     num: '3',
     title: 'The full chamber debates and votes',
     body: 'If the committee approves it, the full House or Senate discusses and votes. A simple majority (218 of 435 in the House, 51 of 100 in the Senate) is needed to pass.',
-    color: 'bg-amber-50 border-amber-200 text-amber-700',
-    dot: 'bg-amber-500',
   },
   {
     num: '4',
     title: 'The other chamber repeats the process',
     body: 'A House bill goes to the Senate, and vice versa. Both chambers must agree on the exact same text. If they pass different versions, negotiators work out the differences.',
-    color: 'bg-orange-50 border-orange-200 text-orange-700',
-    dot: 'bg-orange-500',
   },
   {
     num: '5',
     title: 'The President signs or vetoes',
     body: 'Once both chambers agree, the bill goes to the President. A signature makes it law. A veto sends it back — Congress can override with a two-thirds majority in both chambers.',
-    color: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-    dot: 'bg-emerald-500',
   },
 ]
 
@@ -52,35 +42,30 @@ const BILL_STEPS = [
 const APP_STEPS = [
   {
     icon: Search,
-    color: 'bg-blue-100 text-blue-600',
     title: 'Find a bill',
     body: 'Go to Bills in the top navigation. You can search by keyword, filter by topic, or tap "Moving this week" to see what\'s currently active in Congress.',
     cta: { label: 'Browse bills', href: '/bills' },
   },
   {
     icon: BookOpen,
-    color: 'bg-violet-100 text-violet-600',
     title: 'Read the AI summary',
     body: 'Each bill page has an AI-generated plain-English summary — no legal jargon. You\'ll also see the pros, cons, and which groups are affected. Always check the original bill text for important decisions.',
     cta: null,
   },
   {
     icon: ThumbsUp,
-    color: 'bg-amber-100 text-amber-600',
     title: 'Cast your vote',
     body: 'Tell us whether you support or oppose the bill — or abstain. Your vote is private. It\'s added to the community count so others can see how citizens feel.',
     cta: null,
   },
   {
     icon: Mail,
-    color: 'bg-emerald-100 text-emerald-600',
     title: 'Contact your representative',
     body: 'After voting, tap "Let your rep know." This gives you a pre-written letter based on your position. You copy it and send it yourself — see below for exactly how.',
     cta: null,
   },
   {
     icon: Users,
-    color: 'bg-rose-100 text-rose-600',
     title: 'See how your reps voted',
     body: 'Visit My Representatives to see your senators and House member. Once you\'ve voted on enough bills, you\'ll see an agreement percentage — how often your position matches their actual vote.',
     cta: { label: 'My representatives', href: '/my-representatives' },
@@ -118,7 +103,7 @@ export default function GetStartedPage() {
             const Icon = step.icon
             return (
               <div key={i} className="card p-5 flex gap-4">
-                <div className={`w-10 h-10 rounded-xl ${step.color} flex items-center justify-center shrink-0 mt-0.5`}>
+                <div className="w-10 h-10 rounded-xl bg-accent/10 text-[--accent] flex items-center justify-center shrink-0 mt-0.5">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
@@ -288,13 +273,13 @@ export default function GetStartedPage() {
           {BILL_STEPS.map((step, i) => (
             <div key={i} className={`relative pb-6 ${i === BILL_STEPS.length - 1 ? 'pb-0' : ''}`}>
               {/* dot */}
-              <div className={`absolute -left-[25px] top-1 w-4 h-4 rounded-full border-2 border-white ${step.dot}`} />
-              <div className={`rounded-xl border p-4 ${step.color}`}>
+              <div className="absolute -left-[33px] top-1 w-4 h-4 rounded-full border-2 border-white bg-[--accent]" />
+              <div className="card p-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-2xs font-bold uppercase tracking-wider opacity-70">Step {step.num}</span>
+                  <span className="text-2xs font-bold uppercase tracking-wider text-[--text-muted]">Step {step.num}</span>
                 </div>
-                <h3 className="font-display text-base font-bold leading-snug mb-1">{step.title}</h3>
-                <p className="text-sm leading-relaxed opacity-80">{step.body}</p>
+                <h3 className="font-display text-base font-bold leading-snug mb-1 text-[--text]">{step.title}</h3>
+                <p className="text-sm leading-relaxed text-[--text-secondary]">{step.body}</p>
               </div>
             </div>
           ))}

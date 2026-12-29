@@ -432,12 +432,12 @@ code, pre {
     box-shadow: var(--shadow-md);
   }
 
-  /* Card — the standard content container */
+  /* Card — the standard content container. No padding here: this layer beats
+     Tailwind's p-* classes, so a default doubled up with every card's own. */
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: var(--space-6);
     transition: border-color var(--duration-base) var(--ease-out),
                 box-shadow var(--duration-base) var(--ease-out);
   }
