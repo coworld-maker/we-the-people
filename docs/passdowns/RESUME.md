@@ -13,16 +13,13 @@ Jan 3, 2027 (00:00 UTC) even while it is offline, but the roster, bills and vote
 syncs run. Until then a ZIP in a redrawn state (AL CA FL LA NC OH TN TX UT) can match a new district
 number to the old member, and lists limited to the sitting Congress are empty.
 
-0. **"Who's behind this bill?" needs its migration first** (`20261229000000_lobbying_registrations`). Apply it
-   to the live database BEFORE deploying the code, or every page that reads a bill fails. Then load the
-   collected names with `scripts/import-lobbying.mjs` (dry run, then `--write`), also before the deploy,
-   because loading does not refresh pages that are already cached. Until the names are loaded the home page
-   falls back to "See what Congress is doing."
-   **The bell alerts need theirs too** (`20261230000000_alerts`), also BEFORE the deploy: without it every
-   page that reads the signed-in person fails.
-   **So does the weekly email choice** (`20261230010000_email_choice`), also BEFORE the deploy. It turns the
-   email off for every account until that person says yes on their dashboard, so the first digest after the
-   restart goes only to them and to confirmed ZIP-only subscribers.
+0. **Database changes: done 2026-12-29.** `20261229000000_lobbying_registrations`, `20261230000000_alerts` and
+   `20261230010000_email_choice` are on the live database, and its columns match `prisma/schema.prisma`.
+   The last one turned the weekly email off for every account until that person says yes on their dashboard,
+   so the first digest after the restart goes only to them and to confirmed ZIP-only subscribers.
+   **Still to do: load the lobbying names** with `scripts/import-lobbying.mjs` (dry run, then `--write`),
+   before the deploy, because loading does not refresh pages that are already cached. Until the names are
+   loaded the home page falls back to "See what Congress is doing."
    **Set the privacy policy dates** (`EFFECTIVE` and `LAST_UPDATED` in `app/(legal)/privacy/page.tsx`) to the
    day it goes live: its text already covers the alerts and the weekly email.
 1. Check that the database is awake (`next build` reads it), then deploy and confirm the site loads.
