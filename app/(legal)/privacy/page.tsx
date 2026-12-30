@@ -57,7 +57,8 @@ export default function PrivacyPolicyPage() {
           which state or district you chose. They never mention your own votes.
         </li>
         <li>
-          <strong>Weekly email.</strong> If you subscribe without an account, we
+          <strong>Weekly email.</strong> If you have an account, this is off until
+          you say yes, and we keep the date you chose. If you subscribe without an account, we
           store your email address (encrypted), and your ZIP code, state, and House
           district (not separately encrypted) to choose which votes to send you.
           Every weekly email has an unsubscribe link.

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-/** On/off switch for the weekly digest and other emails (User.emailNotifications). */
+/** On/off switch for the weekly email (User.emailNotifications). */
 export default function EmailPreferenceToggle() {
   const [on, setOn] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
@@ -39,9 +39,9 @@ export default function EmailPreferenceToggle() {
     <div>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-[--text]">Weekly digest and notification emails</p>
+          <p className="text-sm font-semibold text-[--text]">Weekly email</p>
           <p className="text-xs text-[--text-muted]">
-            {on === null ? 'Loading…' : on ? 'On: we’ll email you updates on bills you follow.' : 'Off: we won’t send you these emails.'}
+            {on === null ? 'Loading…' : on ? 'On: recent votes in Congress and updates on bills you follow, once a week.' : 'Off: we won’t send it.'}
           </p>
         </div>
         <button

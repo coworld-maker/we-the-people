@@ -18,6 +18,7 @@ import { AlignmentService } from '@/lib/services/alignmentService'
 import VotingPatterns from '@/components/dashboard/VotingPatterns'
 import YourImpact from '@/components/dashboard/YourImpact'
 import PersonalizedBills from '@/components/dashboard/PersonalizedBills'
+import EmailChoice from '@/components/dashboard/EmailChoice'
 import FadeIn from '@/components/ui/FadeIn'
 import MovingThisWeek from '@/components/dashboard/MovingThisWeek'
 import GuideBanner from '@/components/ui/GuideBanner'
@@ -210,6 +211,8 @@ export default async function DashboardPage() {
           </div>
         </div>
       </FadeIn>
+
+      {!user.emailChoiceAt && <EmailChoice />}
 
       {/* Interest poll / recommended bills */}
       <PersonalizedBills />

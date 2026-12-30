@@ -34,7 +34,8 @@ model User {
   alertPlace         String?   // where the saved ZIP is, for vote alerts: 'GA-5', 'AK-0' (at-large), or 'GA' when no district was picked. Not `state`: the maps overwrite that on every click
   profilePublic      Boolean   @default(false)
   votesPublic        Boolean   @default(false)
-  emailNotifications Boolean   @default(true)
+  emailNotifications Boolean   @default(false) // the weekly email; on only after the member says yes
+  emailChoiceAt      DateTime? // when they last answered yes or no; null = not asked yet, so the dashboard asks
   digestSentAt       DateTime? // last weekly digest sent; a re-run skips anyone sent in the last 6 days
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())

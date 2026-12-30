@@ -3,9 +3,9 @@ import { auth } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 
 /**
- * Self-serve email opt-out. The digest's "Unsubscribe" link lands on
- * /account/privacy, which used to say "write to us" — this lets the user
- * flip User.emailNotifications (the flag the digest cron already filters on).
+ * Weekly email on or off (User.emailNotifications, which the digest filters on).
+ * Asked on the dashboard; the digest's unsubscribe link lands on /account/privacy.
+ * Every answer is dated, because the privacy policy promises we email only with consent.
  * Only ever touches the signed-in user's own row.
  */
 async function signedInUser() {
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
   const updated = await prisma.user.update({
     where: { id: user.id },
-    data: { emailNotifications: body.emailNotifications },
+    data: { emailNotifications: body.emailNotifications, emailChoiceAt: new Date() },
     select: { emailNotifications: true },
   })
   return NextResponse.json(updated)

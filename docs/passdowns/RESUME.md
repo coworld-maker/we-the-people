@@ -20,6 +20,9 @@ number to the old member, and lists limited to the sitting Congress are empty.
    falls back to "See what Congress is doing."
    **The bell alerts need theirs too** (`20261230000000_alerts`), also BEFORE the deploy: without it every
    page that reads the signed-in person fails.
+   **So does the weekly email choice** (`20261230010000_email_choice`), also BEFORE the deploy. It turns the
+   email off for every account until that person says yes on their dashboard, so the first digest after the
+   restart goes only to them and to confirmed ZIP-only subscribers.
    **Set the privacy policy dates** (`EFFECTIVE` and `LAST_UPDATED` in `app/(legal)/privacy/page.tsx`) to the
    day it goes live: its text already covers the alerts and the weekly email.
 1. Check that the database is awake (`next build` reads it), then deploy and confirm the site loads.

@@ -103,6 +103,7 @@ export async function GET() {
       profilePublic: user.profilePublic,
       votesPublic: user.votesPublic,
       emailNotifications: user.emailNotifications,
+      emailChoiceAt: user.emailChoiceAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
