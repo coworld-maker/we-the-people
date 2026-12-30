@@ -1,5 +1,24 @@
 import { describe, it, expect } from 'vitest'
-import { senateVoteBillRef } from '@/lib/data/senateVoteRef'
+import { senateVoteBillRef, senatorMatcher } from '@/lib/data/senateVoteRef'
+
+describe('senatorMatcher', () => {
+  const match = senatorMatcher([
+    { bioguideId: 'G000359', firstName: 'Lindsey', lastName: 'Graham', state: 'SC' },
+    { bioguideId: 'G000608', firstName: 'Darline', lastName: 'Graham', state: 'SC' },
+    { bioguideId: 'L000570', firstName: 'Ben Ray', lastName: 'Luján', state: 'NM' },
+  ])
+
+  it('tells apart two senators from one state with the same last name', () => {
+    expect(match({ lastName: 'Graham', state: 'SC', firstName: 'Lindsey' })).toBe('G000359')
+    expect(match({ lastName: 'GRAHAM', state: 'SC', firstName: 'Darline' })).toBe('G000608')
+    expect(match({ lastName: 'Graham', state: 'SC', firstName: 'Someone' })).toBeUndefined()
+  })
+
+  it('ignores accents and does not need the first name when there is one match', () => {
+    expect(match({ lastName: 'Lujan', state: 'NM', firstName: 'Ben' })).toBe('L000570')
+    expect(match({ lastName: 'Lujan', state: 'AZ', firstName: 'Ben' })).toBeUndefined()
+  })
+})
 
 // Shapes copied from senate.gov roll-call XML (119th Congress, session 2).
 const doc = (type: string, num: string, amendTo = '') =>

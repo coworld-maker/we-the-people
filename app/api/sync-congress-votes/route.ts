@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkSyncAuth } from '@/lib/auth/syncAuth';
 import { classifyVote, isBillType, parseLegisNum } from '@/lib/data/voteKinds';
-import { senateVoteBillRef } from '@/lib/data/senateVoteRef';
+import { senateVoteBillRef, senatorKey, senatorMatcher } from '@/lib/data/senateVoteRef';
 import { importMissingBill } from '@/lib/data/billImport';
 import { congressForDate, sessionForDate } from '@/lib/bill-status';
 import { refreshBillPagesById } from '@/lib/data/refreshBillPages';
@@ -32,31 +32,18 @@ const STATE_ABBR: Record<string, string> = {
   'District of Columbia': 'DC', 'Puerto Rico': 'PR',
 };
 
-// Build a "LASTNAME_STATEABBR" → bioguide ID lookup map for current senators.
-// Senate.gov vote XML includes last_name and 2-letter state for each member vote.
-// Our DB stores full state names, so we convert them to abbreviations here.
-// Accent-insensitive: our member table stores "Luján" while senate.gov's XML
-// may say "Lujan" — the mismatch left Sen. Luján with zero stored Senate votes.
-const senatorKey = (lastName: string, state: string) =>
-  `${lastName.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()}_${state.toUpperCase()}`;
-
-async function buildSenatorNameMap(): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
+// Former senators too: older roll calls can still be synced.
+async function loadSenators() {
   try {
     const senators = await prisma.representative.findMany({
       where: { chamber: 'Senate' },
-      select: { bioguideId: true, lastName: true, state: true },
+      select: { bioguideId: true, firstName: true, lastName: true, state: true },
     });
-    for (const s of senators) {
-      if (s.lastName && s.state) {
-        const stateAbbr = STATE_ABBR[s.state] ?? s.state.toUpperCase().slice(0, 2);
-        map.set(senatorKey(s.lastName, stateAbbr), s.bioguideId);
-      }
-    }
+    return senators.map(s => ({ ...s, state: STATE_ABBR[s.state] ?? s.state.toUpperCase().slice(0, 2) }));
   } catch (e) {
-    console.error('[sync-congress-votes] Failed to build senator name map:', e);
+    console.error('[sync-congress-votes] Failed to load senators:', e);
+    return [];
   }
-  return map;
 }
 
 // House: fetch paginated list of roll call votes for a congress/session.
@@ -447,10 +434,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (chamber === 'senate' || chamber === 'both') {
-      // Pre-build lastName_state→bioguideId map from our DB (single query)
-      const senatorNameMap = await buildSenatorNameMap();
+      const senators = await loadSenators();
+      const matchSenator = senatorMatcher(senators);
       // Debug: expose map size and a few sample keys in response
-      senatorMapDebug = { size: senatorNameMap.size, sampleKeys: [...senatorNameMap.keys()].slice(0, 5) };
+      senatorMapDebug = { size: senators.length, sampleKeys: senators.slice(0, 5).map(senatorKey) };
 
       // Skip roll calls we've already synced (same forward-progress guard as House)
       const alreadySyncedRows = await prisma.congressVote.groupBy({
@@ -524,10 +511,7 @@ export async function POST(req: NextRequest) {
           while ((m = memberRegex.exec(xml)) !== null) {
             const block = m[1];
             const get = (tag: string) => block.match(new RegExp(`<${tag}>([\\s\\S]*?)<\/${tag}>`))?.[1]?.trim() || ''; // [\s\S]: senate.gov wraps some values (e.g. <question>) onto a new line
-            // Match senator to bioguide ID via lastName+state lookup in our DB map
-            const lastName = get('last_name').toUpperCase();
-            const state = get('state').toUpperCase();
-            const bioguideId = (lastName && state) ? (senatorNameMap.get(senatorKey(lastName, state)) ?? '') : '';
+            const bioguideId = matchSenator({ lastName: get('last_name'), firstName: get('first_name'), state: get('state') });
             const position = normalizePosition(get('vote_cast'));
             if (!bioguideId || !position) continue;
             rows.push({

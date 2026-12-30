@@ -208,6 +208,7 @@ function findMention(text: string, re: RegExp, names: BillNames): { index: numbe
 }
 
 const XML_ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>' }
+export const decodeXml = (s: string) => s.replace(/&(?:amp|quot|apos|lt|gt);/g, e => XML_ENTITIES[e]).trim()
 
 /**
  * Every title the official record gives a bill, short titles included. We store
@@ -224,8 +225,7 @@ async function officialTitles(congress: number, billType: string, billNumber: st
     // Related bills carry a <title> too, so read only the <titles> block.
     const block = (await res.text()).match(/<titles>([\s\S]*?)<\/titles>/)
     if (!block) return null
-    return [...block[1].matchAll(/<title>([^<]+)<\/title>/g)]
-      .map(m => m[1].replace(/&(?:amp|quot|apos|lt|gt);/g, e => XML_ENTITIES[e]).trim())
+    return [...block[1].matchAll(/<title>([^<]+)<\/title>/g)].map(m => decodeXml(m[1]))
   } catch {
     return null
   }

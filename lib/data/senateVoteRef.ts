@@ -1,5 +1,29 @@
 const SENATE_BILL_TYPES = new Set(['HR', 'HRES', 'HJRES', 'HCONRES', 'S', 'SRES', 'SJRES', 'SCONRES'])
 
+/** Accent-insensitive: our roster stores "Luján", senate.gov may say "Lujan". */
+const plain = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+
+/** `state` is the two-letter code, as senate.gov writes it. */
+type Senator = { lastName: string; firstName: string; state: string }
+
+export const senatorKey = (s: Pick<Senator, 'lastName' | 'state'>) => `${plain(s.lastName)}_${s.state.toUpperCase()}`
+
+/**
+ * Finds a senator in our roster from senate.gov's vote XML, which has no
+ * Bioguide id. Last name and state are enough unless a senator follows a
+ * namesake: South Carolina had Lindsey, then Darline Graham in 2026, and each
+ * was given some of the other's votes. First names only break that tie, since
+ * the two sources often spell them differently.
+ */
+export function senatorMatcher(roster: Array<Senator & { bioguideId: string }>) {
+  const byKey = new Map<string, typeof roster>()
+  for (const s of roster) byKey.set(senatorKey(s), [...(byKey.get(senatorKey(s)) ?? []), s])
+  return (v: Senator): string | undefined => {
+    const found = byKey.get(senatorKey(v)) ?? []
+    return (found.length > 1 ? found.find(s => plain(s.firstName) === plain(v.firstName)) : found[0])?.bioguideId
+  }
+}
+
 export type SenateBillRef = { billType: string; billNumber: string }
 
 /** "H.R." + "2347" / "S.Con.Res." + "9" → { billType: 'HR', billNumber: '2347' }. */
