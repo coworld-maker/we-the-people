@@ -128,7 +128,8 @@ function publicFilingUrl(url: string | null | undefined): string | null {
 // SNAP and the Social Security Act" then finds no name and is KEPT — this
 // check may only drop filings it can positively identify as another bill.
 const NAMED_ACT = /^[\s,:;–—-]*(?:\(|“|"|the\s+)?\s*([A-Z][A-Za-z0-9'’.& -]{1,80}?\bAct\b)/
-const normTitle = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+// Apostrophes go first: filers write "Chinas" for "China’s".
+const normTitle = (s: string) => s.toLowerCase().replace(/['’‘]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
 export function namesOtherBill(textAfterNumber: string, titles: Array<string | null | undefined>): boolean {
   const m = textAfterNumber.match(NAMED_ACT)
@@ -165,13 +166,81 @@ function actInitials(name: string): string[] {
   return [...new Set([all, big, noAct(all), noAct(big)])]
 }
 
-/** Index of the first mention of this bill that isn't another bill's, or -1. */
-function mentionIndex(text: string, re: RegExp, titles: Array<string | null | undefined>): number {
+/** "Fair Access Act of 2026", as opposed to "To amend the Social Security Act…". */
+const isActName = (t: string) =>
+  /\bAct\b/.test(t) &&
+  !/^(?:to|making|providing|expressing|proposing|an act|(?:a )?(?:bill|(?:joint |concurrent )?resolution))\b/i.test(t)
+
+const withoutYear = (s: string) => s.replace(/ of \d{4}$/, '')
+
+/** Some filers put the name first: "Fair Access Act (S. 4470)". */
+function endsWithOwnName(textBeforeNumber: string, titles: string[]): boolean {
+  const before = ` ${withoutYear(normTitle(textBeforeNumber))}`
+  return titles.some(t => isActName(t) && before.endsWith(` ${withoutYear(normTitle(t))}`))
+}
+
+interface BillNames {
+  titles: string[]
+  /**
+   * Set only for a bill that has no name of its own: the names of the last
+   * Congress's bill with the same number.
+   */
+  predecessor?: string[]
+}
+
+function isOtherBill(before: string, after: string, { titles, predecessor }: BillNames): boolean {
+  if (!namesOtherBill(after, titles) || endsWithOwnName(before, titles)) return false
+  // Filers coin names for bills that have none, so an unfamiliar name proves
+  // nothing. Only the predecessor's name shows the filing means that bill.
+  if (predecessor) return predecessor.length > 0 && !namesOtherBill(after, predecessor)
+  return true
+}
+
+/** Where this bill is first mentioned, and whether any mention was another bill's. */
+function findMention(text: string, re: RegExp, names: BillNames): { index: number; dropped: boolean } {
   const all = new RegExp(re.source, 'gi')
+  let dropped = false
   for (let m = all.exec(text); m; m = all.exec(text)) {
-    if (!namesOtherBill(text.slice(m.index + m[0].length), titles)) return m.index
+    if (!isOtherBill(text.slice(0, m.index), text.slice(m.index + m[0].length), names)) return { index: m.index, dropped }
+    dropped = true
   }
-  return -1
+  return { index: -1, dropped }
+}
+
+const XML_ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>' }
+
+/**
+ * Every title the official record gives a bill, short titles included. We store
+ * only one, and for many bills it is the long "To amend…" form, which filers
+ * never use. [] = no such record; null = could not read it.
+ */
+async function officialTitles(congress: number, billType: string, billNumber: string): Promise<string[] | null> {
+  const type = billType.toLowerCase()
+  const url = `https://www.govinfo.gov/bulkdata/BILLSTATUS/${congress}/${type}/BILLSTATUS-${congress}${type}${billNumber}.xml`
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
+    if (res.status === 404) return []
+    if (!res.ok) return null
+    // Related bills carry a <title> too, so read only the <titles> block.
+    const block = (await res.text()).match(/<titles>([\s\S]*?)<\/titles>/)
+    if (!block) return null
+    return [...block[1].matchAll(/<title>([^<]+)<\/title>/g)]
+      .map(m => m[1].replace(/&(?:amp|quot|apos|lt|gt);/g, e => XML_ENTITIES[e]).trim())
+  } catch {
+    return null
+  }
+}
+
+/** The names to judge a bill's filings by, or null if a record couldn't be read. */
+async function billNames(
+  stored: string[], billType: string, billNumber: string, congress: number,
+): Promise<BillNames | null> {
+  const official = await officialTitles(congress, billType, billNumber)
+  if (!official) return null
+  const titles = [...new Set([...stored, ...official])]
+  if (titles.some(isActName)) return { titles }
+  const previous = await officialTitles(congress - 1, billType, billNumber)
+  return previous && { titles, predecessor: previous.filter(isActName) }
 }
 
 type LDAPage = { results?: LDARawFiling[]; next?: string | null }
@@ -296,12 +365,23 @@ export async function getLobbyingRegistrations(
     const complete = yearsRead.every(p => p!.complete)
     const results = yearsRead.flatMap(p => p!.results)
 
+    // Before dropping anything, get the bill's official names: ours may not be
+    // the one filers use (H.R. 9142 lost all four of its filers that way).
+    // Most bills never need the extra request.
+    let names: BillNames = { titles: titles.filter((t): t is string => !!t) }
+    const wouldDrop = results.some(r => (r.lobbying_activities ?? []).some(a => findMention(a.description ?? '', re, names).dropped))
+    if (wouldDrop && congress) {
+      const full = await billNames(names.titles, billType, billNumber, Number(congress))
+      if (!full) return null
+      names = full
+    }
+
     const pairs = new Map<string, { data: LobbyingRegistrationData; rank: number; seen: Set<string> }>()
 
     for (const r of results) {
       const acts = r.lobbying_activities ?? []
       // Exact number match (H.R. 1 ≠ H.R. 1000) that doesn't name another Act.
-      const match = acts.find(a => a.description && mentionIndex(a.description, re, titles) !== -1)
+      const match = acts.find(a => a.description && findMention(a.description, re, names).index !== -1)
       if (!match) continue
 
       const registrant = r.registrant?.name?.trim() || 'Unknown registrant'
@@ -320,7 +400,7 @@ export async function getLobbyingRegistrations(
       // lists many bills, so showing the start of the text would surface an
       // unrelated bill. Window around the match instead.
       const full = match.description || ''
-      const idx = mentionIndex(full, re, titles)
+      const idx = findMention(full, re, names).index
       const start = Math.max(0, idx - 70)
       const end = Math.min(full.length, idx + 150)
       const latest = {
