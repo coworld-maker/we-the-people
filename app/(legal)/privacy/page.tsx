@@ -43,8 +43,24 @@ export default function PrivacyPolicyPage() {
           Clerk — your password is never stored on our servers in plaintext.
         </li>
         <li>
-          <strong>Optional profile data.</strong> Your home state, ZIP code (stored
-          encrypted), and policy interests, if you choose to provide them.
+          <strong>Optional profile data.</strong> Your home state, ZIP code, and
+          policy interests, if you choose to provide them. The ZIP code you save
+          to your account is stored encrypted. If you save one for alerts, we also
+          store the state and, where known, the U.S. House district it belongs to.
+          Those two are not separately encrypted like your ZIP code.
+        </li>
+        <li>
+          <strong>Alerts.</strong> If you follow a bill, we alert you inside the
+          site when it passes a chamber, fails, or becomes law. If you save a ZIP
+          code for alerts, we also tell you how your members of Congress voted on
+          passing bills. We keep these alerts in your account, and they can show
+          which state or district you chose. They never mention your own votes.
+        </li>
+        <li>
+          <strong>Weekly email.</strong> If you subscribe without an account, we
+          store your email address (encrypted), and your ZIP code, state, and House
+          district (not separately encrypted) to choose which votes to send you.
+          Every weekly email has an unsubscribe link.
         </li>
         <li>
           <strong>Civic engagement data.</strong> Your votes on bills, your
@@ -95,8 +111,9 @@ export default function PrivacyPolicyPage() {
       </p>
       <ul>
         <li>
-          <strong>Contract.</strong> To provide the service you signed up for —
-          authenticating you, saving your votes, displaying your dashboard.
+          <strong>Contract.</strong> To provide the service you signed up for:
+          authenticating you, saving your votes, displaying your dashboard, and
+          showing the alerts you asked for.
         </li>
         <li>
           <strong>Legitimate interests.</strong> To operate, secure, and improve
@@ -218,6 +235,13 @@ export default function PrivacyPolicyPage() {
         it can no longer be linked back to you.
       </p>
       <p>
+        You can remove your ZIP code at any time in <Link href="/account/privacy">Privacy Controls</Link>.
+        That also removes the saved state and district used for alerts, and stops
+        alerts about your members' votes. Unfollowing a bill stops alerts about
+        that bill's progress. Alerts you already received stay until you
+        delete your account.
+      </p>
+      <p>
         Audit logs of sensitive account actions (login, password change, data
         export, account deletion) are retained for 12 months for security
         purposes, then deleted automatically.
@@ -230,7 +254,7 @@ export default function PrivacyPolicyPage() {
       </p>
       <ul>
         <li>Encryption in transit (TLS) and at rest (database-level).</li>
-        <li>Application-level encryption for the most sensitive fields (your email and ZIP code are encrypted with keys we control).</li>
+        <li>Application-level encryption for the most sensitive fields (your email and the ZIP code saved to your account are encrypted with keys we control).</li>
         <li>Single sign-on via Clerk — passwords are never stored in our database.</li>
         <li>Limited access to production systems; audit logs of every privileged action.</li>
         <li>Automated dependency scanning and routine security updates.</li>

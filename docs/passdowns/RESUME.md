@@ -20,6 +20,8 @@ number to the old member, and lists limited to the sitting Congress are empty.
    falls back to "See what Congress is doing."
    **The bell alerts need theirs too** (`20261230000000_alerts`), also BEFORE the deploy: without it every
    page that reads the signed-in person fails.
+   **Set the privacy policy dates** (`EFFECTIVE` and `LAST_UPDATED` in `app/(legal)/privacy/page.tsx`) to the
+   day it goes live: its text already covers the alerts and the weekly email.
 1. Check that the database is awake (`next build` reads it), then deploy and confirm the site loads.
 2. Run **Daily Data Sync** by hand with `days` = days since Dec 13 plus 2 (max 60, so by Feb 9) and
    `only_bills` off. The Senate vote jobs wait for the representatives job, because senators are matched
