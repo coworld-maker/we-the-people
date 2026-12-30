@@ -66,6 +66,7 @@ export const LIMITS = {
   commentDay: { name: 'comment-day', max: 60, windowMs: DAY },
   report: { name: 'report', max: 20, windowMs: HOUR },
   username: { name: 'username', max: 5, windowMs: DAY },
+  zip: { name: 'zip', max: 20, windowMs: HOUR },
   exportData: { name: 'export', max: 5, windowMs: DAY },
   // Fetches from Congress.gov for bill text we don't hold yet.
   billTextVisitor: { name: 'bill-text-ip', max: 30, windowMs: HOUR },

@@ -120,9 +120,21 @@ export function pickLatestVotes(ids: string[], rows: VoteRow[], limit = VOTES_PE
  */
 export function passageAction(question: string | null | undefined): string {
   const q = (question ?? '').toLowerCase()
-  if (q.includes('concur')) return "to accept the Senate's changes"
+  if (/\bconcur\b/.test(q)) return "to accept the Senate's changes"
   if (q.includes('resolution') || q.includes('agree')) return 'to adopt'
   return 'to pass'
+}
+
+/**
+ * "Dec 8, 2026": the day of a roll call in Washington. House votes carry their
+ * real time, so an evening vote is already the next day in UTC; Senate votes
+ * are stored as a plain day (midnight UTC).
+ */
+export function voteDay(votedAt: Date | null, chamber: string | null | undefined): string {
+  return votedAt?.toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
+    timeZone: chamber?.toLowerCase() === 'house' ? 'America/New_York' : 'UTC',
+  }) ?? ''
 }
 
 /** "Voted Yes to pass", "Voted No to adopt", "Didn't vote", "Voted Present". */

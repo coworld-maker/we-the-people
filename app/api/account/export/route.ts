@@ -99,6 +99,7 @@ export async function GET() {
       email,
       zipCode: readable(user.zipCodeEncrypted, user.zipCodeIv, user.zipCodeTag),
       state: user.state,
+      alertPlace: user.alertPlace,
       profilePublic: user.profilePublic,
       votesPublic: user.votesPublic,
       emailNotifications: user.emailNotifications,

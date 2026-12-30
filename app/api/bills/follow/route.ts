@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
+import { billStage } from '@/lib/data/alerts'
 import { UserService } from '@/lib/services/userService'
 import prisma from '@/lib/prisma'
 
@@ -38,13 +39,14 @@ export async function POST(req: Request) {
   if (typeof billId !== 'string' || !billId) return NextResponse.json({ error: 'billId required' }, { status: 400 })
 
   try {
-    const bill = await prisma.bill.findUnique({ where: { id: billId }, select: { id: true } })
+    const bill = await prisma.bill.findUnique({ where: { id: billId }, select: { status: true, latestActionText: true } })
     if (!bill) return NextResponse.json({ error: 'Bill not found' }, { status: 404 })
 
     const { count } = await prisma.billFollow.deleteMany({ where: { userId: user.id, billId } })
     if (count > 0) return NextResponse.json({ following: false })
     // skipDuplicates: two quick clicks must not fail on the second insert.
-    await prisma.billFollow.createMany({ data: [{ userId: user.id, billId }], skipDuplicates: true })
+    // seenStatus: alerts are for what happens after this, not what already has.
+    await prisma.billFollow.createMany({ data: [{ userId: user.id, billId, seenStatus: billStage(bill) }], skipDuplicates: true })
     return NextResponse.json({ following: true })
   } catch (e) {
     console.error('[follow] DB error:', e)

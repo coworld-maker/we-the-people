@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Shield, Download, Trash2, Cookie, Mail, MapPin, ChevronRight } from 'lucide-react'
 import PrivacyControlsClient from '@/components/legal/PrivacyControlsClient'
+import AlertZip from '@/components/legal/AlertZip'
 import EmailPreferenceToggle from '@/components/legal/EmailPreferenceToggle'
 
 export const metadata = {
@@ -47,6 +48,17 @@ export default async function PrivacyControlsPage() {
 
         {/* Client-side interactive controls */}
         <PrivacyControlsClient />
+
+        {/* The bell links here. */}
+        <div id="alerts" className="card overflow-hidden scroll-mt-20">
+          <div className="px-5 py-3.5 border-b border-[--border] flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-[--accent]" />
+            <h2 className="font-display text-sm font-bold text-[--text]">Alerts and your ZIP</h2>
+          </div>
+          <div className="p-5">
+            <AlertZip />
+          </div>
+        </div>
 
         {/* Communication preferences */}
         <div className="card overflow-hidden">

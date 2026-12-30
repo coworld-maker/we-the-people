@@ -7,6 +7,7 @@ const isPublicRoute = createRouteMatcher([
   '/privacy',                   // legal pages must be readable signed out
   '/terms',
   '/about',                     // founder page
+  '/add-to-home-screen',        // how to install the site on a phone
   '/sign-in(.*)',               // CRITICAL: prevents redirect loop on mobile Safari
   '/sign-up(.*)',               // CRITICAL: prevents redirect loop on mobile Safari
 
@@ -60,6 +61,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/sync-voted-bills',      // bills missing from roll calls, by hand (protected by CRON_SECRET)
   '/api/sync-senator-lis-ids',  // senators' vote-file IDs, by hand (protected by CRON_SECRET)
   '/api/cron/digest',          // weekly email digest (protected by CRON_SECRET)
+  '/api/cron/alerts',           // daily alerts in the bell (protected by CRON_SECRET)
   '/api/cron/maintenance',      // nightly housekeeping (protected by CRON_SECRET)
   '/api/cron/new-delegation',   // one-off new-Congress email (CRON_SECRET; dry run unless ?send=1)
   '/api/landing/reps-by-zip',   // public zip->reps lookup for the landing hero

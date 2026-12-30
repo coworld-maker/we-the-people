@@ -31,6 +31,7 @@ model User {
   isModerator        Boolean   @default(false) // DB-backed mod flag (in addition to ADMIN_USER_IDS env)
   isBanned           Boolean   @default(false) // blocked from posting UGC
   state              String?   // 2-letter state code (or 'DC') — used for state-level sentiment aggregation
+  alertPlace         String?   // where the saved ZIP is, for vote alerts: 'GA-5', 'AK-0' (at-large), or 'GA' when no district was picked. Not `state`: the maps overwrite that on every click
   profilePublic      Boolean   @default(false)
   votesPublic        Boolean   @default(false)
   emailNotifications Boolean   @default(true)
@@ -262,10 +263,11 @@ model Impact {
 // BillFollow — users following a bill for status-change notifications
 // ---------------------------------------------------------------------------
 model BillFollow {
-  id        String   @id @default(cuid())
-  userId    String
-  billId    String
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  billId     String
+  seenStatus String?  // billStage() the follower already knows about; null = followed before alerts existed
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
@@ -276,20 +278,24 @@ model BillFollow {
 }
 
 // ---------------------------------------------------------------------------
-// Notification
+// Notification — alerts in the bell, written once a day by lib/data/alerts.ts
 // ---------------------------------------------------------------------------
 model Notification {
   id        String   @id @default(cuid())
   userId    String
-  type      String
+  type      String   // 'bill_status' | 'rep_vote'
   title     String
   message   String
   billId    String?
+  dedupeKey String?  // what the alert is about; one alert per person per key
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   user User  @relation(fields: [userId], references: [id])
   bill Bill? @relation(fields: [billId], references: [id])
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

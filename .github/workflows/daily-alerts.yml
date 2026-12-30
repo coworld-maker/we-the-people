@@ -1,0 +1,46 @@
+name: Daily alerts
+
+# Puts alerts in the site's bell: bills people follow, and how their members of
+# Congress voted. 16:00 UTC is 11 AM Eastern (noon in summer), well after the
+# 02:00 UTC data sync. Sends no email. Safe to re-run: nobody gets one twice.
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only count the alerts, write nothing'
+        type: boolean
+        default: true
+
+permissions: {} # only calls our own site
+
+concurrency:
+  group: daily-alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/cron/alerts
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          response=$(curl -s -o /tmp/body -w "%{http_code}" -X POST \
+            --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://www.democracyunlocked.com/api/cron/alerts?dry=$DRY")
+          echo "Response code: $response"
+          [ "$response" = "200" ] || exit 1
+          # Never print the body: these logs are public, and a dry run's alert
+          # text shows which bills people follow.
+          python3 - <<'EOF'
+          import json
+          b = json.load(open('/tmp/body'))
+          print(f"{'Dry run, nothing written' if b['dryRun'] else 'Written'}: {b['billAlerts']} bill alerts, {b['voteAlerts']} vote alerts")
+          if b['unreadableZips']:
+              print(f"::warning::{b['unreadableZips']} stored ZIP(s) could not be read; those people get no vote alerts until they enter it again")
+          EOF

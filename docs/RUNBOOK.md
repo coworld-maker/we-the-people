@@ -17,13 +17,11 @@ npm run dev        # http://localhost:3000
 
 Don't copy the settings from Vercel: they point at the live database, and local testing would change real data. Use your own Supabase project and a Clerk development application. Every variable is listed in [`STATUS.md`](./STATUS.md#environment-variables).
 
-For the brand logo system, after dropping `logo.png` at `public/logo.png`:
+The phone home-screen icons are drawn from `app/icon.svg`. After changing it:
 
 ```bash
-python3 scripts/prepare-logo.py
+node scripts/make-icons.mjs
 ```
-
-This generates `logo-mark.png`, `app/icon.png`, `app/apple-icon.png`, and the two PWA icon sizes.
 
 ---
 
@@ -112,6 +110,16 @@ curl -X POST https://www.democracyunlocked.com/api/sync-representatives \
 ### Scheduling
 
 GitHub Actions runs everything (`.github/workflows/`), sending `CRON_SECRET` with each request. Don't add Vercel crons: the routes ignore Vercel's cron header, which anyone can fake, and never put the secret in a URL, where it ends up in logs.
+
+### Daily alerts
+
+The "Daily alerts" workflow calls `POST /api/cron/alerts` at 16:00 UTC, after the nightly sync. It writes to the bell only and sends no email. Running it twice is safe. It covers votes from the last 3 days and bill moves from the last 7, so a longer gap in the sync is skipped, not sent late.
+
+To see what a run would send, without writing anything (don't paste the output anywhere public, since it shows which bills people follow):
+
+```bash
+curl -X POST "https://www.democracyunlocked.com/api/cron/alerts?dry=1" -H "x-sync-secret: $CRON_SECRET"
+```
 
 ### Nightly housekeeping
 
@@ -263,7 +271,7 @@ npx prisma generate                  # regenerate client after schema change
 # To browse rows use the Supabase Table Editor: prisma studio needs a config file we don't have.
 
 # Asset prep
-python3 scripts/prepare-logo.py      # generate all logo derivatives + favicon
+node scripts/make-icons.mjs          # redraw the phone icons after changing app/icon.svg
 
 # Git
 git log --oneline -- path/to/file    # history of a single file

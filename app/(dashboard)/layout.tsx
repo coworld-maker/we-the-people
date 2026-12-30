@@ -40,6 +40,7 @@ export default function DashboardLayout({
               <Link href="/about" className="hover:text-[--accent] transition-colors">About</Link>
               <Link href="/news" className="hover:text-[--accent] transition-colors">News</Link>
               <Link href="/elections" className="hover:text-[--accent] transition-colors">Elections</Link>
+              <Link href="/add-to-home-screen" className="hover:text-[--accent] transition-colors">Add to phone</Link>
               <Link href="/privacy" className="hover:text-[--accent] transition-colors">Privacy</Link>
               <Link href="/terms" className="hover:text-[--accent] transition-colors">Terms</Link>
               {/* Per-account controls — signed out there's no data to show. */}

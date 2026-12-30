@@ -158,6 +158,7 @@ export default async function LandingPage() {
           </div>
           <nav className="flex items-center gap-2 text-sm font-medium text-[--text-muted]">
             <Link href="/about" className="inline-flex items-center min-h-[44px] px-2 hover:text-[--accent] transition-colors">About</Link>
+            <Link href="/add-to-home-screen" className="inline-flex items-center min-h-[44px] px-2 hover:text-[--accent] transition-colors">Add to phone</Link>
             <Link href="/privacy" className="inline-flex items-center min-h-[44px] px-2 hover:text-[--accent] transition-colors">Privacy</Link>
             <Link href="/terms" className="inline-flex items-center min-h-[44px] px-2 hover:text-[--accent] transition-colors">Terms</Link>
           </nav>

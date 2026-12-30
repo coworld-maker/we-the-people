@@ -59,6 +59,7 @@ export default function FollowButton({ billId, className }: Props) {
       <button
         onClick={toggle}
         disabled={toggling}
+        title={following ? 'Stop following this bill' : 'Get an alert when this bill passes, fails or becomes law'}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
           following
             ? 'bg-accent/10 border-accent/30 text-[--accent] hover:bg-red-50 hover:border-red-300 hover:text-red-600'
@@ -73,9 +74,10 @@ export default function FollowButton({ billId, className }: Props) {
       </button>
 
       {flash && (
-        <div role="status" className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-3 py-1.5 rounded-lg text-2xs font-semibold whitespace-nowrap shadow-md z-10 pointer-events-none
+        // Fixed on phones: this button's row wraps, so it can sit at either edge and cut the message off.
+        <div role="status" className="fixed bottom-24 sm:absolute sm:bottom-auto sm:top-full left-1/2 -translate-x-1/2 sm:mt-2 px-3 py-1.5 rounded-lg text-2xs font-semibold whitespace-nowrap shadow-md z-10 pointer-events-none
           bg-[--surface] border border-[--border] text-[--text]">
-          {flash === 'followed' ? 'You\'ll be notified of updates'
+          {flash === 'followed' ? 'We’ll alert you if it passes or fails'
             : flash === 'unfollowed' ? 'Unfollowed'
             : 'Couldn\'t update — try again'}
         </div>

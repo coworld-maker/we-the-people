@@ -94,6 +94,7 @@ lib/
                             app's 2-letter code convention
     billStages.ts        ← parses Bill.actions into STAGE_ORDER + nextAction
   data/
+    alerts.ts            ← daily alerts in the bell
     policy-areas.ts      ← canonical 32 CRS policy areas
     state-impact-weights.ts  ← deterministic AI-free state-impact mapper
     civic-guides.ts      ← learn-section content
@@ -104,7 +105,7 @@ prisma/
                             in RUNBOOK.md
 
 scripts/
-  prepare-logo.py        ← generate logo derivatives + favicon
+  make-icons.mjs         ← phone icons, drawn from app/icon.svg
   check-claude-model.mjs ← verify pinned Claude model is still live
   build-district-geo.py  ← (removed — district view is gone)
 
@@ -116,10 +117,7 @@ docs/
   Community-Feature-Poll.docx  ← Microsoft Forms poll content
 
 public/
-  logo.png               ← brand logo (must be saved by team)
-  logo-mark.png          ← generated icon-only crop
-  icon-192.png           ← Android PWA
-  icon-512.png           ← Android PWA maskable
+  icon-*.png             ← home-screen icons listed in app/manifest.ts
   data/                  ← static assets (none currently active)
 ```
 
@@ -173,7 +171,7 @@ public/
 
 ### Encryption at rest for sensitive fields
 - `User.emailEncrypted` + `User.emailIv` + `User.emailTag` — email never stored plaintext (Clerk holds the canonical address)
-- `User.zipCodeEncrypted` + corresponding IV/Tag — only if user volunteers it
+- `User.zipCodeEncrypted` + corresponding IV/Tag — only if user volunteers it. `User.alertPlace` keeps the state and House district it maps to ("GA-5") in plain text, for vote alerts; `User.state` is only the last state picked on a map
 - `Vote.reasoningEncrypted` + IV/Tag — vote reasoning is sensitive (political opinion)
 - `DigestSubscriber.emailEncrypted` + IV/Tag — subscribers without an account
 - `emailHash` (users, subscribers) — a keyed hash, so an address can be looked up but not guessed from a database copy

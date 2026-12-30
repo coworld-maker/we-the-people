@@ -93,6 +93,8 @@ describe('voteSentence', () => {
     expect(voteSentence('yea', 'On Agreeing to the Resolution')).toBe('Voted Yes to adopt')
     expect(voteSentence('nay', 'On the Joint Resolution')).toBe('Voted No to adopt')
     expect(voteSentence('yea', 'On Motion to Concur in the Senate Amendment')).toBe("Voted Yes to accept the Senate's changes")
+    // "Concurrent" contains "concur", but this adopts the measure itself.
+    expect(voteSentence('yea', 'On the Concurrent Resolution')).toBe('Voted Yes to adopt')
   })
   it('never invents a direction for non-votes', () => {
     expect(voteSentence('not_voting', 'On Passage')).toBe("Didn't vote")

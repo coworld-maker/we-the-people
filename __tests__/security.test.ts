@@ -378,6 +378,8 @@ describe('sync and housekeeping routes', () => {
     expect((await sync.POST(req('/', { body: {}, headers: forged }))).status).toBe(401)
     expect((await maintenance.POST(req('/', { body: {}, headers: forged }))).status).toBe(401)
     expect((await digest.GET(req('/', { headers: forged }))).status).toBe(401)
+    const alerts = await import('@/app/api/cron/alerts/route')
+    expect((await alerts.POST(req('/', { body: {}, headers: forged }))).status).toBe(401)
     expect('GET' in sync).toBe(false)
   })
 })
@@ -554,6 +556,7 @@ it('the new migrations run twice, and leave no table open to the public Supabase
   for (let i = 0; i < 2; i++) {
     await db.db.exec(sql('20261226000000_add_rate_limit'))
     await db.db.exec(sql('20261226010000_enable_rls_everywhere'))
+    await db.db.exec(sql('20261230000000_alerts'))
   }
   const open = await db.db.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`)
   expect(open.rows).toEqual([])

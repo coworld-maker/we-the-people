@@ -74,7 +74,7 @@ export function plainReference(title: string, shortTitle: string | null | undefi
 /** What a recorded vote was for, in plain words. */
 export function plainAction(question: string | null | undefined): string {
   const q = (question ?? '').toLowerCase()
-  if (q.includes('concur')) return "to accept the Senate's changes"
+  if (/\bconcur\b/.test(q)) return "to accept the Senate's changes"
   if (q.includes('veto') || q.includes('objections of the president')) return 'to override the veto'
   return 'to pass it'
 }

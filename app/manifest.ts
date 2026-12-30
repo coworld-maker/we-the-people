@@ -17,8 +17,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       'Read real legislation, cast your vote, and see how your views compare ' +
       'to Congress — powered by AI and official data from Congress.gov.',
-    // Returning installed-PWA users land on the dashboard, not the landing page
-    start_url: '/dashboard',
+    id: '/',
+    // The dashboard needs an account; the home page works for everyone.
+    start_url: '/',
     // 'standalone' hides browser chrome — the app looks like a native app
     display: 'standalone',
     orientation: 'portrait',
@@ -27,8 +28,11 @@ export default function manifest(): MetadataRoute.Manifest {
     // Browser/status-bar color on Android — Old Glory navy
     theme_color: '#0A2463',
     categories: ['news', 'education', 'government', 'politics'],
-    // Icons are added once logo assets are generated via scripts/prepare-logo.py.
-    // Leaving this empty prevents 404s from the PWA manifest until then.
-    icons: [],
+    // Drawn from app/icon.svg by scripts/make-icons.mjs.
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
   }
 }
